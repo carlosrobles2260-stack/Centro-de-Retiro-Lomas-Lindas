@@ -53,16 +53,17 @@ router.get('/mi-qr', ah(async (req, res) => {
 }));
 
 // POST /api/acceso/registrar  { token }  -> valida el pase y registra entrada/salida.
-// Lo usa el escáner del portón (operador autenticado).
-router.post('/registrar', ah(async (req, res) => {
-  const { token, punto } = req.body || {};
+// Lo usa el escáner del portón (operador autenticado: guardia/administración).
+router.post('/registrar', requiereRol('seguridad', 'administracion', 'admin'), ah(async (req, res) => {
+  const { token, punto, solo_residentes } = req.body || {};
   if (!token) return res.status(400).json({ error: 'Falta el pase (token).' });
+  const opciones = solo_residentes ? { tiposPermitidos: ['propietario', 'inquilino'] } : {};
   try {
-    const r = await registrarAcceso(token, req.usuario?.id ?? null, punto || null);
+    const r = await registrarAcceso(token, req.usuario?.id ?? null, punto || null, opciones);
     res.status(201).json({ ok: true, ...r });
   } catch (e) {
     // Nota: un pase inválido NO devuelve 401 (eso lo reserva la sesión del operador).
-    const estado = e.code === 'pase' ? 400 : e.code === 'reuso' ? 409 : e.code === 'inactivo' ? 403 : 404;
+    const estado = e.code === 'pase' ? 400 : e.code === 'reuso' ? 409 : (e.code === 'inactivo' || e.code === 'tipo') ? 403 : 404;
     res.status(estado).json({ error: e.message, code: e.code || 'error' });
   }
 }));

@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { api } from '../lib/api.js';
+
+// Pantalla del portón: escanea el QR (pase dinámico) y abre el brazo del carril.
+// - Entrada / Salida: las opera el guardia.
+// - Propietarios: carril de autoservicio (solo residentes).
+// Pensada para correr en el teléfono del guardia o en una tablet fija en el carril.
+
+const CARRILES = [
+  { id: 'entrada', label: 'Entrada' },
+  { id: 'salida', label: 'Salida' },
+  { id: 'propietarios', label: 'Propietarios' },
+];
+const COOLDOWN_OK = 8000;   // tras abrir, ignora lecturas unos segundos (evita doble conteo)
+const COOLDOWN_ERR = 2500;
+
+export default function Porton() {
+  const [carril, setCarril] = useState(() => {
+    try { return localStorage.getItem('porton_carril') || 'entrada'; } catch { return 'entrada'; }
+  });
+  const [resultado, setResultado] = useState(null); // { tipo:'ok'|'err', nombre, linea, extra }
+  const [camError, setCamError] = useState(null);
+  const [activo, setActivo] = useState(true);
+
+  const carrilRef = useRef(carril);
+  const activoRef = useRef(activo);
+  const bloqueadoRef = useRef(false);
+  const scannerRef = useRef(null);
+  const contId = useRef('porton-qr-' + Math.random().toString(36).slice(2));
+
+  useEffect(() => { carrilRef.current = carril; try { localStorage.setItem('porton_carril', carril); } catch {} }, [carril]);
+  useEffect(() => { activoRef.current = activo; }, [activo]);
+
+  const procesar = useCallback(async (texto) => {
+    if (bloqueadoRef.current || !activoRef.current || !texto) return;
+    bloqueadoRef.current = true;
+    let espera = COOLDOWN_ERR;
+    try {
+      const esProp = carrilRef.current === 'propietarios';
+      const r = await api.post('/acceso/registrar', { token: texto, punto: carrilRef.current, solo_residentes: esProp });
+      espera = COOLDOWN_OK;
+      setResultado({
+        tipo: 'ok',
+        nombre: r.sujeto?.nombre || 'Acceso autorizado',
+        linea: r.direccion === 'entrada' ? '✓ ENTRADA' : '✓ SALIDA',
+        extra: r.sujeto?.propiedad || '',
+      });
+    } catch (e) {
+      setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
+    }
+    setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, espera);
+  }, []);
+
+  // Inicia la cámara una sola vez y escanea en continuo.
+  useEffect(() => {
+    let detenido = false;
+    import('html5-qrcode')
+      .then(({ Html5Qrcode }) => {
+        if (detenido) return;
+        const instancia = new Html5Qrcode(contId.current);
+        scannerRef.current = instancia;
+        return instancia.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 260, height: 260 } },
+          (texto) => procesar(texto.trim()),
+          () => {} // errores por frame: se ignoran
+        );
+      })
+      .catch((e) => setCamError('No se pudo iniciar la cámara: ' + e.message));
+    return () => {
+      detenido = true;
+      if (scannerRef.current) scannerRef.current.stop().catch(() => {});
+    };
+  }, [procesar]);
+
+  const esProp = carril === 'propietarios';
+
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto' }}>
+      <div className="barra">
+        <div>
+          <h2 style={{ marginBottom: 2 }}>Portón</h2>
+          <p className="descripcion" style={{ margin: 0 }}>Escanea el QR del pase para abrir el brazo.</p>
+        </div>
+      </div>
+
+      {/* Selector de carril */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {CARRILES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setCarril(c.id)}
+            className={carril === c.id ? '' : 'secundario'}
+            style={{ flex: 1, padding: '12px 8px', fontSize: 16, fontWeight: 700 }}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ textAlign: 'center', marginBottom: 10 }}>
+        {esProp
+          ? <span className="badge" style={{ background: '#1d4ed8', color: '#fff' }}>Autoservicio · solo residentes</span>
+          : <span className="badge gris">Operado por el guardia</span>}
+      </div>
+
+      {/* Cámara + superposición de resultado */}
+      <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', background: '#000', minHeight: 320 }}>
+        <div id={contId.current} style={{ width: '100%', minHeight: 320 }} />
+        {camError && <p className="error" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 16, textAlign: 'center' }}>{camError}</p>}
+
+        {resultado && (
+          <div style={{
+            position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center',
+            background: resultado.tipo === 'ok' ? 'rgba(16,122,54,0.94)' : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
+          }}>
+            <div>
+              <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
+              <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
+              {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}
+            </div>
+          </div>
+        )}
+
+        {!activo && !resultado && (
+          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 20 }}>
+            Escaneo en pausa
+          </div>
+        )}
+      </div>
+
+      <div className="pie-modal" style={{ justifyContent: 'center', marginTop: 12 }}>
+        <button type="button" className="secundario" onClick={() => setActivo((v) => !v)}>
+          {activo ? 'Pausar escaneo' : 'Reanudar escaneo'}
+        </button>
+      </div>
+
+      <p className="descripcion" style={{ textAlign: 'center', marginTop: 8 }}>
+        El pase del residente/visitante rota cada pocos segundos y es de un solo uso.
+      </p>
+    </div>
+  );
+}

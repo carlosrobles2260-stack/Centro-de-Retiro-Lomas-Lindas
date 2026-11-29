@@ -147,10 +147,15 @@ export async function confirmarComandoBridge(id, resultado = 'ok') {
  *   (Nunca dos entradas seguidas: no se puede reingresar sin salir.)
  * Devuelve { direccion, barrera, sujeto }.
  */
-export async function registrarAcceso(token, registradoPor = null, punto = null) {
+export async function registrarAcceso(token, registradoPor = null, punto = null, opciones = {}) {
   let pase;
   try { pase = verificarPase(token); }
   catch { const e = new Error('Pase no válido o expirado'); e.code = 'pase'; throw e; }
+
+  // Carril restringido (p. ej. kiosco de propietarios): solo ciertos tipos.
+  if (opciones.tiposPermitidos && !opciones.tiposPermitidos.includes(pase.tipo)) {
+    const e = new Error('Este carril es solo para residentes.'); e.code = 'tipo'; throw e;
+  }
 
   // Antirreuso: el mismo pase (jti) no se acepta dos veces.
   if (pase.jti) {

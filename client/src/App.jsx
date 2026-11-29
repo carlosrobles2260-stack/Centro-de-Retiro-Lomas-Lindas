@@ -32,6 +32,7 @@ import EstadoIngresosGastos from './pages/EstadoIngresosGastos.jsx';
 import Bancos from './pages/Bancos.jsx';
 import Documentos from './pages/Documentos.jsx';
 import ControlAcceso from './pages/ControlAcceso.jsx';
+import Porton from './pages/Porton.jsx';
 import Turnos from './pages/Turnos.jsx';
 import Elecciones from './pages/Elecciones.jsx';
 import Capacitacion from './pages/Capacitacion.jsx';
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="/estado-ingresos-gastos" element={<EstadoIngresosGastos />} />
         <Route path="/bancos" element={<Bancos />} />
         <Route path="/documentos" element={<Documentos />} />
+        <Route path="/porton" element={<Porton />} />
         <Route path="/control-acceso" element={<ControlAcceso />} />
         <Route path="/turnos" element={<Turnos />} />
         <Route path="/elecciones" element={<Elecciones />} />

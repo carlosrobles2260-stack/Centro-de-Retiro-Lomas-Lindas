@@ -154,6 +154,27 @@ entrada/salida).
 
 ---
 
+## 6) Quién escanea el QR en cada carril
+
+El brazo lo abre el sistema cuando **alguien escanea el QR** del pase. La pantalla
+es **Portón** (menú *Seguridad y accesos → Portón (escanear QR)*), que se abre con
+un usuario de rol **seguridad**:
+
+- **Entrada y Salida:** las opera el **guardia** desde su teléfono. Elige el carril
+  arriba y apunta la cámara al QR del propietario/visitante.
+- **Propietarios (autoservicio):** una **tablet o teléfono fijo**, montado en el
+  carril con la cámara hacia el conductor, cargando y en el Wi‑Fi. Déjalo abierto
+  en la pantalla **Portón** con el carril **Propietarios** seleccionado (sesión de
+  un usuario de seguridad). Ese carril **solo** abre para residentes; un pase de
+  visitante ahí es rechazado. El QR rota y es de un solo uso, así que no se puede
+  reutilizar una captura.
+
+> Sugerencia: para el kiosco, un soporte con el teléfono/tablet protegido de la
+> lluvia y el sol, y la pantalla siempre encendida (ajustes de Android → pantalla
+> → tiempo de espera largo, o una app de kiosco).
+
+---
+
 ## Preguntas frecuentes
 
 - **¿Y si se cae el internet?** El puente no podrá recibir órdenes del servidor.

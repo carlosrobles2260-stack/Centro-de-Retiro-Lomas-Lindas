@@ -6,7 +6,7 @@ import InstalarApp from './InstalarApp.jsx';
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', administracion: 'Administración', presidente: 'Presidencia' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
-const VERSION = 'v2026.11.02-22';
+const VERSION = 'v2026.11.29-1';
 
 // Define qué roles ven cada enlace. 'admin' ve todo.
 const MENU = [
@@ -28,6 +28,7 @@ const MENU = [
   {
     grupo: 'Seguridad y accesos',
     items: [
+      { a: '/porton', texto: 'Portón (escanear QR)', roles: ['seguridad'] },
       { a: '/visitas', texto: 'Registro de visitas', roles: ['seguridad'] },
       { a: '/control-acceso', texto: 'Control de acceso (QR)', roles: ['administracion'] },
       { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad'] },
