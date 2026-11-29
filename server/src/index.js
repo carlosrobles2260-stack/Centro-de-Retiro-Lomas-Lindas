@@ -32,6 +32,7 @@ import accionesPersonalRoutes from './routes/accionesPersonal.js';
 import nominaRoutes from './routes/nomina.js';
 import documentosRoutes from './routes/documentos.js';
 import accesoRoutes from './routes/acceso.js';
+import brazoRoutes from './routes/brazo.js';
 import eleccionesRoutes from './routes/elecciones.js';
 import directivaRoutes from './routes/directiva.js';
 import permisosRoutes from './routes/permisos.js';
@@ -137,6 +138,8 @@ app.use('/api/vehiculos', requiereAuth, permite('vehiculos'), vehiculosRoutes);
 app.use('/api/geocercas', requiereAuth, permite('geocercas'), geocercasRoutes);
 // GPS: la ingesta es pública (autenticada por token); el router gestiona su propia auth.
 app.use('/api/gps', gpsRoutes);
+// Puente de la barrera (caseta): público, con token propio (modo 'local').
+app.use('/api/brazo', brazoRoutes);
 app.use('/api/rondas', requiereAuth, permite('rondas'), rondasRoutes);
 app.use('/api/facturas', requiereAuth, permite('facturas'), facturasRoutes);
 app.use('/api/cuentas-por-cobrar', requiereAuth, permite('cuentas_por_cobrar'), cuentasPorCobrarRoutes);

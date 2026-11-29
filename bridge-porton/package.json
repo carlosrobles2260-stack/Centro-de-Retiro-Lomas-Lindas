@@ -1,0 +1,16 @@
+{
+  "name": "bridge-porton",
+  "version": "1.0.0",
+  "description": "Puente de la caseta: abre la barrera del portón (Sonoff/Tasmota) por órdenes del servidor.",
+  "type": "module",
+  "main": "abridor.js",
+  "scripts": {
+    "start": "node abridor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  }
+}

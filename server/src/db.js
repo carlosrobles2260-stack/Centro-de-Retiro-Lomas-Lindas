@@ -335,6 +335,22 @@ CREATE TABLE IF NOT EXISTS accesos (
   fecha          ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+-- ===== Cola de órdenes de apertura de la barrera (modo "local" con puente) =====
+-- Cuando el relé vive en la red local del portón, el VPS no puede alcanzarlo.
+-- En su lugar encola aquí una orden de apertura y un pequeño "puente" en la
+-- caseta la consulta cada segundo y le da el pulso al relé (Tasmota) por la LAN.
+-- expira_ms (epoch en milisegundos) evita que una orden vieja abra la barrera
+-- mucho después: si el puente no la toma a tiempo, caduca.
+CREATE TABLE IF NOT EXISTS comandos_barrera (
+  id           ${T.id},
+  motivo       TEXT,
+  estado       TEXT NOT NULL DEFAULT 'pendiente', -- pendiente | ejecutado | expirado
+  resultado    TEXT,
+  expira_ms    ${client === 'postgres' ? 'BIGINT' : 'INTEGER'},
+  creado_en    ${T.ts} NOT NULL DEFAULT ${T.ahora},
+  ejecutado_en ${T.ts}
+);
+
 -- ===== Elecciones de la Directiva (voto secreto de los propietarios) =====
 CREATE TABLE IF NOT EXISTS elecciones (
   id             ${T.id},
@@ -681,8 +697,16 @@ const CONFIG_DEFECTO = {
   fundamento_resoluciones_asamblea_extraordinaria: 'Arts. 6 y 8 de los Estatutos (asamblea extraordinaria)',
   // Acceso por QR dinámico y barrera del portón.
   acceso_token_ttl: '45',     // segundos de validez del pase QR (rota antes de caducar)
-  acceso_rele_url: '',        // URL del relé/controlador de la barrera (vacío = no abre nada)
+  acceso_rele_url: '',        // URL del relé/controlador de la barrera (modo directo)
   acceso_abrir_en_salida: '1', // 1 = la barrera también abre al registrar salida
+  // Modo de apertura de la barrera:
+  //  - 'directo': el VPS hace un POST a acceso_rele_url (relé alcanzable desde la nube).
+  //  - 'local'  : el VPS encola la orden y el "puente" de la caseta la ejecuta en la LAN.
+  acceso_barrera_modo: 'directo',
+  // Token que usa el puente de la caseta para autenticarse ante el VPS.
+  acceso_bridge_token: generarCodigo() + generarCodigo().slice(3),
+  acceso_bridge_visto: '',    // última vez (epoch ms) que el puente consultó; heartbeat
+  acceso_pulso_ms: '1200',    // duración sugerida del pulso del relé (informativo para el puente)
   gps_token: process.env.GPS_TOKEN || generarCodigo() + generarCodigo().slice(3),
   // Sincronización por consulta (pull) con la plataforma del proveedor (p. ej. Systrack+).
   gps_sync_activo: '0',

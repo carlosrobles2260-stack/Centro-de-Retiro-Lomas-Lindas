@@ -69,7 +69,7 @@ export async function estaDentro(tipo, sujetoId) {
 
 // Prueba manual de la barrera (para verificar el cableado del relé).
 export async function probarBarrera() {
-  return abrirBarrera();
+  return abrirBarrera('prueba');
 }
 
 // Señal de apertura según la dirección del movimiento. En entrada siempre abre;
@@ -78,11 +78,16 @@ export async function probarBarrera() {
 export async function abrirBarreraPara(direccion = 'entrada') {
   const abrirSalida = (await config('acceso_abrir_en_salida', '1')) === '1';
   if (direccion === 'salida' && !abrirSalida) return 'omitida';
-  return abrirBarrera();
+  return abrirBarrera(direccion);
 }
 
-// Envía la señal de apertura a la barrera (si está configurada). Best-effort.
-async function abrirBarrera() {
+// Envía la señal de apertura a la barrera según el modo configurado. Best-effort:
+// nunca lanza; devuelve una etiqueta con el resultado que se guarda en la bitácora.
+//  - 'local' : encola la orden para que el puente de la caseta la ejecute.
+//  - 'directo': el VPS hace un POST directo a la URL del relé/controlador.
+async function abrirBarrera(motivo = 'acceso') {
+  const modo = (await config('acceso_barrera_modo', 'directo')).trim();
+  if (modo === 'local') return encolarApertura(motivo);
   const url = (await config('acceso_rele_url', '')).trim();
   if (!url) return 'no_configurada';
   try {
@@ -92,6 +97,45 @@ async function abrirBarrera() {
   } catch (e) {
     return 'error';
   }
+}
+
+// ===== Puente local de la caseta (modo 'local') =====
+// El VPS no alcanza el relé en la LAN del portón, así que encola la orden aquí y
+// el puente la consulta y la ejecuta. VENTANA_MS: una orden no tomada a tiempo
+// caduca, para que la barrera no se abra sola mucho después del acceso.
+const VENTANA_MS = 20000;
+
+// Encola una orden de apertura. Primero marca como vencidas las que caducaron.
+export async function encolarApertura(motivo = 'acceso') {
+  await db.run("UPDATE comandos_barrera SET estado = 'expirado' WHERE estado = 'pendiente' AND expira_ms < ?", [Date.now()]);
+  await db.run(
+    "INSERT INTO comandos_barrera (motivo, estado, expira_ms) VALUES (?, 'pendiente', ?)",
+    [motivo, Date.now() + VENTANA_MS]
+  );
+  return 'encolada';
+}
+
+// Marca el "heartbeat" del puente (última vez que consultó) en configuración.
+async function marcarBridgeVisto() {
+  const ahora = String(Date.now());
+  const existe = await db.get("SELECT clave FROM configuracion WHERE clave = 'acceso_bridge_visto'");
+  if (existe) await db.run("UPDATE configuracion SET valor = ? WHERE clave = 'acceso_bridge_visto'", [ahora]);
+  else await db.run("INSERT INTO configuracion (clave, valor) VALUES ('acceso_bridge_visto', ?)", [ahora]);
+}
+
+// Devuelve las órdenes pendientes para el puente (y registra el heartbeat).
+export async function comandosPendientesBridge() {
+  await marcarBridgeVisto();
+  await db.run("UPDATE comandos_barrera SET estado = 'expirado' WHERE estado = 'pendiente' AND expira_ms < ?", [Date.now()]);
+  return db.all("SELECT id, motivo FROM comandos_barrera WHERE estado = 'pendiente' ORDER BY id ASC LIMIT 20");
+}
+
+// El puente confirma que ejecutó (o no pudo) una orden.
+export async function confirmarComandoBridge(id, resultado = 'ok') {
+  await db.run(
+    "UPDATE comandos_barrera SET estado = 'ejecutado', resultado = ?, ejecutado_en = ? WHERE id = ? AND estado IN ('pendiente','expirado')",
+    [String(resultado).slice(0, 60), new Date().toISOString(), id]
+  );
 }
 
 /**

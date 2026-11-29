@@ -3,6 +3,7 @@ import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
+import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera } from '../acceso.js';
 
 const router = Router();
@@ -10,6 +11,31 @@ const router = Router();
 // POST /api/acceso/probar-barrera  -> envía una señal de apertura de prueba al relé.
 router.post('/probar-barrera', requiereRol('administracion'), ah(async (req, res) => {
   res.json({ barrera: await probarBarrera() });
+}));
+
+// GET /api/acceso/puente  -> estado del puente de la caseta (modo 'local').
+router.get('/puente', requiereRol('administracion'), ah(async (req, res) => {
+  const filas = await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('acceso_barrera_modo','acceso_bridge_token','acceso_bridge_visto','acceso_pulso_ms')");
+  const c = {}; for (const f of filas) c[f.clave] = f.valor;
+  const visto = Number(c.acceso_bridge_visto || 0);
+  const haceMs = visto ? Date.now() - visto : null;
+  res.json({
+    modo: c.acceso_barrera_modo || 'directo',
+    token: c.acceso_bridge_token || '',
+    pulso_ms: c.acceso_pulso_ms || '1200',
+    visto_ms: visto || null,
+    hace_segundos: haceMs != null ? Math.round(haceMs / 1000) : null,
+    conectado: haceMs != null && haceMs < 15000, // consultó hace menos de 15s
+  });
+}));
+
+// POST /api/acceso/regenerar-token-puente  -> genera un token nuevo para el puente.
+router.post('/regenerar-token-puente', requiereRol('administracion'), ah(async (req, res) => {
+  const token = generarCodigo() + generarCodigo().slice(3);
+  const existe = await db.get("SELECT clave FROM configuracion WHERE clave = 'acceso_bridge_token'");
+  if (existe) await db.run("UPDATE configuracion SET valor = ? WHERE clave = 'acceso_bridge_token'", [token]);
+  else await db.run("INSERT INTO configuracion (clave, valor) VALUES ('acceso_bridge_token', ?)", [token]);
+  res.json({ token });
 }));
 
 // GET /api/acceso/mi-qr  -> pase (QR) rotativo del residente (propietario o inquilino).
