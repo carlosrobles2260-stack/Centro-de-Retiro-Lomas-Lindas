@@ -22,9 +22,11 @@ El proyecto tiene **tres brazos**, y cada uno lleva **su propio relé Sonoff**:
 
 | Brazo | Barrera | Nombre en el sistema |
 |---|---|---|
-| Entrada | ZKTeco **CMP200** | `entrada` |
-| Salida | ZKTeco **CMP200** | `salida` |
-| Entrada de propietarios | otro modelo | `propietarios` |
+| Entrada | ZKTeco (pluma larga, logo "P") | `entrada` |
+| Salida | ZKTeco (pluma larga, logo "P") | `salida` |
+| Entrada de propietarios | ZKTeco **CMP200** | `propietarios` |
+
+> Las tres son ZKTeco y usan la **misma tarjeta de control**, así que se cablean igual.
 
 **Un solo puente** (un teléfono/mini‑PC en la caseta) maneja los tres: sabe la IP
 de cada Sonoff y le da el pulso al que corresponda. Puedes empezar con **uno**
@@ -46,37 +48,42 @@ de cada Sonoff y le da el pulso al que corresponda. Puedes empezar con **uno**
 
 ## 2) Montaje físico con barrera ZKTeco ⚠️ (que lo haga un técnico)
 
-Tu barrera es **ZKTeco**. Su tarjeta de control trae **entradas de disparo por
-contacto seco** pensadas justo para un control de acceso: normalmente etiquetadas
-**OPEN / IN / IO / Button / GND (COM)**. Para subir la pluma se **cierran por un
-instante** dos de esos terminales (OPEN con COM/GND). Son de **bajo voltaje**.
-
-El Sonoff Basic, en cambio, **conmuta 110 V**: su relé entrega *vivo de salida*,
-no un contacto libre. Conectar los 110 V del Sonoff a la entrada de la ZKTeco la
-**dañaría**. Por eso va un **relé de acople** en medio, que aísla todo:
+Las tres barreras son ZKTeco y usan la misma tarjeta de control. En el diagrama
+impreso dentro de la puerta del gabinete, busca el bloque **"Line‑controlled
+interface"** (botonera cableada), con cuatro terminales:
 
 ```
-110V  ─L,N─►  Sonoff (se alimenta con N y L)  ─L de salida─►  bobina del RELÉ DE ACOPLE (120 VAC)
-                                                              contacto seco del acople (NA–COM)
-                                                                    └──►  entradas  OPEN  +  COM/GND  de la tarjeta ZKTeco
+G   STOP   DOWN   UP
+```
+- **UP** = subir la pluma (ABRIR)  ← este usamos
+- **DOWN** = bajar · **STOP** = parar · **G** = común (tierra de señal)
+
+**Para abrir se cierra por ~1 s el terminal UP con G.** Es un disparo de **bajo
+voltaje** (contacto seco), no admite 110 V.
+
+El Sonoff Basic **conmuta 110 V**: su relé entrega *vivo de salida*, no un contacto
+libre. Conectar 110 V a UP/G **dañaría** la tarjeta. Por eso va un **relé de acople**
+en medio, que aísla todo:
+
+```
+110V ─L,N─►  Sonoff (se alimenta con N y L)  ─L de salida─►  bobina del RELÉ DE ACOPLE (120 VAC)
+                                                             contacto seco del acople (NO–COM)
+                                                                   └──►  terminales  UP  y  G  de la tarjeta
 ```
 
-- **Pulso momentáneo, no fijo:** la ZKTeco sube con un toque de ~1 s y **baja sola**
+- **Pulso momentáneo, no fijo:** la pluma sube con un toque de ~1 s y **baja sola**
   por su temporizador. El pulso lo damos con `PulseTime` en el Sonoff (paso 3).
-- La ZKTeco ya tiene su **fotocelda / lazo** para no bajar sobre un vehículo: eso
-  no lo tocamos, sigue igual.
-- **Alternativa aún más limpia:** la mayoría de barreras ZKTeco traen un
-  **receptor RF** para sus controles remotos. Se puede hacer que el Sonoff RF
-  "aprenda" como si fuera un control remoto y dispare el OPEN sin tocar la tarjeta.
-  Si tu cabina trae ese receptor, es la opción menos invasiva.
-- **Entrada y Salida son CMP200** (confirmado por la etiqueta). Esa tarjeta tiene
-  entradas de botón (Subir/Bajar/Parar) por contacto seco y admite control de
-  acceso/LPR en el OPEN. Para el **terminal exacto**, mira el diagrama impreso
-  dentro de la tapa del controlador o el manual oficial (ver Fuentes).
-- **El brazo de propietarios es otro modelo:** mándame su **etiqueta/modelo** y,
-  si puedes, una **foto de su tarjeta de control**, y te doy su terminal exacto.
-- En todos: el Sonoff llega como **contacto seco** (vía el relé de acople) al
-  OPEN del controlador. Nunca metas los 110 V directo a la tarjeta.
+- La fotocelda / "crash proof" (terminal **PHO**) evita que baje sobre un vehículo:
+  no se toca, sigue igual.
+- **Prueba antes de conectar el Sonoff:** con la barrera encendida, puentea **UP**
+  con **G** con un cablecito por 1 s → la pluma debe subir. Así confirmas los
+  terminales. (La propia tarjeta avisa: *"Cut off power before installation"* —
+  corta la corriente para cablear.)
+- **Alternativa aún más limpia:** estas ZKTeco traen **receptor RF** para sus
+  controles remotos. Se puede hacer que el Sonoff RF "aprenda" como un control y
+  dispare la apertura **sin tocar la tarjeta**. Si la cabina trae ese receptor, es
+  la opción menos invasiva.
+- Nunca metas los 110 V directo a UP/G. Siempre vía el relé de acople (contacto seco).
 
 ---
 
