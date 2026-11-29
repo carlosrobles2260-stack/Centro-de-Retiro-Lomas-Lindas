@@ -71,6 +71,10 @@ en medio, que aísla todo:
                                                                    └──►  terminales  UP  y  G  de la tarjeta
 ```
 
+- **Atajo (recomendado):** los brazos ya abren con un **botón manual de subir/bajar**.
+  Conecta el contacto del relé **en paralelo con el botón de SUBIR** (esos dos cables
+  son justamente `UP` y `G`). No hay que buscar terminales ni modificar la tarjeta, y
+  el **botón manual sigue funcionando** igual.
 - **Pulso momentáneo, no fijo:** la pluma sube con un toque de ~1 s y **baja sola**
   por su temporizador. El pulso lo damos con `PulseTime` en el Sonoff (paso 3).
 - La fotocelda / "crash proof" (terminal **PHO**) evita que baje sobre un vehículo:
