@@ -8,14 +8,15 @@ import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera } from '../
 
 const router = Router();
 
-// POST /api/acceso/probar-barrera  -> envía una señal de apertura de prueba al relé.
+// POST /api/acceso/probar-barrera  { punto }  -> señal de apertura de prueba a un brazo.
 router.post('/probar-barrera', requiereRol('administracion'), ah(async (req, res) => {
-  res.json({ barrera: await probarBarrera() });
+  const punto = String(req.body?.punto || 'entrada').trim();
+  res.json({ barrera: await probarBarrera(punto), punto });
 }));
 
 // GET /api/acceso/puente  -> estado del puente de la caseta (modo 'local').
 router.get('/puente', requiereRol('administracion'), ah(async (req, res) => {
-  const filas = await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('acceso_barrera_modo','acceso_bridge_token','acceso_bridge_visto','acceso_pulso_ms')");
+  const filas = await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('acceso_barrera_modo','acceso_bridge_token','acceso_bridge_visto','acceso_pulso_ms','acceso_puntos')");
   const c = {}; for (const f of filas) c[f.clave] = f.valor;
   const visto = Number(c.acceso_bridge_visto || 0);
   const haceMs = visto ? Date.now() - visto : null;
@@ -23,6 +24,7 @@ router.get('/puente', requiereRol('administracion'), ah(async (req, res) => {
     modo: c.acceso_barrera_modo || 'directo',
     token: c.acceso_bridge_token || '',
     pulso_ms: c.acceso_pulso_ms || '1200',
+    puntos: String(c.acceso_puntos || 'entrada,salida,propietarios').split(',').map((p) => p.trim()).filter(Boolean),
     visto_ms: visto || null,
     hace_segundos: haceMs != null ? Math.round(haceMs / 1000) : null,
     conectado: haceMs != null && haceMs < 15000, // consultó hace menos de 15s
@@ -53,10 +55,10 @@ router.get('/mi-qr', ah(async (req, res) => {
 // POST /api/acceso/registrar  { token }  -> valida el pase y registra entrada/salida.
 // Lo usa el escáner del portón (operador autenticado).
 router.post('/registrar', ah(async (req, res) => {
-  const { token } = req.body || {};
+  const { token, punto } = req.body || {};
   if (!token) return res.status(400).json({ error: 'Falta el pase (token).' });
   try {
-    const r = await registrarAcceso(token, req.usuario?.id ?? null);
+    const r = await registrarAcceso(token, req.usuario?.id ?? null, punto || null);
     res.status(201).json({ ok: true, ...r });
   } catch (e) {
     // Nota: un pase inválido NO devuelve 401 (eso lo reserva la sesión del operador).

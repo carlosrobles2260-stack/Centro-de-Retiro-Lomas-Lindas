@@ -16,41 +16,67 @@ tramo final ocurre dentro de tu propiedad.
 
 ---
 
+## Son 3 brazos
+
+El proyecto tiene **tres brazos**, y cada uno lleva **su propio relé Sonoff**:
+
+| Brazo | Barrera | Nombre en el sistema |
+|---|---|---|
+| Entrada | ZKTeco **CMP200** | `entrada` |
+| Salida | ZKTeco **CMP200** | `salida` |
+| Entrada de propietarios | otro modelo | `propietarios` |
+
+**Un solo puente** (un teléfono/mini‑PC en la caseta) maneja los tres: sabe la IP
+de cada Sonoff y le da el pulso al que corresponda. Puedes empezar con **uno**
+(p. ej. solo Entrada) y agregar los otros después.
+
 ## 1) Lo que necesitas (lista de compras)
 
-| Cosa | Para qué | Nota |
+| Cosa | Cantidad | Para qué |
 |---|---|---|
-| Sonoff Basic R2 / RF | el relé que ya tienes | ✔ ya comprado |
-| **Relé de acople / interfaz** (bobina 120 VAC, contacto seco NA/COM) | **aislar** el brazo de los 110 V | ~RD$300–600. **Importante**, ver seguridad abajo |
-| Mini computador siempre encendido en la caseta | correr el puente | Raspberry Pi, mini‑PC, o un **teléfono Android viejo** con Termux |
-| (si flasheas) adaptador USB‑TTL 3.3 V | poner Tasmota al Sonoff | solo una vez; o pídelo ya flasheado |
+| Sonoff Basic R2 / RF | **3** (uno por brazo) | el relé que da el pulso |
+| **Relé de acople / interfaz** (bobina 120 VAC, contacto seco NA/COM) | **3** | **aislar** cada brazo de los 110 V (ver seguridad) |
+| Teléfono Android (puede ser viejo) con Termux | 1 | correr el puente, siempre encendido y en el Wi‑Fi |
+| (si flasheas tú) adaptador USB‑TTL 3.3 V | 1 | poner Tasmota a los Sonoff; o pídelos ya flasheados |
 
-> La caseta ya tiene Wi‑Fi (el mismo que usa el sistema). El Sonoff y el puente
-> deben estar en esa red.
+> La caseta ya tiene Wi‑Fi (el mismo que usa el sistema). Los 3 Sonoff y el
+> teléfono del puente deben estar en esa red.
 
 ---
 
-## 2) Montaje físico del Sonoff ⚠️ (que lo haga un técnico)
+## 2) Montaje físico con barrera ZKTeco ⚠️ (que lo haga un técnico)
 
-El Sonoff Basic **conmuta corriente (110 V)**: su relé entrega *vivo de salida*,
-**no** un contacto libre. La barrera, en cambio, se abre cerrando por un instante
-dos terminales de **bajo voltaje** ("ABRIR" / "OPEN" / botón). Conectar los 110 V
-del Sonoff directo a esa entrada **daña el control de la barrera**.
+Tu barrera es **ZKTeco**. Su tarjeta de control trae **entradas de disparo por
+contacto seco** pensadas justo para un control de acceso: normalmente etiquetadas
+**OPEN / IN / IO / Button / GND (COM)**. Para subir la pluma se **cierran por un
+instante** dos de esos terminales (OPEN con COM/GND). Son de **bajo voltaje**.
 
-**Solución segura (recomendada):** el Sonoff alimenta la **bobina de un relé de
-acople**; el **contacto seco** de ese relé (NA–COM) se conecta a la entrada
-"ABRIR" del control de la barrera. Así el brazo queda aislado de los 110 V.
+El Sonoff Basic, en cambio, **conmuta 110 V**: su relé entrega *vivo de salida*,
+no un contacto libre. Conectar los 110 V del Sonoff a la entrada de la ZKTeco la
+**dañaría**. Por eso va un **relé de acople** en medio, que aísla todo:
 
 ```
-110V  ─L─►  Sonoff (N y L para alimentarse)  ─L salida─►  bobina del relé de acople
-                                                          relé de acople: contacto NA/COM (seco)
-                                                                 └──►  terminales "ABRIR" del control de la barrera
+110V  ─L,N─►  Sonoff (se alimenta con N y L)  ─L de salida─►  bobina del RELÉ DE ACOPLE (120 VAC)
+                                                              contacto seco del acople (NA–COM)
+                                                                    └──►  entradas  OPEN  +  COM/GND  de la tarjeta ZKTeco
 ```
 
-- **Pulso momentáneo, no fijo:** la barrera necesita un toque de ~1 segundo, no
-  quedarse "encendida". Lo resolvemos con `PulseTime` en el Sonoff (paso 3).
-- La marca/modelo del control de la barrera define los terminales exactos. 
-  **Dime el modelo** y te paso el diagrama puntual.
+- **Pulso momentáneo, no fijo:** la ZKTeco sube con un toque de ~1 s y **baja sola**
+  por su temporizador. El pulso lo damos con `PulseTime` en el Sonoff (paso 3).
+- La ZKTeco ya tiene su **fotocelda / lazo** para no bajar sobre un vehículo: eso
+  no lo tocamos, sigue igual.
+- **Alternativa aún más limpia:** la mayoría de barreras ZKTeco traen un
+  **receptor RF** para sus controles remotos. Se puede hacer que el Sonoff RF
+  "aprenda" como si fuera un control remoto y dispare el OPEN sin tocar la tarjeta.
+  Si tu cabina trae ese receptor, es la opción menos invasiva.
+- **Entrada y Salida son CMP200** (confirmado por la etiqueta). Esa tarjeta tiene
+  entradas de botón (Subir/Bajar/Parar) por contacto seco y admite control de
+  acceso/LPR en el OPEN. Para el **terminal exacto**, mira el diagrama impreso
+  dentro de la tapa del controlador o el manual oficial (ver Fuentes).
+- **El brazo de propietarios es otro modelo:** mándame su **etiqueta/modelo** y,
+  si puedes, una **foto de su tarjeta de control**, y te doy su terminal exacto.
+- En todos: el Sonoff llega como **contacto seco** (vía el relé de acople) al
+  OPEN del controlador. Nunca metas los 110 V directo a la tarjeta.
 
 ---
 
@@ -72,41 +98,45 @@ relé y el relé de acople, y el brazo debe subir.
 
 ---
 
-## 4) Instalar y correr el puente
+## 4) Instalar y correr el puente en un Android (Termux)
 
-Necesitas **Node.js 18 o superior** en el equipo de la caseta.
+> El puente **no necesita instalar nada** (`npm install` no hace falta): es un solo
+> archivo que corre con Node. Solo copias `abridor.js` y tu `.env`.
 
+1. Instala **Termux** y **Termux:Boot** desde **F‑Droid** (la versión de Play Store
+   está desactualizada): https://f-droid.org/packages/com.termux/ y
+   https://f-droid.org/packages/com.termux.boot/
+2. Abre Termux y pon:
+   ```bash
+   pkg update && pkg install nodejs
+   mkdir -p ~/porton && cd ~/porton
+   ```
+3. Copia a `~/porton` los archivos **abridor.js** y **.env**. (Puedes crear el `.env`
+   con `nano .env`, pegar el contenido de `.env.example` y completarlo.)
+   - `BRAZO_TOKEN`: cópialo del panel **Control de acceso → Puente de la caseta**.
+   - `TASMOTA_ENTRADA`, `TASMOTA_SALIDA`, `TASMOTA_PROPIETARIOS`: la IP de cada Sonoff.
+     (Si de momento tienes uno solo, usa `TASMOTA_URL` y sirve para todos.)
+4. Arranca:
+   ```bash
+   node abridor.js
+   ```
+   Verás en consola los 3 brazos con su IP. En el panel aparecerá **● Conectado**.
+   Pulsa **Probar → Entrada / Salida / Propietarios**: el brazo abre en 1–2 s.
+
+### Que arranque solo al prender el teléfono
+
+Con **Termux:Boot** instalado:
 ```bash
-# 1) copiar esta carpeta "bridge-porton" al equipo de la caseta
-cd bridge-porton
-
-# 2) instalar dependencias
-npm install
-
-# 3) crear el archivo de configuración
-cp .env.example .env
-#    edítalo: pega el TOKEN del panel y pon la IP del Sonoff
-
-# 4) correr
-npm start
+mkdir -p ~/.termux/boot
+printf '#!/data/data/com.termux/files/usr/bin/sh\ntermux-wake-lock\ncd ~/porton && node abridor.js\n' > ~/.termux/boot/porton.sh
+chmod +x ~/.termux/boot/porton.sh
 ```
+Deja el teléfono **cargando**, con el **Wi‑Fi fijo** y la batería sin optimizar para
+Termux (Ajustes de Android → Batería → sin restricción), para que no lo apague.
 
-El **token** sale del panel: **Control de acceso → Puente de la caseta → Token
-del puente** (botón *Copiar*). Pégalo en `BRAZO_TOKEN` dentro de `.env`.
-
-Cuando arranca, verás en el panel el estado **● Conectado**. Haz clic en
-**Probar barrera**: el brazo debe abrir en 1–2 segundos.
-
-### Que arranque solo (recomendado)
-
-- **Raspberry Pi / mini‑PC (Linux):** usar `pm2`:
-  ```bash
-  sudo npm install -g pm2
-  pm2 start abridor.js --name porton
-  pm2 save && pm2 startup     # sigue las instrucciones que imprime
-  ```
-- **Teléfono Android viejo:** instalar **Termux** + **Termux:Boot**, poner el
-  arranque de `node abridor.js` en el boot. (Déjalo cargando y conectado al Wi‑Fi.)
+> **Raspberry Pi / mini‑PC (Linux):** también sirve. `pkg`/`apt install nodejs`,
+> copia los archivos y usa `pm2 start abridor.js --name porton` + `pm2 save` +
+> `pm2 startup` para que arranque solo.
 
 ---
 
@@ -116,10 +146,11 @@ Cuando arranca, verás en el panel el estado **● Conectado**. Haz clic en
 2. En *¿Cómo se abre la barrera?* elige **Local con puente en la caseta**.
 3. Copia el **token** al `.env` del puente.
 4. Arranca el puente → debe aparecer **● Conectado**.
-5. **Probar barrera** → el brazo abre. ¡Listo!
+5. **Probar** cada brazo (Entrada / Salida / Propietarios) → el brazo abre. ¡Listo!
 
-Desde ese momento, cada escaneo de QR válido en el portón abre el brazo y queda
-registrado en la **bitácora de accesos** (quién, cuándo, entrada/salida).
+Desde ese momento, cada escaneo de QR válido en el portón abre el brazo del carril
+correspondiente y queda registrado en la **bitácora de accesos** (quién, cuándo,
+entrada/salida).
 
 ---
 
@@ -132,3 +163,13 @@ registrado en la **bitácora de accesos** (quién, cuándo, entrada/salida).
   solo se abre mostrando el **QR en el portón**. (Decisión de la administración.)
 - **¿Una captura de pantalla del QR sirve para colarse?** No: el QR **rota** cada
   pocos segundos y cada pase se usa una sola vez (antipassback).
+- **¿Un solo teléfono para los 3 brazos?** Sí, basta uno en la caseta mientras
+  esté en el mismo Wi‑Fi que los 3 Sonoff.
+
+---
+
+## Fuentes (manual de la barrera CMP200)
+
+- Manual de usuario ZKTeco CMP‑200 (ManualsLib): https://www.manualslib.com/manual/2011380/Zkteco-Cmp-200.html
+- Manual de usuario CMP200 (ZKTeco, PDF): https://d3qn5y78cbf9bg.cloudfront.net/media/post_file/Manual-Usuario-CMP200_03922993-e7ad-453d-81f1-4a657b9fd477.pdf
+- Barrier Gate ProBG Series — User Manual (ZKTeco, PDF): https://www.zkteco-bd.com/uploads/page/barrier-gate-user-manual_20190103.pdf

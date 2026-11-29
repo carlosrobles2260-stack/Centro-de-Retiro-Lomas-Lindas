@@ -343,6 +343,7 @@ CREATE TABLE IF NOT EXISTS accesos (
 -- mucho después: si el puente no la toma a tiempo, caduca.
 CREATE TABLE IF NOT EXISTS comandos_barrera (
   id           ${T.id},
+  punto        TEXT NOT NULL DEFAULT 'entrada', -- cuál brazo: entrada | salida | propietarios
   motivo       TEXT,
   estado       TEXT NOT NULL DEFAULT 'pendiente', -- pendiente | ejecutado | expirado
   resultado    TEXT,
@@ -595,6 +596,11 @@ for (const [col, tipo] of COLUMNAS_RH) {
 // El tipo de propiedad 'residencia' pasa a llamarse 'edificado'.
 await db.run("UPDATE propietarios SET tipo_propiedad = 'edificado' WHERE tipo_propiedad = 'residencia'");
 
+// Brazo/punto de acceso en la cola de la barrera (bases creadas antes de los 3 brazos).
+if (!(await tieneColumna('comandos_barrera', 'punto'))) {
+  await db.exec("ALTER TABLE comandos_barrera ADD COLUMN punto TEXT NOT NULL DEFAULT 'entrada'");
+}
+
 // Depreciación de activos: distingue activos fijos de los que se deprecian.
 if (!(await tieneColumna('activos', 'depreciable'))) {
   await db.exec('ALTER TABLE activos ADD COLUMN depreciable INTEGER DEFAULT 0');
@@ -707,6 +713,8 @@ const CONFIG_DEFECTO = {
   acceso_bridge_token: generarCodigo() + generarCodigo().slice(3),
   acceso_bridge_visto: '',    // última vez (epoch ms) que el puente consultó; heartbeat
   acceso_pulso_ms: '1200',    // duración sugerida del pulso del relé (informativo para el puente)
+  // Brazos (puntos de acceso) que maneja el puente, separados por coma.
+  acceso_puntos: 'entrada,salida,propietarios',
   gps_token: process.env.GPS_TOKEN || generarCodigo() + generarCodigo().slice(3),
   // Sincronización por consulta (pull) con la plataforma del proveedor (p. ej. Systrack+).
   gps_sync_activo: '0',

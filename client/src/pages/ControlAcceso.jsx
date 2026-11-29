@@ -20,7 +20,7 @@ export default function ControlAcceso() {
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
-  const [probando, setProbando] = useState(false);
+  const [probando, setProbando] = useState(null); // punto que se está probando
 
   const cargarBitacora = useCallback(() => {
     api.get('/acceso/bitacora').then(setBitacora).catch(() => {});
@@ -68,21 +68,23 @@ export default function ControlAcceso() {
     finally { setGuardando(false); }
   }
 
-  async function probar() {
-    setProbando(true); setError(null); setMsg(null);
+  async function probar(punto) {
+    setProbando(punto); setError(null); setMsg(null);
     try {
-      const r = await api.post('/acceso/probar-barrera', {});
+      const r = await api.post('/acceso/probar-barrera', { punto });
       const txt = {
         abierta: '✅ La barrera recibió la señal (abierta).',
-        encolada: '✅ Orden enviada al puente. El brazo debe abrir en 1-2 segundos.',
+        encolada: `✅ Orden enviada al puente para el brazo "${punto}". Debe abrir en 1-2 segundos.`,
         no_configurada: 'No hay URL de relé configurada todavía.',
         omitida: 'Señal omitida.',
-        error: '⚠️ No se pudo contactar el relé. Revisa la URL y la conexión.',
+        error: '⚠️ No se pudo contactar el relé. Revisa la conexión.',
       }[r.barrera] || `Respuesta: ${r.barrera}`;
       setMsg(txt);
     } catch (err) { setError(err.message); }
-    finally { setProbando(false); }
+    finally { setProbando(null); }
   }
+
+  const PUNTO_LABEL = { entrada: 'Entrada', salida: 'Salida', propietarios: 'Propietarios' };
 
   async function regenerarToken() {
     if (!confirm('¿Generar un token nuevo para el puente? El puente actual dejará de funcionar hasta que lo actualices con el nuevo token.')) return;
@@ -127,9 +129,10 @@ export default function ControlAcceso() {
           <div className="card" style={{ background: 'var(--fondo-suave, #f6f8fb)', marginBottom: 14 }}>
             <h4 style={{ margin: '0 0 8px' }}>Puente de la caseta</h4>
             <p style={{ fontSize: 14, color: 'var(--texto-suave)', marginTop: 0 }}>
-              Un pequeño programa corre en la caseta (Raspberry Pi, mini-PC o teléfono viejo), consulta
-              al servidor y le da el pulso al relé (Sonoff/Tasmota) por la red local. La IP del relé se
-              configura en el puente, no aquí.
+              Un pequeño programa corre en la caseta (un teléfono Android con Termux, Raspberry Pi o
+              mini-PC), consulta al servidor y le da el pulso al relé del brazo que corresponda. Hay un
+              relé (Sonoff) por brazo: <b>Entrada</b>, <b>Salida</b> y <b>Propietarios</b>. Las IP de los
+              relés se configuran en el puente, no aquí.
             </p>
             <div className="campo">
               <label>Estado del puente</label>
@@ -169,9 +172,14 @@ export default function ControlAcceso() {
             </select>
           </div>
         </div>
-        <div className="pie-modal" style={{ justifyContent: 'flex-start', gap: 10 }}>
+        <div className="pie-modal" style={{ justifyContent: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
           <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
-          <button type="button" className="secundario" onClick={probar} disabled={probando}>{probando ? 'Enviando...' : 'Probar barrera'}</button>
+          <span style={{ alignSelf: 'center', color: 'var(--texto-suave)', fontSize: 14 }}>Probar brazo:</span>
+          {(puente?.puntos || ['entrada', 'salida', 'propietarios']).map((p) => (
+            <button key={p} type="button" className="secundario" onClick={() => probar(p)} disabled={!!probando}>
+              {probando === p ? 'Enviando...' : (PUNTO_LABEL[p] || p)}
+            </button>
+          ))}
         </div>
       </form>
 

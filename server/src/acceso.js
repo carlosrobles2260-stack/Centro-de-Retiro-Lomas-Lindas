@@ -67,27 +67,27 @@ export async function estaDentro(tipo, sujetoId) {
   return r?.direccion === 'entrada';
 }
 
-// Prueba manual de la barrera (para verificar el cableado del relé).
-export async function probarBarrera() {
-  return abrirBarrera('prueba');
+// Prueba manual de un brazo (para verificar el cableado del relé).
+export async function probarBarrera(punto = 'entrada') {
+  return abrirBarrera('prueba', punto);
 }
 
 // Señal de apertura según la dirección del movimiento. En entrada siempre abre;
-// en salida solo si está configurado. Es best-effort: si no hay relé configurado
-// devuelve 'no_configurada' y no interrumpe el registro del acceso.
-export async function abrirBarreraPara(direccion = 'entrada') {
+// en salida solo si está configurado. El brazo por defecto es la propia dirección
+// (entrada -> brazo de entrada; salida -> brazo de salida), salvo que se indique otro.
+export async function abrirBarreraPara(direccion = 'entrada', punto = null) {
   const abrirSalida = (await config('acceso_abrir_en_salida', '1')) === '1';
   if (direccion === 'salida' && !abrirSalida) return 'omitida';
-  return abrirBarrera(direccion);
+  return abrirBarrera(direccion, punto || direccion);
 }
 
-// Envía la señal de apertura a la barrera según el modo configurado. Best-effort:
+// Envía la señal de apertura a un brazo según el modo configurado. Best-effort:
 // nunca lanza; devuelve una etiqueta con el resultado que se guarda en la bitácora.
-//  - 'local' : encola la orden para que el puente de la caseta la ejecute.
+//  - 'local' : encola la orden (con su punto/brazo) para que el puente la ejecute.
 //  - 'directo': el VPS hace un POST directo a la URL del relé/controlador.
-async function abrirBarrera(motivo = 'acceso') {
+async function abrirBarrera(motivo = 'acceso', punto = 'entrada') {
   const modo = (await config('acceso_barrera_modo', 'directo')).trim();
-  if (modo === 'local') return encolarApertura(motivo);
+  if (modo === 'local') return encolarApertura(motivo, punto);
   const url = (await config('acceso_rele_url', '')).trim();
   if (!url) return 'no_configurada';
   try {
@@ -105,12 +105,12 @@ async function abrirBarrera(motivo = 'acceso') {
 // caduca, para que la barrera no se abra sola mucho después del acceso.
 const VENTANA_MS = 20000;
 
-// Encola una orden de apertura. Primero marca como vencidas las que caducaron.
-export async function encolarApertura(motivo = 'acceso') {
+// Encola una orden de apertura de un brazo. Primero marca como vencidas las que caducaron.
+export async function encolarApertura(motivo = 'acceso', punto = 'entrada') {
   await db.run("UPDATE comandos_barrera SET estado = 'expirado' WHERE estado = 'pendiente' AND expira_ms < ?", [Date.now()]);
   await db.run(
-    "INSERT INTO comandos_barrera (motivo, estado, expira_ms) VALUES (?, 'pendiente', ?)",
-    [motivo, Date.now() + VENTANA_MS]
+    "INSERT INTO comandos_barrera (punto, motivo, estado, expira_ms) VALUES (?, ?, 'pendiente', ?)",
+    [punto || 'entrada', motivo, Date.now() + VENTANA_MS]
   );
   return 'encolada';
 }
@@ -127,7 +127,7 @@ async function marcarBridgeVisto() {
 export async function comandosPendientesBridge() {
   await marcarBridgeVisto();
   await db.run("UPDATE comandos_barrera SET estado = 'expirado' WHERE estado = 'pendiente' AND expira_ms < ?", [Date.now()]);
-  return db.all("SELECT id, motivo FROM comandos_barrera WHERE estado = 'pendiente' ORDER BY id ASC LIMIT 20");
+  return db.all("SELECT id, punto, motivo FROM comandos_barrera WHERE estado = 'pendiente' ORDER BY id ASC LIMIT 20");
 }
 
 // El puente confirma que ejecutó (o no pudo) una orden.
@@ -147,7 +147,7 @@ export async function confirmarComandoBridge(id, resultado = 'ok') {
  *   (Nunca dos entradas seguidas: no se puede reingresar sin salir.)
  * Devuelve { direccion, barrera, sujeto }.
  */
-export async function registrarAcceso(token, registradoPor = null) {
+export async function registrarAcceso(token, registradoPor = null, punto = null) {
   let pase;
   try { pase = verificarPase(token); }
   catch { const e = new Error('Pase no válido o expirado'); e.code = 'pase'; throw e; }
@@ -165,9 +165,11 @@ export async function registrarAcceso(token, registradoPor = null) {
   const dentro = await estaDentro(pase.tipo, sujeto.id);
   const direccion = dentro ? 'salida' : 'entrada';
 
+  // Brazo a abrir: el que indique el escáner (su carril) o, por defecto, la dirección.
+  const puntoFinal = punto || direccion;
   // La barrera abre en entrada; en salida solo si está configurado.
   const abrirSalida = (await config('acceso_abrir_en_salida', '1')) === '1';
-  const barrera = (direccion === 'entrada' || abrirSalida) ? await abrirBarrera() : 'omitida';
+  const barrera = (direccion === 'entrada' || abrirSalida) ? await abrirBarrera('acceso', puntoFinal) : 'omitida';
 
   await db.run(
     `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por)
