@@ -31,12 +31,26 @@ echo "$(date '+%F %T') ✓ Desplegado $REMOTO" >> "$LOG"
 # Seeds idempotentes: crean/actualizan cuentas base sin duplicar.
 # Se corren en cada despliegue; si una cuenta ya existe, el seed la omite.
 echo "$(date '+%F %T') Ejecutando seeds..." >> "$LOG"
-sleep 8   # da tiempo a que el contenedor del servidor y la BD estén listos
+sleep 10   # da un primer margen a que arranquen los contenedores
+# Espera activa a que el servidor y su base de datos estén listos (hasta ~60s),
+# para que los seeds no fallen por correr demasiado pronto.
+for intento in $(seq 1 20); do
+  if docker compose exec -T server node -e "import('./src/db.js').then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+    echo "$(date '+%F %T')   servidor y BD listos (intento $intento)" >> "$LOG"; break
+  fi
+  sleep 3
+done
 for SEED in seed-directiva.js seed-practica-propietarios.js seed-galeria-directiva.js seed-fotos-directiva.js seed-directiva-2026.js seed-directiva-profesiones.js seed-directiva-arreglo.js seed-bancos.js seed-propietarios-morosos.js seed-propietarios-datos.js seed-propietarios-faltantes.js seed-propietarios-conflictos.js seed-contenido-portal.js seed-contactos-interes.js seed-contactos-oficina.js seed-directiva-contacto.js seed-documento-votacion.js limpiar-datos-prueba.js limpiar-notificaciones-huerfanas.js forzar-cambio-password.js restablecer-admin.js restablecer-admin-2.js seed-acceso-carlos.js; do
-  if docker compose exec -T server node "src/$SEED" >> "$LOG" 2>&1; then
+  ok=0
+  for intento in 1 2 3; do
+    if docker compose exec -T server node "src/$SEED" >> "$LOG" 2>&1; then ok=1; break; fi
+    echo "$(date '+%F %T')   … reintentando seed $SEED (intento $intento)" >> "$LOG"
+    sleep 5
+  done
+  if [ "$ok" = 1 ]; then
     echo "$(date '+%F %T')   ✓ seed $SEED" >> "$LOG"
   else
-    echo "$(date '+%F %T')   ⚠ seed $SEED falló (reintenta en el próximo despliegue)" >> "$LOG"
+    echo "$(date '+%F %T')   ⚠ seed $SEED falló tras 3 intentos" >> "$LOG"
   fi
 done
 echo "$(date '+%F %T') ✓ Despliegue completo" >> "$LOG"
