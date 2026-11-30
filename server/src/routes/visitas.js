@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db, { SQL } from '../db.js';
+import db, { SQL, generarCodigo } from '../db.js';
 import { ah } from '../async.js';
 import { notificarPropietario } from '../notificaciones.js';
 import { abrirBarreraPara } from '../acceso.js';
@@ -55,6 +55,10 @@ router.get('/', ah(async (req, res) => {
     cond.push(`${SQL.dia('vi.creado_en')} = ?`);
     params.push(req.query.fecha);
   }
+  if (req.query.tipo) {
+    cond.push('v.tipo = ?');
+    params.push(req.query.tipo);
+  }
   if (req.query.buscar) {
     cond.push('(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ?)');
     const q = `%${req.query.buscar}%`;
@@ -73,7 +77,25 @@ router.get('/:id', ah(async (req, res) => {
 
 // POST /api/visitas  (registrar una nueva visita)
 router.post('/', ah(async (req, res) => {
-  const { visitante_id, propietario_id, motivo, autorizado_por, notas, estado } = req.body || {};
+  let { visitante_id, propietario_id, motivo, autorizado_por, notas, estado } = req.body || {};
+  const servicio = req.body?.servicio;
+
+  // Visita de EMPRESA DE SERVICIO / INSTITUCIÓN (Edesur, Claro, Ayuntamiento…):
+  // no va donde un propietario; se crea el registro al vuelo, sin propietario.
+  if (!visitante_id && servicio && String(servicio.empresa || '').trim()) {
+    const empresa = String(servicio.empresa).trim();
+    const persona = String(servicio.persona || '').trim();
+    const nombre = persona ? `${empresa} — ${persona}` : empresa;
+    const nuevo = await db.run(
+      `INSERT INTO visitantes (nombre, documento, telefono, tipo, placa_vehiculo, notas, codigo)
+       VALUES (?, ?, ?, 'servicio', ?, ?, ?)`,
+      [nombre, servicio.documento || null, servicio.telefono || null, servicio.placa || null, servicio.notas || null, generarCodigo()]
+    );
+    visitante_id = nuevo.lastID;
+    propietario_id = null;
+    if (!motivo) motivo = servicio.motivo || null;
+  }
+
   if (!visitante_id) return res.status(400).json({ error: 'El visitante es obligatorio' });
 
   const info = await db.run(
