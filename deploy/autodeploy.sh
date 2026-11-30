@@ -2,6 +2,7 @@
 # Auto-despliegue del ERP Lomas Lindas.
 # Revisa si hay cambios nuevos en GitHub y, si los hay, actualiza y reconstruye.
 # Pensado para correr cada pocos minutos desde cron (ver deploy/README.md).
+# (Re-disparo 2026-11-30: forzar un despliegue para re-ejecutar los seeds.)
 set -e
 
 PROYECTO="/opt/lomaslindas"
