@@ -463,6 +463,10 @@ for (const col of ['anio_desde', 'anio_hasta']) {
     await db.exec(`ALTER TABLE directiva ADD COLUMN ${col} INTEGER`);
   }
 }
+// Profesión de cada miembro de la Directiva (p. ej. Abogado, Odontóloga).
+if (!(await tieneColumna('directiva', 'profesion'))) {
+  await db.exec('ALTER TABLE directiva ADD COLUMN profesion TEXT');
+}
 // Fechas del período (dd/mm/aa en pantalla; se guardan en ISO yyyy-mm-dd).
 for (const col of ['fecha_desde', 'fecha_hasta']) {
   if (!(await tieneColumna('directiva', col))) {

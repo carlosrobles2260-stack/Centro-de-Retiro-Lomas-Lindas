@@ -30,6 +30,7 @@ function Tarjeta({ m, puedeEditar, onEditar, onEliminar }) {
         : <div className="dir-foto dir-foto-vacia">{iniciales(m.nombre)}</div>}
       <div className="dir-nombre">{m.nombre}</div>
       {m.cargo && <div className="dir-cargo">{m.cargo}</div>}
+      {m.profesion && <div className="dir-profesion">{m.profesion}</div>}
       {m.periodo && <div className="dir-periodo">{m.periodo}</div>}
       {puedeEditar && (
         <div className="dir-acc">
@@ -124,6 +125,7 @@ function ModalMiembro({ miembro, onCerrar, onGuardado }) {
   const [datos, setDatos] = useState({
     tipo: miembro.tipo || 'directiva',
     cargo: miembro.cargo || '',
+    profesion: miembro.profesion || '',
     nombre: miembro.nombre || '',
     fecha_desde: (miembro.fecha_desde || '').slice(0, 10),
     fecha_hasta: (miembro.fecha_hasta || '').slice(0, 10),
@@ -215,6 +217,10 @@ function ModalMiembro({ miembro, onCerrar, onGuardado }) {
             )}
           </div>
         )}
+        <div className="campo">
+          <label>Profesión</label>
+          <input value={datos.profesion} onChange={(e) => set('profesion', e.target.value)} placeholder="Ej.: Abogado, Odontóloga, Médico" />
+        </div>
         <div className="fila">
           <div className="campo">
             <label>Fecha desde</label>

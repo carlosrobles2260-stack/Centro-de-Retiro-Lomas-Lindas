@@ -6,7 +6,7 @@ import { guardarImagenBase64 } from '../fotos.js';
 
 const router = Router();
 
-const CAMPOS = ['tipo', 'cargo', 'nombre', 'periodo', 'anio_desde', 'anio_hasta', 'fecha_desde', 'fecha_hasta', 'orden'];
+const CAMPOS = ['tipo', 'cargo', 'profesion', 'nombre', 'periodo', 'anio_desde', 'anio_hasta', 'fecha_desde', 'fecha_hasta', 'orden'];
 
 // Pasa un nombre a tipo título ("CARLOS ROBLES" -> "Carlos Robles"), dejando en
 // minúscula los conectores comunes (de, del, la, los…).

@@ -259,6 +259,7 @@ tbody tr:hover { background: #fafbfa; }
 }
 .dir-nombre { font-size: 17px; font-weight: 700; color: var(--texto); }
 .dir-cargo { font-size: 15px; color: var(--verde); font-weight: 600; margin-top: 2px; }
+.dir-profesion { font-size: 14px; color: var(--texto); margin-top: 2px; }
 .dir-periodo { font-size: 14px; color: var(--texto-suave); margin-top: 4px; }
 .dir-acc { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
 .dir-foto-sel { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; }
