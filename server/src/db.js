@@ -724,6 +724,14 @@ const CONFIG_DEFECTO = {
   acceso_pulso_ms: '1200',    // duración sugerida del pulso del relé (informativo para el puente)
   // Brazos (puntos de acceso) que maneja el puente, separados por coma.
   acceso_puntos: 'entrada,salida,propietarios',
+  // Correo saliente (SMTP) para enviar las notificaciones. Editable desde el panel.
+  // La contraseña (smtp_pass) NO se devuelve en la consulta general de configuración.
+  smtp_activo: '0',
+  smtp_host: '',
+  smtp_port: '587',
+  smtp_user: '',
+  smtp_pass: '',
+  smtp_from: '',
   gps_token: process.env.GPS_TOKEN || generarCodigo() + generarCodigo().slice(3),
   // Sincronización por consulta (pull) con la plataforma del proveedor (p. ej. Systrack+).
   gps_sync_activo: '0',

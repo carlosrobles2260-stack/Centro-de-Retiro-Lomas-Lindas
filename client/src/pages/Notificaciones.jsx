@@ -1,9 +1,111 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { fechaHora, Badge } from '../lib/format.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 
+// Configuración del correo saliente (SMTP). Solo administración.
+function ConfiguracionSMTP() {
+  const [cfg, setCfg] = useState(null);
+  const [abierto, setAbierto] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const [probarA, setProbarA] = useState('');
+  const [probando, setProbando] = useState(false);
+
+  useEffect(() => { api.get('/configuracion/smtp').then(setCfg).catch((e) => setError(e.message)); }, []);
+  const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
+
+  async function guardar() {
+    setGuardando(true); setError(null); setMsg(null);
+    try {
+      const payload = {
+        smtp_activo: cfg.smtp_activo === '1' ? '1' : '0',
+        smtp_host: cfg.smtp_host || '',
+        smtp_port: cfg.smtp_port || '587',
+        smtp_user: cfg.smtp_user || '',
+        smtp_from: cfg.smtp_from || '',
+      };
+      if (cfg.smtp_pass) payload.smtp_pass = cfg.smtp_pass; // solo si escribió una nueva
+      const r = await api.put('/configuracion/smtp', payload);
+      setCfg({ ...r, smtp_pass: '' });
+      setMsg('Configuración guardada.');
+    } catch (e) { setError(e.message); }
+    finally { setGuardando(false); }
+  }
+
+  async function probar() {
+    setProbando(true); setError(null); setMsg(null);
+    try {
+      const r = await api.post('/configuracion/smtp/probar', { to: probarA });
+      const txt = {
+        enviada: '✅ Correo de prueba enviado. Revisa la bandeja (y spam).',
+        simulada: 'SMTP no está activo todavía. Actívalo y guarda antes de probar.',
+        error: '⚠️ No se pudo enviar: ' + (r.detalle || 'revisa los datos SMTP.'),
+      }[r.estado] || `Resultado: ${r.estado}`;
+      setMsg(txt);
+    } catch (e) { setError(e.message); }
+    finally { setProbando(false); }
+  }
+
+  if (error && !cfg) return <p className="error">{error}</p>;
+  if (!cfg) return null;
+
+  return (
+    <div className="card" style={{ marginBottom: 18 }}>
+      <div className="barra" style={{ cursor: 'pointer' }} onClick={() => setAbierto((v) => !v)}>
+        <h3 style={{ margin: 0 }}>Correo saliente (SMTP) {cfg.smtp_activo === '1' ? '🟢 activo' : '⚪ inactivo'}</h3>
+        <button type="button" className="secundario chico">{abierto ? 'Ocultar' : 'Configurar'}</button>
+      </div>
+
+      {abierto && (
+        <div style={{ marginTop: 12 }}>
+          <p className="descripcion" style={{ marginTop: 0 }}>
+            Con Brevo: Host <b>smtp-relay.brevo.com</b>, Puerto <b>587</b>. El usuario y la clave
+            están en Brevo → <b>SMTP &amp; API → SMTP</b>. El remitente debe ser un correo verificado en Brevo.
+          </p>
+          {msg && <p className="ok-msg">{msg}</p>}
+          {error && <p className="error">{error}</p>}
+
+          <div className="campo">
+            <label>¿Activar envío real de correos?</label>
+            <select value={cfg.smtp_activo} onChange={(e) => set('smtp_activo', e.target.value)}>
+              <option value="0">No (quedan en estado «simulada»)</option>
+              <option value="1">Sí, enviar de verdad</option>
+            </select>
+          </div>
+          <div className="fila">
+            <div className="campo"><label>Servidor (host)</label><input value={cfg.smtp_host} placeholder="smtp-relay.brevo.com" onChange={(e) => set('smtp_host', e.target.value)} /></div>
+            <div className="campo campo-orden"><label>Puerto</label><input value={cfg.smtp_port} placeholder="587" onChange={(e) => set('smtp_port', e.target.value)} /></div>
+          </div>
+          <div className="campo"><label>Usuario (SMTP login de Brevo)</label><input value={cfg.smtp_user} placeholder="xxxxxx@smtp-brevo.com" onChange={(e) => set('smtp_user', e.target.value)} /></div>
+          <div className="campo">
+            <label>Contraseña / clave SMTP {cfg.smtp_pass_set && <span style={{ color: 'var(--texto-suave)', fontWeight: 400 }}>(ya guardada — déjala vacía para conservarla)</span>}</label>
+            <input type="password" value={cfg.smtp_pass || ''} placeholder={cfg.smtp_pass_set ? '•••••••• (sin cambios)' : 'Pega aquí la clave SMTP de Brevo'} onChange={(e) => set('smtp_pass', e.target.value)} autoComplete="new-password" />
+          </div>
+          <div className="campo"><label>Remitente (correo verificado en Brevo)</label><input value={cfg.smtp_from} placeholder="correo@tudominio.com" onChange={(e) => set('smtp_from', e.target.value)} /></div>
+
+          <div className="pie-modal" style={{ justifyContent: 'flex-start' }}>
+            <button type="button" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+          </div>
+
+          <hr style={{ border: 'none', borderTop: '1px solid var(--borde, #ddd)', margin: '14px 0' }} />
+          <div className="campo"><label>Enviar un correo de prueba a:</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input style={{ flex: 1, minWidth: 200 }} value={probarA} placeholder="tu-correo@ejemplo.com" onChange={(e) => setProbarA(e.target.value)} />
+              <button type="button" className="secundario" onClick={probar} disabled={probando || !probarA}>{probando ? 'Enviando...' : 'Enviar prueba'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Notificaciones() {
+  const { usuario } = useAuth();
+  const esAdmin = usuario?.rol === 'admin' || usuario?.rol === 'administracion';
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('');
@@ -41,6 +143,8 @@ export default function Notificaciones() {
         Si no hay servidor de correo (SMTP) configurado, las notificaciones quedan
         en estado <em>simulada</em>.
       </p>
+
+      {esAdmin && <ConfiguracionSMTP />}
 
       <div className="barra">
         <div className="filtros">

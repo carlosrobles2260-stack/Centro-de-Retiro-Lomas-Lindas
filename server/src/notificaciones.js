@@ -1,41 +1,60 @@
 import db, { SQL } from './db.js';
 
-let transporterPromesa = null;
-
-// Crea (una sola vez) el transporte SMTP si está configurado en el entorno.
-async function obtenerTransporter() {
-  if (!process.env.SMTP_HOST) return null; // sin SMTP → modo simulado
-  if (!transporterPromesa) {
-    transporterPromesa = import('nodemailer').then((nm) =>
-      nm.default.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT) || 587,
-        secure: Number(process.env.SMTP_PORT) === 465,
-        auth: process.env.SMTP_USER
-          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-          : undefined,
-      })
-    );
+// Lee la configuración SMTP: primero la del panel (base de datos); si no está
+// activa, usa las variables de entorno (compatibilidad). Devuelve null si no hay.
+export async function configSmtp() {
+  const filas = await db.all(
+    "SELECT clave, valor FROM configuracion WHERE clave IN ('smtp_activo','smtp_host','smtp_port','smtp_user','smtp_pass','smtp_from')"
+  );
+  const c = {}; for (const f of filas) c[f.clave] = f.valor;
+  if (c.smtp_activo === '1' && (c.smtp_host || '').trim()) {
+    return {
+      host: c.smtp_host.trim(),
+      port: Number(c.smtp_port) || 587,
+      user: (c.smtp_user || '').trim(),
+      pass: c.smtp_pass || '',
+      from: (c.smtp_from || '').trim() || (c.smtp_user || '').trim() || 'no-reply@lomaslindas.com',
+    };
   }
-  return transporterPromesa;
+  if (process.env.SMTP_HOST) {
+    return {
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT) || 587,
+      user: process.env.SMTP_USER || '',
+      pass: process.env.SMTP_PASS || '',
+      from: process.env.SMTP_FROM || 'no-reply@lomaslindas.com',
+    };
+  }
+  return null;
+}
+
+// Crea el transporte SMTP a partir de la configuración actual (o null).
+async function obtenerTransporter() {
+  const cfg = await configSmtp();
+  if (!cfg) return null;
+  const nm = await import('nodemailer');
+  const transporter = nm.default.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.port === 465, // 465 = SSL; 587 = STARTTLS
+    auth: cfg.user ? { user: cfg.user, pass: cfg.pass } : undefined,
+  });
+  return { transporter, from: cfg.from };
 }
 
 /**
  * Envía un correo genérico (con HTML y adjuntos opcionales).
- * Devuelve { estado: 'enviada' | 'simulada', detalle }.
+ * Devuelve { estado: 'enviada' | 'simulada' | 'error', detalle }.
  */
 export async function enviarEmail({ to, subject, text, html, attachments }) {
   if (!to) return { estado: 'error', detalle: 'Sin destinatario' };
-  const transporter = await obtenerTransporter();
-  if (!transporter) {
+  const t = await obtenerTransporter();
+  if (!t) {
     console.log(`📨 [simulada] Correo a ${to}: ${subject}`);
     return { estado: 'simulada', detalle: 'SMTP no configurado; correo no enviado realmente' };
   }
   try {
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'no-reply@lomaslindas.com',
-      to, subject, text, html, attachments,
-    });
+    await t.transporter.sendMail({ from: t.from, to, subject, text, html, attachments });
     return { estado: 'enviada', detalle: null };
   } catch (e) {
     return { estado: 'error', detalle: String(e.message || e) };
