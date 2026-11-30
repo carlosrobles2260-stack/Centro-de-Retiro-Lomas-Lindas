@@ -23,7 +23,10 @@ const FOTOS = [
   { archivo: 'maria-isabel-nunez.png', tipo: 'directiva', nombre: 'María Isabel Núñez' },
   { archivo: 'gustavo-ortiz.png', tipo: 'directiva', nombre: 'Gustavo Ortiz' },
   { archivo: 'joel-lantigua.png', tipo: 'directiva', nombre: 'Joel Lantigua' },
+  { archivo: 'francisco-abreu.png', tipo: 'directiva', nombre: 'Francisco Abreu' },
+  { archivo: 'alejandro-meneses.png', tipo: 'directiva', nombre: 'Alejandro Meneses' },
   { archivo: 'orlando-nunez.png', tipo: 'directiva', nombre: 'Orlando Núñez' },
+  { archivo: 'ernesto-jansen.png', tipo: 'directiva', nombre: 'Ernesto Jansen' },
   { archivo: 'jean-paul-giudicelli.png', tipo: 'presidente', like: '%Giudicelli%' },
   { archivo: 'carlos-robles-diaz.png', tipo: 'presidente', like: '%Robles%' },
 ];
