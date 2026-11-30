@@ -54,3 +54,5 @@ for SEED in seed-directiva.js seed-practica-propietarios.js seed-galeria-directi
   fi
 done
 echo "$(date '+%F %T') ✓ Despliegue completo" >> "$LOG"
+
+# Re-disparo 2026-11-30b: aplicar la limpieza de notificaciones con la lógica nueva.
