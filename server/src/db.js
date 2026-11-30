@@ -467,6 +467,11 @@ for (const col of ['anio_desde', 'anio_hasta']) {
 if (!(await tieneColumna('directiva', 'profesion'))) {
   await db.exec('ALTER TABLE directiva ADD COLUMN profesion TEXT');
 }
+// Nombre del destinatario guardado en la notificación (sobrevive si luego se
+// borra el propietario, para que la columna PROPIETARIO no quede vacía).
+if (!(await tieneColumna('notificaciones', 'nombre_destino'))) {
+  await db.exec('ALTER TABLE notificaciones ADD COLUMN nombre_destino TEXT');
+}
 // Fechas del período (dd/mm/aa en pantalla; se guardan en ISO yyyy-mm-dd).
 for (const col of ['fecha_desde', 'fecha_hasta']) {
   if (!(await tieneColumna('directiva', col))) {

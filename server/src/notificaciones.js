@@ -53,9 +53,9 @@ export async function notificarPropietario({ propietario_id, visita_id, asunto, 
   const destino = propietario?.email || null;
 
   const info = await db.run(
-    `INSERT INTO notificaciones (propietario_id, visita_id, canal, destino, asunto, mensaje, estado)
-     VALUES (?, ?, 'email', ?, ?, ?, 'pendiente')`,
-    [propietario_id ?? null, visita_id ?? null, destino, asunto, mensaje]
+    `INSERT INTO notificaciones (propietario_id, visita_id, canal, destino, nombre_destino, asunto, mensaje, estado)
+     VALUES (?, ?, 'email', ?, ?, ?, ?, 'pendiente')`,
+    [propietario_id ?? null, visita_id ?? null, destino, propietario?.nombre || null, asunto, mensaje]
   );
 
   await enviar(info.lastID);

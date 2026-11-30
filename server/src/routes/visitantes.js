@@ -48,10 +48,11 @@ router.post('/:id/enviar-credencial', ah(async (req, res) => {
 
   // Registra el envío en la bandeja de notificaciones.
   await db.run(
-    `INSERT INTO notificaciones (propietario_id, canal, destino, asunto, mensaje, estado, detalle, enviado_en)
-     VALUES (?, 'email', ?, ?, ?, ?, ?, ${SQL.AHORA})`,
+    `INSERT INTO notificaciones (propietario_id, nombre_destino, canal, destino, asunto, mensaje, estado, detalle, enviado_en)
+     VALUES (?, ?, 'email', ?, ?, ?, ?, ?, ${SQL.AHORA})`,
     [
       v.propietario_id ?? null,
+      v.propietario_nombre || null,
       destino,
       'Credencial enviada',
       `Credencial QR enviada al visitante ${v.nombre}`,

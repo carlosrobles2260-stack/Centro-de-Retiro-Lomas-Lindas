@@ -9,7 +9,7 @@ const router = Router();
 // GET /api/notificaciones  (filtro opcional: estado)
 router.get('/', ah(async (req, res) => {
   const base = `
-    SELECT n.*, p.nombre AS propietario_nombre
+    SELECT n.*, COALESCE(p.nombre, n.nombre_destino) AS propietario_nombre
     FROM notificaciones n
     LEFT JOIN propietarios p ON p.id = n.propietario_id
   `;
