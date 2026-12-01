@@ -10,7 +10,7 @@ const MODOS = [
   { valor: 'directo', label: 'Directo (el servidor contacta el relé por una URL)' },
   { valor: 'local', label: 'Local con puente en la caseta (recomendado, sin nube)' },
 ];
-const TIPO = { propietario: 'Propietario', visitante: 'Visitante', empleado: 'Empleado' };
+const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'Visitante', empleado: 'Empleado' };
 
 // Configuración del acceso por QR y la barrera del portón + bitácora de accesos.
 export default function ControlAcceso() {
@@ -197,11 +197,12 @@ export default function ControlAcceso() {
         ) : (
           <table className="tabla-resp">
             <thead>
-              <tr><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Barrera</th><th>Registró</th></tr>
+              <tr><th>Nombre</th><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Barrera</th><th>Registró</th></tr>
             </thead>
             <tbody>
               {bitacora.map((a) => (
                 <tr key={a.id}>
+                  <td><strong>{a.sujeto_nombre || '—'}</strong></td>
                   <td>{fechaHora(a.fecha)}</td>
                   <td>{TIPO[a.tipo_sujeto] || a.tipo_sujeto}</td>
                   <td><span className={`badge ${a.direccion === 'entrada' ? 'verde' : 'gris'}`}>{a.direccion}</span></td>

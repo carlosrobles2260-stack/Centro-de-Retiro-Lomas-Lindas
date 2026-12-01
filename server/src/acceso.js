@@ -15,7 +15,27 @@ const TIPOS = {
   propietario: { tabla: 'propietarios', nombre: 'nombre' },
   visitante: { tabla: 'visitantes', nombre: 'nombre' },
   empleado: { tabla: 'empleados_propietario', nombre: 'nombre' },
+  // El inquilino tiene su propia credencial (código en su usuario): entra y
+  // sale por su cuenta, sin compartir el antipassback ni la bitácora del
+  // propietario. Solo existe el pase dinámico de su portal (no hay página
+  // pública por código).
+  inquilino: {
+    tabla: 'usuarios', nombre: 'nombre', publico: false,
+    consulta: `SELECT u.id, u.nombre, u.activo, u.propietario_id, p.propiedad
+                 FROM usuarios u LEFT JOIN propietarios p ON p.id = u.propietario_id
+                WHERE u.codigo = ? AND u.rol = 'inquilino'`,
+  },
 };
+
+// Código de acceso del inquilino (se crea la primera vez que pide su pase).
+export async function codigoInquilino(usuarioId) {
+  const u = await db.get("SELECT codigo FROM usuarios WHERE id = ? AND rol = 'inquilino'", [usuarioId]);
+  if (!u) return null;
+  if (u.codigo) return u.codigo;
+  const codigo = 'LI-' + crypto.randomBytes(5).toString('hex').toUpperCase();
+  await db.run('UPDATE usuarios SET codigo = ? WHERE id = ?', [codigo, usuarioId]);
+  return codigo;
+}
 
 async function config(clave, defecto) {
   const r = await db.get('SELECT valor FROM configuracion WHERE clave = ?', [clave]);
@@ -55,6 +75,7 @@ export function verificarPase(token) {
 // Resuelve el sujeto por su código.
 async function resolverSujeto(tipo, codigo) {
   const t = TIPOS[tipo];
+  if (t.consulta) return db.get(t.consulta, [codigo]);
   return db.get(`SELECT * FROM ${t.tabla} WHERE codigo = ?`, [codigo]);
 }
 
@@ -199,6 +220,7 @@ export async function estadoSujeto(tipo, codigo) {
 // Dado un código suelto, determina de qué tipo de sujeto es (para la página pública de credencial).
 export async function tipoDeCodigo(codigo) {
   for (const [tipo, t] of Object.entries(TIPOS)) {
+    if (t.publico === false) continue;
     const r = await db.get(`SELECT id FROM ${t.tabla} WHERE codigo = ?`, [codigo]);
     if (r) return tipo;
   }

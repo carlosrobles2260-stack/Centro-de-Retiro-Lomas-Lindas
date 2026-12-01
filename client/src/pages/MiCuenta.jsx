@@ -123,6 +123,7 @@ function PaseAcceso() {
       </div>
       <div className="mc-pase-info">
         <strong>{pase.titular}</strong>
+        {pase.detalle && <div className="mc-perfil-carnet">{pase.detalle}</div>}
         <p className="descripcion">Presenta este código en el portón para entrar. Se <strong>renueva solo</strong> cada pocos segundos, así que una captura de pantalla no sirve. No lo compartas: tu acceso queda registrado y no permite reingresar sin haber salido.</p>
       </div>
     </div>
@@ -450,7 +451,7 @@ function InicioResumen({ datos, ir, esInq }) {
       <div className="card mc-capacitacion">
         <div>
           <strong>Aprende a usar tu portal</strong>
-          <p className="descripcion">Curso corto y autodidacta: autorizar invitados, tu pase de acceso y tus cuotas.</p>
+          <p className="descripcion">Curso corto y autodidacta: autorizar invitados, tu pase de acceso{esInq ? '' : ' y tus cuotas'}.</p>
         </div>
         <a className="primario-link" href="/capacitacion-propietarios.html" target="_blank" rel="noreferrer">Abrir capacitación</a>
       </div>
@@ -492,6 +493,31 @@ function MiPerfil({ datos, usuario }) {
   const TIPOS = { solar: 'Solar', edificado: 'Edificado' };
   const foto = p.fotos?.[0];
   const fila = (etq, val) => val ? <div className="mc-perfil-fila"><span>{etq}</span><strong>{val}</strong></div> : null;
+  // El inquilino ve sus propios datos y los de la propiedad que ocupa.
+  if (datos.es_inquilino) {
+    return (
+      <div className="mc-perfil">
+        <div className="card mc-perfil-cab">
+          <div className="mc-perfil-foto mc-perfil-foto-vacia">{(usuario.nombre || '?').slice(0, 1)}</div>
+          <div>
+            <h3 style={{ margin: '0 0 2px' }}>{usuario.nombre}</h3>
+            <div className="mc-perfil-carnet">Inquilino</div>
+          </div>
+        </div>
+        <div className="card">
+          <h4 className="mc-perfil-tit">Propiedad que ocupas</h4>
+          {fila('Propiedad', p.propiedad)}
+          {fila('Tipo', TIPOS[p.tipo_propiedad] || p.tipo_propiedad)}
+          {fila('Propietario', p.nombre)}
+        </div>
+        <div className="card">
+          <h4 className="mc-perfil-tit">Datos de acceso</h4>
+          {fila('Usuario', usuario.email)}
+          <p className="descripcion">Tu pase de acceso (QR) es personal y está en «Mi pase de acceso». Se renueva solo; no lo compartas.</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mc-perfil">
       <div className="card mc-perfil-cab">
@@ -721,13 +747,13 @@ export default function MiCuenta() {
             <img src="/emblema.png" alt="Lomas Lindas" />
             <div>
               <strong>Lomas Lindas</strong>
-              <span>Portal del propietario</span>
+              <span>{usuario.rol === 'inquilino' ? 'Portal del inquilino' : 'Portal del propietario'}</span>
             </div>
           </div>
         </div>
         <div className="mc-top-centro">
           <strong>Lomas Lindas</strong>
-          <span>Portal del propietario</span>
+          <span>{usuario.rol === 'inquilino' ? 'Portal del inquilino' : 'Portal del propietario'}</span>
         </div>
         <div className="mc-user">
           <span className="mc-user-nom">{usuario.nombre}</span>

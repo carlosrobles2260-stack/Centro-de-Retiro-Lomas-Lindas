@@ -4,7 +4,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino } from '../acceso.js';
 
 const router = Router();
 
@@ -47,6 +47,16 @@ router.get('/mi-qr', ah(async (req, res) => {
   }
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad.' });
+  // El inquilino usa su propia credencial, no la del propietario.
+  if (req.usuario.rol === 'inquilino') {
+    const codigo = await codigoInquilino(req.usuario.id);
+    if (!codigo) return res.status(404).json({ error: 'No se encontró tu usuario.' });
+    const u = await db.get(
+      'SELECT u.nombre, p.propiedad FROM usuarios u LEFT JOIN propietarios p ON p.id = u.propietario_id WHERE u.id = ?',
+      [req.usuario.id]
+    );
+    return res.json({ titular: u?.nombre, detalle: ['Inquilino', u?.propiedad].filter(Boolean).join(' · '), ...(await generarPaseQr('inquilino', codigo)) });
+  }
   const prop = await db.get('SELECT nombre, codigo FROM propietarios WHERE id = ?', [propId]);
   if (!prop?.codigo) return res.status(404).json({ error: 'El propietario no tiene código de acceso.' });
   res.json({ titular: prop.nombre, ...(await generarPaseQr('propietario', prop.codigo)) });
@@ -81,8 +91,14 @@ router.get('/bitacora', ah(async (req, res) => {
   const where = req.query.fecha ? `WHERE ${SQL.dia('a.fecha')} = ?` : '';
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
-    `SELECT a.*, u.nombre AS registrado_por_nombre FROM accesos a
-     LEFT JOIN usuarios u ON u.id = a.registrado_por
+    `SELECT a.*, u.nombre AS registrado_por_nombre,
+            COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre) AS sujeto_nombre
+       FROM accesos a
+       LEFT JOIN usuarios u ON u.id = a.registrado_por
+       LEFT JOIN propietarios sp ON a.tipo_sujeto = 'propietario' AND sp.id = a.sujeto_id
+       LEFT JOIN visitantes sv ON a.tipo_sujeto = 'visitante' AND sv.id = a.sujeto_id
+       LEFT JOIN empleados_propietario se ON a.tipo_sujeto = 'empleado' AND se.id = a.sujeto_id
+       LEFT JOIN usuarios si ON a.tipo_sujeto = 'inquilino' AND si.id = a.sujeto_id
      ${where} ORDER BY a.fecha DESC LIMIT 200`,
     params
   );

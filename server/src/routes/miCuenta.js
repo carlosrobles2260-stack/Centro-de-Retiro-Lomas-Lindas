@@ -18,6 +18,15 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
   delete propietario.fotos_propiedad;
 
   const esInquilino = req.usuario.rol === 'inquilino';
+  // El inquilino solo ve de la propiedad lo necesario: nombre del propietario,
+  // propiedad y tipo. Sin cédula, teléfonos, correo, fotos ni el enlace privado
+  // del estado de cuenta (son datos del propietario).
+  if (esInquilino) {
+    for (const k of Object.keys(propietario)) {
+      if (!['id', 'nombre', 'propiedad', 'tipo_propiedad'].includes(k)) delete propietario[k];
+    }
+    propietario.fotos = [];
+  }
   const datos = await datosCuenta(propId);
   // El inquilino no ve las cuotas ni los empleados del propietario (son del dueño).
   if (esInquilino) { datos.facturas = []; datos.saldo = 0; datos.pagado = 0; datos.pendientes = 0; }
