@@ -140,53 +140,44 @@ export default function Visitas() {
         </div>
       </div>
 
-      <div className="tabla-wrap">
+      <div>
         {cargando ? (
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
           <div className="vacio">No hay visitas registradas.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Visitante</th>
-                <th>Tipo</th>
-                <th>Propietario</th>
-                <th>Entrada</th>
-                <th>Salida</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((v) => (
-                <tr key={v.id}>
-                  <td>
-                    <strong>{v.visitante_nombre}</strong>
-                    {v.placa_vehiculo && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>🚗 {v.placa_vehiculo}</div>}
-                  </td>
-                  <td>{TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}</td>
-                  <td>
-                    {v.propietario_nombre
-                      ? <>{v.propietario_nombre}{v.propiedad && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{v.propiedad}</div>}</>
-                      : (v.visitante_tipo === 'servicio' ? <span style={{ color: 'var(--texto-suave)' }}>Áreas comunes / Admin.</span> : '—')}
-                  </td>
-                  <td>{fechaHora(v.fecha_entrada)}</td>
-                  <td>{fechaHora(v.fecha_salida)}</td>
-                  <td><Badge estado={v.estado} /></td>
-                  <td>
-                    <div className="acciones">
-                      {(ACCIONES[v.estado] || []).map((a) => (
-                        <button key={a.estado} className={a.clase || 'secundario'} onClick={() => cambiarEstado(v, a.estado)}>
-                          {a.texto}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="inc-lista">
+            {filas.map((v) => (
+              <article key={v.id} className="card inc-card">
+                <div className="inc-cab">
+                  <span className="inc-tipo">{v.visitante_nombre}</span>
+                  <span className="inc-badges"><Badge estado={v.estado} /></span>
+                </div>
+                <div className="inc-suave">
+                  {TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}
+                  {v.placa_vehiculo && <> · 🚗 {v.placa_vehiculo}</>}
+                </div>
+                <div className="inc-meta">
+                  <span>🏠 {v.propietario_nombre
+                    ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
+                    : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>
+                  {v.motivo && <span>📝 {v.motivo}</span>}
+                  {(v.fecha_entrada || v.fecha_salida) && (
+                    <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
+                  )}
+                </div>
+                {(ACCIONES[v.estado] || []).length > 0 && (
+                  <div className="inc-acc">
+                    {(ACCIONES[v.estado] || []).map((a) => (
+                      <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
+                        {a.texto}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
         )}
       </div>
 
