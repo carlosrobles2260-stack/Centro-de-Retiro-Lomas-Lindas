@@ -34,6 +34,7 @@ seed-contactos-interes.js
 seed-contactos-oficina.js
 seed-directiva-contacto.js
 seed-actividad-juramentacion.js
+seed-actividades.js
 seed-documento-votacion.js
 limpiar-datos-prueba.js
 limpiar-notificaciones-huerfanas.js
