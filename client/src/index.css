@@ -832,3 +832,22 @@ button.chico { padding: 7px 12px; font-size: 14px; }
   .stat .etiqueta { font-size: 13px; }
   .stat .valor { font-size: 22px; overflow-wrap: anywhere; }
 }
+
+/* ===== Portal: Directiva vigente en el Inicio ===== */
+.mc-directiva { margin-top: 14px; padding: 18px 0 16px; overflow: hidden; }
+.mc-directiva-cab { padding: 0 18px; text-align: center; }
+.mc-directiva-etq { display: block; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--verde-claro); font-weight: 600; }
+.mc-directiva-cab h3 { margin: 2px 0 12px; font-size: 19px; color: var(--verde); }
+/* Celular: fila deslizable; computadora: cuadrícula. */
+.mc-directiva-lista { display: flex; gap: 12px; overflow-x: auto; padding: 2px 18px 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.mc-directiva-m { flex: 0 0 116px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.mc-directiva-m img, .mc-directiva-ini { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid var(--verde-muy-claro); margin-bottom: 6px; background: var(--verde-muy-claro); }
+.mc-directiva-ini { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24px; color: var(--verde); }
+.mc-directiva-m strong { font-size: 14px; line-height: 1.25; }
+.mc-directiva-cargo { font-size: 13px; color: var(--verde); font-weight: 600; }
+.mc-directiva-prof { font-size: 12px; color: var(--texto-suave); line-height: 1.25; }
+.mc-directiva-pista { text-align: center; font-size: 12px; color: var(--texto-suave); margin-top: 4px; }
+@media (min-width: 900px) {
+  .mc-directiva-pista { display: none; }
+  .mc-directiva-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); overflow: visible; }
+}

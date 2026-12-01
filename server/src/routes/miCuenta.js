@@ -41,7 +41,19 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
     correo: cfg.pago_correo || '',
   };
 
-  res.json({ propietario, ...datos, empleados, pago, es_inquilino: esInquilino });
+  // Directiva vigente (la del período más reciente). Solo cargo, nombre,
+  // profesión y foto: los teléfonos de los miembros son datos personales.
+  const miembros = await db.all(
+    "SELECT cargo, nombre, profesion, foto, periodo, anio_desde, anio_hasta FROM directiva WHERE tipo = 'directiva' ORDER BY orden ASC, id ASC"
+  );
+  const ultimo = Math.max(0, ...miembros.map((m) => Number(m.anio_hasta) || 0));
+  const vigentes = ultimo ? miembros.filter((m) => Number(m.anio_hasta) === ultimo) : miembros;
+  const directiva = {
+    periodo: vigentes[0]?.anio_desde && ultimo ? `${vigentes[0].anio_desde}–${ultimo}` : (vigentes[0]?.periodo || ''),
+    miembros: vigentes.map(({ cargo, nombre, profesion, foto }) => ({ cargo, nombre, profesion, foto })),
+  };
+
+  res.json({ propietario, ...datos, empleados, pago, directiva, es_inquilino: esInquilino });
 }));
 
 // ===== Invitados: el propietario genera la autorización (credencial QR) =====

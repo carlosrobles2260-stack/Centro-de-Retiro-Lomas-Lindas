@@ -443,6 +443,7 @@ function InicioResumen({ datos, ir, esInq }) {
           </button>
         ))}
       </div>
+      <DirectivaInicio directiva={datos.directiva} />
       <div className="card mc-capacitacion">
         <div>
           <strong>Aprende a usar tu portal</strong>
@@ -451,6 +452,34 @@ function InicioResumen({ datos, ir, esInq }) {
         <a className="primario-link" href="/capacitacion-propietarios.html" target="_blank" rel="noreferrer">Abrir capacitación</a>
       </div>
     </>
+  );
+}
+
+// Directiva vigente en el Inicio del portal: foto, nombre, cargo y profesión.
+function DirectivaInicio({ directiva }) {
+  const miembros = directiva?.miembros || [];
+  if (!miembros.length) return null;
+  const iniciales = (n) => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return (
+    <section className="card mc-directiva">
+      <div className="mc-directiva-cab">
+        <span className="mc-directiva-etq">Junta Directiva</span>
+        <h3>Directiva {directiva.periodo || '2026–2028'}</h3>
+      </div>
+      <div className="mc-directiva-lista">
+        {miembros.map((m) => (
+          <div key={`${m.cargo}-${m.nombre}`} className="mc-directiva-m">
+            {m.foto
+              ? <img src={m.foto} alt={m.nombre} loading="lazy" />
+              : <div className="mc-directiva-ini" aria-hidden="true">{iniciales(m.nombre)}</div>}
+            <strong>{m.nombre}</strong>
+            <span className="mc-directiva-cargo">{m.cargo}</span>
+            {m.profesion && <span className="mc-directiva-prof">{m.profesion}</span>}
+          </div>
+        ))}
+      </div>
+      {miembros.length > 3 && <div className="mc-directiva-pista">Desliza para ver a todos →</div>}
+    </section>
   );
 }
 
