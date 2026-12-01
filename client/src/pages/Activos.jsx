@@ -110,5 +110,5 @@ export default function Activos() {
 }
 
 function Stat({ etiqueta, valor, clase }) {
-  return <div className="card stat"><div className="etiqueta">{etiqueta}</div><div className={`valor ${clase || ''}`}>{valor}</div></div>;
+  return <div className={`card stat${String(valor ?? '').length > 11 ? ' ancho' : ''}`}><div className="etiqueta">{etiqueta}</div><div className={`valor ${clase || ''}`}>{valor}</div></div>;
 }

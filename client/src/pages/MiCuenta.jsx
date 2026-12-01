@@ -272,7 +272,7 @@ function AutorizarInvitado() {
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="primario" disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
+        <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
       </form>
 
       {nuevo && (
@@ -367,7 +367,7 @@ function NucleoFamiliar() {
           <div className="campo"><label>Teléfono (opcional)</label><input value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Teléfono" /></div>
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="primario" disabled={enviando}>{enviando ? 'Guardando...' : 'Agregar familiar'}</button>
+        <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Guardando...' : 'Agregar familiar'}</button>
       </form>
 
       {nuevo && (

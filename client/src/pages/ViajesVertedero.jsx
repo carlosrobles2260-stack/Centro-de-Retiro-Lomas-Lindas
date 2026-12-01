@@ -50,7 +50,7 @@ export default function ViajesVertedero() {
 
 function Stat({ etiqueta, valor }) {
   return (
-    <div className="card stat">
+    <div className={`card stat${String(valor ?? '').length > 11 ? ' ancho' : ''}`}>
       <div className="etiqueta">{etiqueta}</div>
       <div className="valor verde">{valor ?? '…'}</div>
     </div>

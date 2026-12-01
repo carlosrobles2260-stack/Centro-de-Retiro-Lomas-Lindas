@@ -800,3 +800,16 @@ button.chico { padding: 7px 12px; font-size: 14px; }
   table.tabla-resp td .acciones { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
   table.tabla-resp td .acciones > button { flex: 1 1 auto; }
 }
+
+/* ===== Panel: listas recientes y tarjetas numéricas en el celular ===== */
+.dash-fila { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--borde); }
+.dash-fila > div { min-width: 0; }
+.dash-fila > .badge { flex: none; margin-top: 2px; }
+@media (max-width: 560px) {
+  /* Dos tarjetas por fila; un monto largo ocupa la fila completa. */
+  .grid:has(> .stat) { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid:has(> .stat) > .stat.ancho { grid-column: 1 / -1; }
+  .stat { padding: 14px; }
+  .stat .etiqueta { font-size: 13px; }
+  .stat .valor { font-size: 22px; overflow-wrap: anywhere; }
+}

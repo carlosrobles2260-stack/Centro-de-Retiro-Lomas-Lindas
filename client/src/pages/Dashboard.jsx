@@ -57,7 +57,7 @@ export default function Dashboard() {
             <p className="descripcion">Sin visitas registradas.</p>
           ) : (
             d.visitasRecientes.map((v) => (
-              <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--borde)' }}>
+              <div key={v.id} className="dash-fila">
                 <div>
                   <strong>{v.visitante_nombre}</strong>
                   <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>
@@ -77,10 +77,10 @@ export default function Dashboard() {
             <p className="descripcion">Sin incidentes.</p>
           ) : (
             d.incidentesRecientes.map((i) => (
-              <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--borde)' }}>
+              <div key={i.id} className="dash-fila">
                 <div>
                   <strong style={{ textTransform: 'capitalize' }}>{i.tipo || 'Incidente'}</strong>
-                  <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{i.descripcion?.slice(0, 40)} · {fecha(i.fecha)}</div>
+                  <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{i.descripcion?.length > 60 ? i.descripcion.slice(0, 60).trimEnd() + '…' : i.descripcion} · {fecha(i.fecha)}</div>
                 </div>
                 <Badge estado={i.gravedad} />
               </div>
@@ -95,7 +95,7 @@ export default function Dashboard() {
 
 function Stat({ etiqueta, valor, color }) {
   return (
-    <div className="card stat">
+    <div className={`card stat${String(valor ?? '').length > 11 ? ' ancho' : ''}`}>
       <div className="etiqueta">{etiqueta}</div>
       <div className={`valor ${color || ''}`}>{valor}</div>
     </div>
