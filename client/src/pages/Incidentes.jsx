@@ -41,7 +41,7 @@ export default function Incidentes() {
     if (filtroEstado) qs.set('estado', filtroEstado);
     if (filtroGravedad) qs.set('gravedad', filtroGravedad);
     qs.set('pagina', String(pagina));
-    qs.set('limite', '20');
+    qs.set('limite', '10');
     const r = await api.get('/incidentes?' + qs.toString());
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
