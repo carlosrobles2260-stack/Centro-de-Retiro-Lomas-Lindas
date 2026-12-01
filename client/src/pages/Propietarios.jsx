@@ -9,7 +9,7 @@ const TIPOS = [
 ];
 const etiquetaTipo = (v) => TIPOS.find((t) => t.valor === v)?.label || v;
 
-const POR_PAGINA = 20;
+const POR_PAGINA = 10;
 
 export default function Propietarios() {
   const [filas, setFilas] = useState([]);
