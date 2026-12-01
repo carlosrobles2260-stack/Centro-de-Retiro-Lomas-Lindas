@@ -731,3 +731,19 @@ button.chico { padding: 7px 12px; font-size: 14px; }
   .actualizar-barra .actualizar-acc { width: 100%; justify-content: flex-end; }
   .actualizar-barra .actualizar-ok { flex: 1; }
 }
+
+/* ===== Incidentes: lista en tarjetas (legible en el celular) ===== */
+.inc-lista { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 900px) { .inc-lista { grid-template-columns: 1fr 1fr; } }
+.inc-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; }
+.inc-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inc-fecha { font-size: 14px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.inc-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.inc-tipo { font-weight: 700; font-size: 17px; }
+.inc-suave { font-weight: 400; font-size: 15px; color: var(--texto-suave); }
+.inc-desc { margin: 0; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; }
+.inc-meta { display: flex; flex-direction: column; gap: 3px; font-size: 15px; color: var(--texto-suave); }
+.inc-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.inc-fotos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; display: block; }
+.inc-acc { display: flex; gap: 10px; margin-top: 4px; }
+.inc-acc button { flex: 1; }

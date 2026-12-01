@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { Badge, fecha } from '../lib/format.jsx';
+import { Badge, fechaHora } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
 
@@ -87,53 +87,48 @@ export default function Incidentes() {
         </div>
       </div>
 
-      <div className="tabla-wrap">
+      <div>
         {cargando ? (
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
           <div className="vacio">No hay incidentes registrados.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Propietario</th><th>Foto</th>
-                <th>Responsable</th><th>Gravedad</th><th>Estado</th><th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((i) => (
-                <tr key={i.id}>
-                  <td>{fecha(i.fecha)}</td>
-                  <td style={{ textTransform: 'capitalize' }}>
+          <div className="inc-lista">
+            {filas.map((i) => {
+              const fotos = fotosDe(i);
+              return (
+                <article key={i.id} className="card inc-card">
+                  <div className="inc-cab">
+                    <span className="inc-fecha">{fechaHora(i.fecha)}</span>
+                    <span className="inc-badges"><Badge estado={i.gravedad} /> <Badge estado={i.estado} /></span>
+                  </div>
+                  <div className="inc-tipo">
                     {i.tipo}
-                    {i.involucrado && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</div>}
-                  </td>
-                  <td>{i.descripcion}{i.ubicacion && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>📍 {i.ubicacion}</div>}</td>
-                  <td>{i.propietario_nombre || '—'}{i.propiedad && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{i.propiedad}</div>}</td>
-                  <td>
-                    {fotosDe(i).length
-                      ? (
-                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', maxWidth: 150 }}>
-                          {fotosDe(i).map((f) => (
-                            <a key={f} href={f} target="_blank" rel="noreferrer"><img src={f} alt="evidencia" style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 6 }} /></a>
-                          ))}
-                        </div>
-                      )
-                      : '—'}
-                  </td>
-                  <td>{i.responsable_nombre || '—'}</td>
-                  <td><Badge estado={i.gravedad} /></td>
-                  <td><Badge estado={i.estado} /></td>
-                  <td>
-                    <div className="acciones">
-                      <button className="secundario" onClick={() => setModal(i)}>Editar</button>
-                      <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>
+                    {i.involucrado && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
+                  </div>
+                  <p className="inc-desc">{i.descripcion}</p>
+                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre) && (
+                    <div className="inc-meta">
+                      {i.ubicacion && <span>📍 {i.ubicacion}</span>}
+                      {i.propietario_nombre && <span>🏠 {i.propietario_nombre}{i.propiedad ? ` · ${i.propiedad}` : ''}</span>}
+                      {i.responsable_nombre && <span>👤 Responsable: {i.responsable_nombre}</span>}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                  {fotos.length > 0 && (
+                    <div className="inc-fotos">
+                      {fotos.map((f) => (
+                        <a key={f} href={f} target="_blank" rel="noreferrer"><img src={f} alt="Evidencia" loading="lazy" /></a>
+                      ))}
+                    </div>
+                  )}
+                  <div className="inc-acc">
+                    <button className="secundario" onClick={() => setModal(i)}>Editar</button>
+                    <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 
