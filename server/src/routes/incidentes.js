@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
+import { requiereRol } from '../auth.js';
 import { guardarImagenBase64 } from '../fotos.js';
 import { enviarEmail } from '../notificaciones.js';
 import { responderLista } from '../paginar.js';
@@ -121,7 +122,9 @@ router.put('/:id', ah(async (req, res) => {
 }));
 
 // DELETE /api/incidentes/:id
-router.delete('/:id', ah(async (req, res) => {
+// Borrar un incidente es solo para la oficina: seguridad reporta y edita,
+// pero no puede eliminar lo reportado (queda la bitácora completa).
+router.delete('/:id', requiereRol('admin', 'administracion'), ah(async (req, res) => {
   const info = await db.run('DELETE FROM incidentes WHERE id = ?', [req.params.id]);
   if (info.changes === 0) return res.status(404).json({ error: 'No encontrado' });
   res.json({ ok: true });

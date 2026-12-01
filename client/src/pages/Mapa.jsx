@@ -13,7 +13,8 @@ const CENTRO_DEFECTO = [13.7, -89.2];
 export default function Mapa() {
   const { usuario } = useAuth();
   const esAdmin = usuario.rol === 'admin' || usuario.rol === 'administracion';
-  const puedeSimular = esAdmin || usuario.rol === 'seguridad';
+  // La simulación es una herramienta de prueba de la oficina (no de seguridad).
+  const puedeSimular = esAdmin;
 
   const contenedor = useRef(null);
   const mapa = useRef(null);

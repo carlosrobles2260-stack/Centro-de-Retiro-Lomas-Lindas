@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { Badge, fechaHora } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
@@ -23,6 +24,9 @@ const INVOLUCRADOS = [
 const etiquetaInvolucrado = (v) => INVOLUCRADOS.find((i) => i.valor === v)?.label || v;
 
 export default function Incidentes() {
+  // Seguridad reporta y edita; eliminar es solo para la oficina.
+  const { usuario } = useAuth();
+  const puedeEliminar = usuario?.rol === 'admin' || usuario?.rol === 'administracion';
   const [filas, setFilas] = useState([]);
   const [empleados, setEmpleados] = useState([]);
   const [propietarios, setPropietarios] = useState([]);
@@ -123,7 +127,7 @@ export default function Incidentes() {
                   )}
                   <div className="inc-acc">
                     <button className="secundario" onClick={() => setModal(i)}>Editar</button>
-                    <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>
+                    {puedeEliminar && <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>}
                   </div>
                 </article>
               );

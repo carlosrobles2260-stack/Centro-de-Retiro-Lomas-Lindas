@@ -134,7 +134,8 @@ router.post('/sync/ahora', requiereAuth, requiereRol('administracion'), ah(async
 }));
 
 // Simular una posición (para pruebas/demostración; admin o seguridad).
-router.post('/simular', requiereAuth, requiereRol('seguridad', 'administracion'), ah(async (req, res) => {
+// Solo la oficina: con una posición simulada se podrían registrar viajes falsos.
+router.post('/simular', requiereAuth, requiereRol('administracion'), ah(async (req, res) => {
   const { vehiculo_id, lat, lng, velocidad, rumbo } = req.body || {};
   const vehiculo = await db.get('SELECT * FROM vehiculos WHERE id = ?', [vehiculo_id]);
   if (!vehiculo) return res.status(404).json({ error: 'Vehículo no encontrado' });
