@@ -431,6 +431,7 @@ function InicioResumen({ datos, ir, esInq }) {
     { c: 'invitados', t: 'Invitados', i: '✉️' },
     !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'normativas', t: 'Normativas', i: '📜' },
+    { c: 'historia', t: 'Nuestra historia', i: '📖' },
     { c: 'actividades', t: 'Actividades', i: '📅' },
     { c: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);

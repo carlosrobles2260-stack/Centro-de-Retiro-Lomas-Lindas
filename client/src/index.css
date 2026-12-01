@@ -851,3 +851,6 @@ button.chico { padding: 7px 12px; font-size: 14px; }
   .mc-directiva-pista { display: none; }
   .mc-directiva-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); overflow: visible; }
 }
+
+/* Accesos del Inicio: si queda un botón solo en la última fila, ocupa el ancho completo. */
+.mc-accesos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
