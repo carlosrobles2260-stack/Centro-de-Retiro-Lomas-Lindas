@@ -19,7 +19,7 @@ export default function Facturas() {
     const params = new URLSearchParams();
     if (filtroEstado) params.set('estado', filtroEstado);
     params.set('pagina', String(pagina));
-    params.set('limite', '20');
+    params.set('limite', '10');
     const r = await api.get('/facturas?' + params.toString());
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
