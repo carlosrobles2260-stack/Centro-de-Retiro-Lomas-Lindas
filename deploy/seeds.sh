@@ -10,7 +10,7 @@ echo "$(date '+%F %T') Ejecutando seeds..." >> "$LOG"
 sleep 10   # primer margen para que arranquen los contenedores
 # Espera activa a que el servidor y su base de datos respondan (hasta ~60s).
 for intento in $(seq 1 20); do
-  if docker compose exec -T server node -e "import('./src/db.js').then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+  if timeout 30 docker compose exec -T server node -e "import('./src/db.js').then(()=>process.exit(0)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
     echo "$(date '+%F %T')   servidor y BD listos (intento $intento)" >> "$LOG"; break
   fi
   sleep 3
@@ -49,7 +49,8 @@ seed-acceso-carlos.js
 for SEED in $SEEDS; do
   ok=0
   for intento in 1 2 3; do
-    if docker compose exec -T server node "src/$SEED" >> "$LOG" 2>&1; then ok=1; break; fi
+    # Tope de 2 minutos por seed: uno colgado no debe bloquear los despliegues.
+    if timeout 120 docker compose exec -T server node "src/$SEED" >> "$LOG" 2>&1; then ok=1; break; fi
     echo "$(date '+%F %T')   … reintentando seed $SEED (intento $intento)" >> "$LOG"
     sleep 5
   done

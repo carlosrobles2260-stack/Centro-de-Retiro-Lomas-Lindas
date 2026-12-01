@@ -25,7 +25,18 @@ fi
 
 echo "$(date '+%F %T') Cambios detectados ($LOCAL -> $REMOTO). Actualizando..." >> "$LOG"
 git pull --quiet origin "$RAMA"
-docker compose up -d --build >> "$LOG" 2>&1
+# (No cambiar nada ANTES de esta línea: bash sigue leyendo este archivo después
+# del git pull por posición de bytes.)
+# Libera imágenes viejas de despliegues anteriores (si no, el disco se llena).
+docker image prune -f >> "$LOG" 2>&1 || true
+# Si la construcción falla, se vuelve al commit anterior para que el próximo
+# ciclo lo reintente (antes quedaba marcado como "ya desplegado" y no reintentaba).
+if ! docker compose up -d --build >> "$LOG" 2>&1; then
+  echo "$(date '+%F %T') ERROR: falló docker compose build/up; se reintentará" >> "$LOG"
+  git reset --quiet --hard "$LOCAL"
+  sleep 60
+  exit 1
+fi
 echo "$(date '+%F %T') ✓ Desplegado $REMOTO" >> "$LOG"
 
 # Los seeds viven en deploy/seeds.sh y se leen DESPUÉS del git pull, así que
