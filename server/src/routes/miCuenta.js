@@ -65,6 +65,14 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
   res.json({ propietario, ...datos, empleados, pago, directiva, es_inquilino: esInquilino });
 }));
 
+// Cada quien ve solo su lista: el propietario, los que registró él
+// (inquilino_id vacío); el inquilino, los que registró él mismo.
+function deQuien(req) {
+  return req.usuario.rol === 'inquilino'
+    ? { sql: ' AND inquilino_id = ?', params: [req.usuario.id], valor: req.usuario.id }
+    : { sql: ' AND inquilino_id IS NULL', params: [], valor: null };
+}
+
 // ===== Invitados: el propietario genera la autorización (credencial QR) =====
 
 // GET /api/mi-cuenta/invitados -> invitados que el propietario ha autorizado.
@@ -74,9 +82,9 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const invitados = await db.all(
     `SELECT id, nombre, documento, telefono, placa_vehiculo, codigo, creado_en
        FROM visitantes
-      WHERE propietario_id = ? AND tipo = 'invitado'
+      WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
-    [propId]
+    [propId, ...deQuien(req).params]
   );
   res.json(invitados);
 }));
@@ -91,9 +99,9 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   }
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?)`,
-    [String(nombre).trim(), documento || null, telefono || null, propId, placa_vehiculo || null, notas || null, codigo]
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?)`,
+    [String(nombre).trim(), documento || null, telefono || null, propId, placa_vehiculo || null, notas || null, codigo, deQuien(req).valor]
   );
   res.status(201).json({ id: info.lastID, codigo });
 }));
@@ -103,8 +111,8 @@ router.delete('/invitados/:id', requiereRol('propietario', 'inquilino'), ah(asyn
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
   const info = await db.run(
-    "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'",
-    [req.params.id, propId]
+    "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
+    [req.params.id, propId, ...deQuien(req).params]
   );
   if (info.changes === 0) return res.status(404).json({ error: 'Invitado no encontrado' });
   res.json({ ok: true });
@@ -119,9 +127,9 @@ router.get('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, r
   const familia = await db.all(
     `SELECT id, nombre, parentesco, documento, telefono, codigo, creado_en
        FROM visitantes
-      WHERE propietario_id = ? AND tipo = 'familiar'
+      WHERE propietario_id = ? AND tipo = 'familiar'${deQuien(req).sql}
       ORDER BY id DESC`,
-    [propId]
+    [propId, ...deQuien(req).params]
   );
   res.json(familia);
 }));
@@ -136,9 +144,9 @@ router.post('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, 
   }
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, parentesco, codigo)
-     VALUES (?, ?, ?, 'familiar', ?, ?, ?)`,
-    [String(nombre).trim(), documento || null, telefono || null, propId, parentesco || null, codigo]
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, parentesco, codigo, inquilino_id)
+     VALUES (?, ?, ?, 'familiar', ?, ?, ?, ?)`,
+    [String(nombre).trim(), documento || null, telefono || null, propId, parentesco || null, codigo, deQuien(req).valor]
   );
   res.status(201).json({ id: info.lastID, codigo });
 }));
@@ -148,8 +156,8 @@ router.delete('/familia/:id', requiereRol('propietario', 'inquilino'), ah(async 
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
   const info = await db.run(
-    "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'familiar'",
-    [req.params.id, propId]
+    "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'familiar'" + deQuien(req).sql,
+    [req.params.id, propId, ...deQuien(req).params]
   );
   if (info.changes === 0) return res.status(404).json({ error: 'Familiar no encontrado' });
   res.json({ ok: true });

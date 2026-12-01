@@ -8,9 +8,10 @@ import { generarQrBuffer, emailCredencialHTML, logoBuffer } from '../credencial.
 const router = Router();
 
 const SELECT_VISITANTE = `
-  SELECT v.*, p.nombre AS propietario_nombre, p.propiedad
+  SELECT v.*, p.nombre AS propietario_nombre, p.propiedad, ui.nombre AS inquilino_nombre
   FROM visitantes v
   LEFT JOIN propietarios p ON p.id = v.propietario_id
+  LEFT JOIN usuarios ui ON ui.id = v.inquilino_id
 `;
 
 // Buscar un visitante por su código de credencial / QR.
@@ -71,9 +72,10 @@ crearCrud(router, {
   alCrear: (datos) => { datos.codigo = generarCodigo(); },
   listSql: (req) => {
     const base = `
-      SELECT v.*, p.nombre AS propietario_nombre, p.propiedad
+      SELECT v.*, p.nombre AS propietario_nombre, p.propiedad, ui.nombre AS inquilino_nombre
       FROM visitantes v
       LEFT JOIN propietarios p ON p.id = v.propietario_id
+  LEFT JOIN usuarios ui ON ui.id = v.inquilino_id
     `;
     if (req.query.buscar) {
       const q = `%${req.query.buscar}%`;

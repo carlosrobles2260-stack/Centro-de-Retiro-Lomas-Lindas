@@ -577,6 +577,10 @@ if (!(await tieneColumna('usuarios', 'propietario_id'))) {
 if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0');
 }
+// Familiares e invitados registrados por un inquilino: cada quien ve su lista.
+if (!(await tieneColumna('visitantes', 'inquilino_id'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN inquilino_id INTEGER REFERENCES usuarios(id)');
+}
 // Código de acceso propio del inquilino (su pase QR no es el del propietario).
 if (!(await tieneColumna('usuarios', 'codigo'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN codigo TEXT');

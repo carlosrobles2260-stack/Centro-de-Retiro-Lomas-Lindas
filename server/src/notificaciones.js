@@ -65,10 +65,12 @@ export async function enviarEmail({ to, subject, text, html, attachments }) {
  * Registra una notificación para el propietario y la intenta enviar.
  * Si no hay SMTP configurado, queda en estado 'simulada'.
  */
-export async function notificarPropietario({ propietario_id, visita_id, asunto, mensaje }) {
-  const propietario = propietario_id
+export async function notificarPropietario({ propietario_id, visita_id, asunto, mensaje, destinatario = null }) {
+  // «destinatario» ({ nombre, email }) reemplaza al propietario, p. ej. cuando
+  // el visitante lo registró un inquilino: el aviso le llega al inquilino.
+  const propietario = destinatario || (propietario_id
     ? await db.get('SELECT * FROM propietarios WHERE id = ?', [propietario_id])
-    : null;
+    : null);
   const destino = propietario?.email || null;
 
   const info = await db.run(

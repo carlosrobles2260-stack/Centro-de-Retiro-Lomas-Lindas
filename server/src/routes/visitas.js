@@ -23,6 +23,12 @@ const SELECT_VISITA = `
 async function notificarVisita(visitaId, tipo) {
   const v = await db.get(SELECT_VISITA + ' WHERE vi.id = ?', [visitaId]);
   if (!v || !v.propietario_id) return;
+  // Si el visitante lo registró un inquilino, el aviso es para el inquilino.
+  const inq = v.visitante_id ? await db.get(
+    'SELECT u.nombre, u.email FROM visitantes vs JOIN usuarios u ON u.id = vs.inquilino_id WHERE vs.id = ?',
+    [v.visitante_id]
+  ) : null;
+  if (inq) v.propietario_nombre = inq.nombre;
   const mensajes = {
     registrada: {
       asunto: `Solicitud de acceso: ${v.visitante_nombre}`,
@@ -38,7 +44,7 @@ async function notificarVisita(visitaId, tipo) {
   const m = mensajes[tipo];
   if (!m) return;
   // No se espera (no bloquea la respuesta HTTP).
-  notificarPropietario({ propietario_id: v.propietario_id, visita_id: visitaId, ...m }).catch((e) =>
+  notificarPropietario({ propietario_id: v.propietario_id, visita_id: visitaId, destinatario: inq, ...m }).catch((e) =>
     console.error('Error notificando:', e)
   );
 }

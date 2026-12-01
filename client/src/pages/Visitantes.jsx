@@ -16,7 +16,9 @@ export default function Visitantes() {
           { key: 'nombre', label: 'Nombre' },
           { key: 'documento', label: 'Documento' },
           { key: 'tipo', label: 'Tipo', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.tipo}{f.parentesco ? ` · ${f.parentesco}` : ''}</span> },
-          { key: 'propietario_nombre', label: 'Propietario' },
+          { key: 'propietario_nombre', label: 'Propietario', render: (f) => (
+            <span>{f.propietario_nombre || '—'}{f.inquilino_nombre && <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>Inquilino: {f.inquilino_nombre}</span>}</span>
+          ) },
           { key: 'placa_vehiculo', label: 'Placa' },
           { key: 'codigo', label: 'Código', render: (f) => <code style={{ fontSize: 14 }}>{f.codigo}</code> },
         ]}
