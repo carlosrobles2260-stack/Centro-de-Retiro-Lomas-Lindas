@@ -118,7 +118,7 @@ export default function Notificaciones() {
     const qs = new URLSearchParams();
     if (filtro) qs.set('estado', filtro);
     qs.set('pagina', String(pagina));
-    qs.set('limite', '20');
+    qs.set('limite', '10');
     const r = await api.get('/notificaciones?' + qs.toString());
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
