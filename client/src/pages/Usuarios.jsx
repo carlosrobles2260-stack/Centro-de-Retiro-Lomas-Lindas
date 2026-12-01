@@ -33,7 +33,7 @@ export default function Usuarios() {
         { key: 'nombre', label: 'Nombre' },
         { key: 'email', label: 'Correo' },
         { key: 'rol', label: 'Rol', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.rol}</span> },
-        { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'normal' : 'gris'} /> },
+        { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
       ]}
       campos={[
         { name: 'nombre', label: 'Nombre completo', requerido: true },

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
 
 /**
@@ -26,7 +27,7 @@ export default function CrudModule({
   onCambio, // callback(filas) tras cada carga (crear/editar/eliminar)
   onCreado, // callback(respuesta) tras crear un registro nuevo
 }) {
-  const POR_PAGINA = 20;
+  const POR_PAGINA = 10;
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -123,48 +124,73 @@ export default function CrudModule({
 
       {error && <p className="error">{error}</p>}
 
-      <div className="tabla-wrap">
-        {cargando ? (
-          <div className="cargando">Cargando...</div>
-        ) : filas.length === 0 ? (
-          <div className="vacio">No hay registros.</div>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                {columnas.map((c) => <th key={c.key}>{c.label}</th>)}
-                <th style={{ width: 120 }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((fila) => (
-                <tr key={fila.id}>
-                  {columnas.map((c) => (
-                    <td key={c.key}>{c.render ? c.render(fila) : (fila[c.key] ?? '—')}</td>
-                  ))}
-                  <td>
-                    <div className="acciones">
-                      {accionesExtra.map((a) => (
-                        <button key={a.texto} className={a.clase || 'secundario'} onClick={() => a.onClick(fila)}>{a.texto}</button>
-                      ))}
-                      <button className="secundario" onClick={() => setModal(fila)}>Editar</button>
-                      <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>
-                    </div>
-                  </td>
+      {cargando ? (
+        <div className="cargando">Cargando...</div>
+      ) : filas.length === 0 ? (
+        <div className="vacio">No hay registros.</div>
+      ) : (
+        <>
+          {/* Computadora: tabla. */}
+          <div className="tabla-wrap crud-tabla">
+            <table>
+              <thead>
+                <tr>
+                  {columnas.map((c) => <th key={c.key}>{c.label}</th>)}
+                  <th style={{ width: 120 }}>Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+              </thead>
+              <tbody>
+                {filas.map((fila) => (
+                  <tr key={fila.id}>
+                    {columnas.map((c) => (
+                      <td key={c.key}>{c.render ? c.render(fila) : (fila[c.key] ?? '—')}</td>
+                    ))}
+                    <td>
+                      <div className="acciones">
+                        {accionesExtra.map((a) => (
+                          <button key={a.texto} className={a.clase || 'secundario'} onClick={() => a.onClick(fila)}>{a.texto}</button>
+                        ))}
+                        <button className="secundario" onClick={() => setModal(fila)}>Editar</button>
+                        <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      {!cargando && paginas > 1 && (
-        <div className="paginacion">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina((p) => Math.max(1, p - 1))}>‹ Anterior</button>
-          <span className="paginacion-info">Página {pagina} de {paginas} · {total} registro{total === 1 ? '' : 's'}</span>
-          <button className="secundario" disabled={pagina >= paginas} onClick={() => setPagina((p) => Math.min(paginas, p + 1))}>Siguiente ›</button>
-        </div>
+          {/* Celular: una tarjeta por registro (primer dato como título). */}
+          <div className="inc-lista crud-tarjetas">
+            {filas.map((fila) => {
+              const valor = (c) => (c.render ? c.render(fila) : (fila[c.key] ?? '—'));
+              const [principal, ...resto] = columnas;
+              return (
+                <article key={fila.id} className="card inc-card">
+                  {principal && <div className="inc-tipo">{valor(principal)}</div>}
+                  <div className="crud-campos">
+                    {resto.map((c) => (
+                      <div key={c.key} className="crud-campo">
+                        <span className="crud-etq">{c.label}</span>
+                        <span className="crud-val">{valor(c)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="tarj-botones">
+                    {accionesExtra.map((a) => (
+                      <button key={a.texto} className={`${a.clase || 'secundario'} chico`} onClick={() => a.onClick(fila)}>{a.texto}</button>
+                    ))}
+                    <button className="secundario chico" onClick={() => setModal(fila)}>Editar</button>
+                    <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
       )}
+
+      {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} etiqueta="registro" onCambio={setPagina} />}
 
       {modal && (
         <FormModal

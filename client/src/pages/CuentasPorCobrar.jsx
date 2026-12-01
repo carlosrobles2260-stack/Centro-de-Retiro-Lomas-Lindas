@@ -129,7 +129,7 @@ export default function CuentasPorCobrar() {
         {propietarios.length === 0 ? (
           <div className="vacio">No hay saldos pendientes. ¡Todos al día!</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead>
               <tr>
                 <th>Propietario</th><th>Cuotas</th><th>Saldo</th><th>Vencido</th><th>Atraso</th><th>Acciones</th>

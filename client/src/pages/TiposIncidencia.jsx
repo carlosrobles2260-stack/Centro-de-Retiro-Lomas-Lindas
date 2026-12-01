@@ -9,7 +9,7 @@ export default function TiposIncidencia() {
       endpoint="/tipos-incidencia"
       columnas={[
         { key: 'nombre', label: 'Nombre' },
-        { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'normal' : 'gris'} /> },
+        { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
       ]}
       campos={[
         { name: 'nombre', label: 'Nombre del tipo', requerido: true },

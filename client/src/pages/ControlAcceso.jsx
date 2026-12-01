@@ -172,14 +172,18 @@ export default function ControlAcceso() {
             </select>
           </div>
         </div>
-        <div className="pie-modal" style={{ justifyContent: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+        <div className="pie-modal" style={{ justifyContent: 'flex-start' }}>
           <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
-          <span style={{ alignSelf: 'center', color: 'var(--texto-suave)', fontSize: 14 }}>Probar brazo:</span>
-          {(puente?.puntos || ['entrada', 'salida', 'propietarios']).map((p) => (
-            <button key={p} type="button" className="secundario" onClick={() => probar(p)} disabled={!!probando}>
-              {probando === p ? 'Enviando...' : (PUNTO_LABEL[p] || p)}
-            </button>
-          ))}
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <div style={{ color: 'var(--texto-suave)', fontSize: 14, marginBottom: 6 }}>Probar brazo (abre la barrera una vez):</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8 }}>
+            {(puente?.puntos || ['entrada', 'salida', 'propietarios']).map((p) => (
+              <button key={p} type="button" className="secundario" onClick={() => probar(p)} disabled={!!probando}>
+                {probando === p ? 'Enviando...' : (PUNTO_LABEL[p] || p)}
+              </button>
+            ))}
+          </div>
         </div>
       </form>
 
@@ -191,7 +195,7 @@ export default function ControlAcceso() {
         {bitacora.length === 0 ? (
           <div className="vacio">Aún no hay accesos registrados.</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead>
               <tr><th>Fecha</th><th>Tipo</th><th>Movimiento</th><th>Barrera</th><th>Registró</th></tr>
             </thead>

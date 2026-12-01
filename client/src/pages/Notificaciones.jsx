@@ -164,7 +164,7 @@ export default function Notificaciones() {
         ) : filas.length === 0 ? (
           <div className="vacio">No hay notificaciones.</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead>
               <tr>
                 <th>Fecha</th>

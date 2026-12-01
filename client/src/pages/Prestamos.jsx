@@ -58,7 +58,7 @@ export default function Prestamos() {
         {cargando ? <div className="cargando">Cargando...</div>
           : filas.length === 0 ? <div className="vacio">No hay préstamos registrados.</div>
           : (
-            <table>
+            <table className="tabla-resp">
               <thead>
                 <tr><th>Empleado</th><th>Monto</th><th>Cuota</th><th>Periodicidad</th><th>Pagado</th><th>Saldo</th><th>Restan</th><th>Estado</th><th>Acciones</th></tr>
               </thead>

@@ -144,7 +144,7 @@ export default function Nomina() {
             </div>
           </div>
           <div className="tabla-wrap">
-            <table>
+            <table className="tabla-resp">
               <thead>
                 <tr><th>Empleado</th><th>Bruto</th><th>AFP</th><th>SFS</th><th>ISR</th><th>Préstamo</th><th>Deducciones</th><th>Neto</th><th></th></tr>
               </thead>

@@ -40,7 +40,7 @@ export default function Empleados() {
           { key: 'departamento', label: 'Departamento', render: (f) => DEPARTAMENTOS.find((d) => d.valor === f.departamento)?.label || f.departamento },
           { key: 'telefono', label: 'Teléfono' },
           { key: 'salario', label: 'Salario', render: (f) => dinero(f.salario) },
-          { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'normal' : 'gris'} /> },
+          { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
         ]}
         campos={[
           { name: 'nombre', label: 'Nombre completo', requerido: true },
@@ -111,7 +111,7 @@ function FichaEmpleado({ empleado: e, onCerrar }) {
             <div className="ficha-nombre">{e.nombre}</div>
             <div className="descripcion">{e.puesto || '—'}{dep ? ` · ${dep}` : ''}</div>
           </div>
-          <Badge estado={e.activo ? 'normal' : 'gris'} />
+          <Badge estado={e.activo ? 'activo' : 'inactivo'} />
         </div>
 
         <div className="ficha-grid">

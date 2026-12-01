@@ -56,7 +56,7 @@ function BitacoraAccesos() {
       <h2>Accesos recientes</h2>
       <p className="descripcion">Entradas y salidas de empleados registradas al escanear su credencial en el portón.</p>
       <div className="tabla-wrap">
-        <table>
+        <table className="tabla-resp">
           <thead>
             <tr><th>Fecha y hora</th><th>Empleado</th><th>Propietario</th><th>Movimiento</th><th>Registró</th></tr>
           </thead>

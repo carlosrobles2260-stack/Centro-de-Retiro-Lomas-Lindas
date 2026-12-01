@@ -757,3 +757,46 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .tarj-montos span { flex: 1; min-width: 90px; display: flex; flex-direction: column; font-size: 13px; color: var(--texto-suave); background: var(--fondo, #f6f4ee); border-radius: 8px; padding: 6px 10px; }
 .tarj-montos strong { font-size: 16px; color: var(--texto); font-variant-numeric: tabular-nums; }
 .tarj-montos span.debe strong { color: #b45309; }
+
+/* ===== CrudModule: tabla en computadora, tarjetas en el celular ===== */
+.crud-tarjetas { display: none; }
+@media (max-width: 899px) {
+  .crud-tabla { display: none; }
+  .crud-tarjetas { display: grid; }
+}
+.crud-campos { display: flex; flex-direction: column; }
+.crud-campo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borde, #e5e7eb); min-width: 0; }
+.crud-campo:last-child { border-bottom: none; }
+.crud-etq { font-size: 14px; color: var(--texto-suave); flex: none; }
+.crud-val { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.crud-val img { max-width: 100%; }
+
+/* ===== Tablas "tabla-resp": tarjetas en el celular ===== */
+@media (max-width: 899px) {
+  .tabla-wrap:has(> table.tabla-resp) { background: transparent; border: none; box-shadow: none; overflow: visible; }
+  table.tabla-resp thead { display: none; }
+  table.tabla-resp, table.tabla-resp tbody, table.tabla-resp tr, table.tabla-resp td { display: block; width: 100%; }
+  table.tabla-resp tbody tr {
+    background: #fff; border: 1px solid var(--borde); border-radius: var(--radio);
+    box-shadow: var(--sombra); padding: 10px 16px; margin-bottom: 12px;
+  }
+  table.tabla-resp tbody tr:hover { background: #fff; }
+  table.tabla-resp td {
+    padding: 6px 0; border-bottom: 1px solid var(--borde); text-align: right;
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  table.tabla-resp td::after { content: ''; display: table; clear: both; }
+  table.tabla-resp td::before {
+    content: attr(data-label); float: left; margin-right: 12px; text-align: left;
+    font-size: 14px; font-weight: 400; color: var(--texto-suave); line-height: 1.7;
+  }
+  table.tabla-resp td:last-child { border-bottom: none; }
+  /* Primera celda = título de la tarjeta. */
+  table.tabla-resp td:first-child { display: block; text-align: left; font-size: 17px; padding-top: 2px; }
+  table.tabla-resp td:first-child::before,
+  table.tabla-resp td[data-label=""]::before,
+  table.tabla-resp td[data-label="Acciones"]::before { content: none; }
+  table.tabla-resp td[data-label=""], table.tabla-resp td[data-label="Acciones"] { text-align: left; padding-top: 10px; }
+  table.tabla-resp td .acciones { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  table.tabla-resp td .acciones > button { flex: 1 1 auto; }
+}

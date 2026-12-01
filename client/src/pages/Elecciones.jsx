@@ -281,7 +281,7 @@ export default function Elecciones() {
       {!lista ? <div className="cargando">Cargando...</div> : (
         <div className="tabla-wrap" style={{ marginTop: 12 }}>
           {lista.length === 0 ? <div className="vacio">Aún no hay elecciones registradas.</div> : (
-            <table>
+            <table className="tabla-resp">
               <thead><tr><th>Título</th><th>Período</th><th>Estado</th><th>Planchas</th><th>Votos</th><th></th></tr></thead>
               <tbody>
                 {lista.map((e) => {
