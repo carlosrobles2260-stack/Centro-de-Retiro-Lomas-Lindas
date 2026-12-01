@@ -40,7 +40,7 @@ for intento in $(seq 1 20); do
   fi
   sleep 3
 done
-for SEED in seed-directiva.js seed-practica-propietarios.js seed-galeria-directiva.js seed-fotos-directiva.js seed-directiva-2026.js seed-directiva-profesiones.js seed-directiva-arreglo.js seed-bancos.js seed-propietarios-morosos.js seed-propietarios-datos.js seed-propietarios-faltantes.js seed-propietarios-conflictos.js seed-contenido-portal.js seed-contactos-interes.js seed-contactos-oficina.js seed-directiva-contacto.js seed-documento-votacion.js limpiar-datos-prueba.js limpiar-notificaciones-huerfanas.js forzar-cambio-password.js restablecer-admin.js restablecer-admin-2.js seed-acceso-carlos.js; do
+for SEED in seed-directiva.js seed-practica-propietarios.js seed-galeria-directiva.js seed-fotos-directiva.js seed-directiva-2026.js seed-directiva-profesiones.js seed-directiva-arreglo.js seed-bancos.js seed-propietarios-morosos.js seed-propietarios-datos.js seed-propietarios-faltantes.js seed-propietarios-conflictos.js seed-contenido-portal.js seed-contactos-interes.js seed-contactos-oficina.js seed-directiva-contacto.js seed-actividad-juramentacion.js seed-documento-votacion.js limpiar-datos-prueba.js limpiar-notificaciones-huerfanas.js forzar-cambio-password.js restablecer-admin.js restablecer-admin-2.js seed-acceso-carlos.js; do
   ok=0
   for intento in 1 2 3; do
     if docker compose exec -T server node "src/$SEED" >> "$LOG" 2>&1; then ok=1; break; fi

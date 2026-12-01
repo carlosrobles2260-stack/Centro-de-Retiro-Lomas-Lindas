@@ -621,11 +621,18 @@ function ContenidoCategoria({ docs, vacioTexto }) {
   return (
     <div className="mc-contenido">
       {lista.map((d) => {
-        const destino = d.archivo || d.enlace;
+        // Si el archivo es una imagen (foto de una actividad), se muestra directamente.
+        const esImagen = /\.(jpe?g|png|webp|gif)$/i.test(d.archivo || '');
+        const destino = esImagen ? d.enlace : (d.archivo || d.enlace);
         return (
           <article key={d.id} className="card mc-articulo">
             {d.titulo && <h3 style={{ marginTop: 0 }}>{d.titulo}</h3>}
             {d.fecha && <div className="mc-doc-fecha">{fecha(d.fecha)}</div>}
+            {esImagen && (
+              <a href={d.archivo} target="_blank" rel="noreferrer">
+                <img className="mc-articulo-img" src={d.archivo} alt={d.titulo || 'Foto'} loading="lazy" />
+              </a>
+            )}
             {d.descripcion && <p className="descripcion">{d.descripcion}</p>}
             {d.contenido && <div className="mc-doc-texto">{d.contenido}</div>}
             {destino && <a className="mc-doc-link" href={destino} target="_blank" rel="noreferrer">Ver documento</a>}
