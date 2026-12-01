@@ -31,7 +31,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div style={{ marginTop: 24 }}>
+      {d.finanzas && <div style={{ marginTop: 24 }}>
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Finanzas (mes actual)</h3>
         <div className="grid grid-4">
           <Stat etiqueta="Por cobrar" valor={dinero(d.finanzas.porCobrar)} color="rojo" />
@@ -39,7 +39,7 @@ export default function Dashboard() {
           <Stat etiqueta="Gastos del mes" valor={dinero(d.finanzas.gastosMes)} />
           <Stat etiqueta="Balance del mes" valor={dinero(d.finanzas.balanceMes)} color="azul" />
         </div>
-      </div>
+      </div>}
 
       <div style={{ marginTop: 24 }}>
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Registro general</h3>

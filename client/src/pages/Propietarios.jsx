@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
+import { useAuth } from '../lib/auth.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 
 const TIPOS = [
@@ -12,6 +13,10 @@ const etiquetaTipo = (v) => TIPOS.find((t) => t.valor === v)?.label || v;
 const POR_PAGINA = 10;
 
 export default function Propietarios() {
+  // Seguridad solo consulta: sin altas/edición/accesos ni datos financieros.
+  const { puede, veFinanzas } = useAuth();
+  const escribe = puede('propietarios', 'escribir');
+  const finanzas = veFinanzas();
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [modal, setModal] = useState(null); // null | {} nuevo | fila editar
@@ -91,7 +96,7 @@ export default function Propietarios() {
           <h2>Propietarios</h2>
           <p className="descripcion">Registro de propietarios, su número de carnet y el solar o edificado asociado con fotos del frente.</p>
         </div>
-        <button onClick={() => setModal({})}>+ Nuevo propietario</button>
+        {escribe && <button onClick={() => setModal({})}>+ Nuevo propietario</button>}
       </div>
 
       <div className="filtros">
@@ -104,11 +109,11 @@ export default function Propietarios() {
           aria-label="Buscar propietario"
         />
         <div className="filtros-controles">
-          <select value={filtroDeuda} onChange={(e) => alFiltrar(setFiltroDeuda)(e.target.value)} aria-label="Filtrar por deuda" title="Filtrar por deuda">
+          {finanzas && <select value={filtroDeuda} onChange={(e) => alFiltrar(setFiltroDeuda)(e.target.value)} aria-label="Filtrar por deuda" title="Filtrar por deuda">
             <option value="">Deuda: todos</option>
             <option value="con">Con deuda</option>
             <option value="sin">Al día</option>
-          </select>
+          </select>}
           <select value={filtroLoc} onChange={(e) => alFiltrar(setFiltroLoc)(e.target.value)} aria-label="Filtrar por localizable" title="Filtrar por si se puede contactar">
             <option value="">Contacto: todos</option>
             <option value="1">Localizables</option>
@@ -124,7 +129,7 @@ export default function Propietarios() {
             <select value={orden} onChange={(e) => alFiltrar(setOrden)(e.target.value)} aria-label="Ordenar por" title="Ordenar (indexar) la lista">
               <option value="nombre">Ordenar: Nombre</option>
               <option value="carnet">Ordenar: Carnet</option>
-              <option value="saldo">Ordenar: Saldo</option>
+              {finanzas && <option value="saldo">Ordenar: Saldo</option>}
               <option value="cedula">Ordenar: Cédula</option>
             </select>
             <button
@@ -173,16 +178,16 @@ export default function Propietarios() {
                     {p.documento && <span>🪪 Céd. {p.documento}</span>}
                     {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}
                   </div>
-                  <div className={debe ? 'tarj-saldo debe' : 'tarj-saldo'}>
+                  {finanzas && <div className={debe ? 'tarj-saldo debe' : 'tarj-saldo'}>
                     {debe ? <>Saldo pendiente: <strong>{dinero(p.saldo)}</strong></> : 'Al día'}
-                  </div>
-                  <div className="tarj-botones">
-                    <button className="secundario chico" onClick={() => verCuenta(p)} title="Abrir el estado de cuenta">Cuenta</button>
-                    <button className="secundario chico" onClick={() => copiarEnlace(p)} title="Copiar el enlace privado">Enlace</button>
-                    <button className="secundario chico acc-acceso" onClick={() => crearAcceso(p)} title="Crear o restablecer el acceso con contraseña">{p.acceso_email ? 'Restablecer' : 'Acceso'}</button>
-                    <button className="secundario chico" onClick={() => setModal(p)}>Editar</button>
-                    <button className="peligro chico" onClick={() => eliminar(p)}>Eliminar</button>
-                  </div>
+                  </div>}
+                  {(finanzas || escribe) && <div className="tarj-botones">
+                    {finanzas && <button className="secundario chico" onClick={() => verCuenta(p)} title="Abrir el estado de cuenta">Cuenta</button>}
+                    {finanzas && <button className="secundario chico" onClick={() => copiarEnlace(p)} title="Copiar el enlace privado">Enlace</button>}
+                    {escribe && <button className="secundario chico acc-acceso" onClick={() => crearAcceso(p)} title="Crear o restablecer el acceso con contraseña">{p.acceso_email ? 'Restablecer' : 'Acceso'}</button>}
+                    {escribe && <button className="secundario chico" onClick={() => setModal(p)}>Editar</button>}
+                    {escribe && <button className="peligro chico" onClick={() => eliminar(p)}>Eliminar</button>}
+                  </div>}
                 </article>
               );
             })}

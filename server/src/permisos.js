@@ -107,6 +107,11 @@ export function puede(rol, modulo, accion) {
   return !!cache[rol]?.[modulo]?.[accion];
 }
 
+// ¿El rol puede ver datos financieros (saldos, cuotas, ingresos y gastos)?
+export function veFinanzas(rol) {
+  return puede(rol, 'facturas', 'leer') || puede(rol, 'cuentas_por_cobrar', 'leer');
+}
+
 // Middleware: protege un módulo. GET => leer; POST/PUT/PATCH/DELETE => escribir.
 export function permite(modulo) {
   return (req, res, next) => {

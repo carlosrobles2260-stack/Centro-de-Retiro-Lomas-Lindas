@@ -66,7 +66,7 @@ export default function Porton() {
           () => {} // errores por frame: se ignoran
         );
       })
-      .catch((e) => setCamError('No se pudo iniciar la cámara: ' + e.message));
+      .catch((e) => setCamError(mensajeCamara(e)));
     return () => {
       detenido = true;
       if (scannerRef.current) scannerRef.current.stop().catch(() => {});
@@ -141,4 +141,15 @@ export default function Porton() {
       </p>
     </div>
   );
+}
+
+// Texto claro para el guardia cuando la cámara no arranca.
+function mensajeCamara(e) {
+  const n = e?.name || '';
+  const m = String(e?.message || e || '');
+  if (n === 'NotAllowedError' || /permission|denied/i.test(m)) return 'El navegador no dio permiso para usar la cámara. Toca el candado de la barra de direcciones, permite la cámara y vuelve a abrir esta pantalla.';
+  if (n === 'NotFoundError' || /not ?found|no camera|requested device/i.test(m)) return 'No se encontró una cámara en este equipo.';
+  if (n === 'NotReadableError' || /in use|could not start/i.test(m)) return 'La cámara está siendo usada por otra aplicación. Ciérrala y vuelve a intentar.';
+  if (!window.isSecureContext) return 'La cámara solo funciona con conexión segura (https).';
+  return 'No se pudo iniciar la cámara' + (m && m !== 'undefined' ? `: ${m}` : '. Revisa el permiso de cámara del navegador.');
 }

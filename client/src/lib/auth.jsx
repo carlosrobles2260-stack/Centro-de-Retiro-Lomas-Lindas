@@ -6,6 +6,27 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
+  // Permisos efectivos del rol: { modulo: { leer, escribir } } (null = aún no cargan).
+  const [permisos, setPermisos] = useState(null);
+
+  // Carga los permisos cada vez que cambia el usuario (login, sesión guardada).
+  useEffect(() => {
+    if (!usuario) { setPermisos(null); return; }
+    if (usuario.rol === 'admin') { setPermisos({}); return; }
+    api.get('/permisos/mios').then((r) => setPermisos(r.permisos || {})).catch(() => setPermisos({}));
+  }, [usuario?.id, usuario?.rol]);
+
+  // ¿Puede el usuario 'leer' o 'escribir' en el módulo? El admin siempre puede.
+  // Un módulo que no está en el catálogo de permisos no se restringe aquí
+  // (el servidor sigue siendo quien decide).
+  function puede(modulo, accion = 'leer') {
+    if (!usuario) return false;
+    if (usuario.rol === 'admin') return true;
+    if (!permisos) return false;
+    const p = permisos[modulo];
+    return p ? !!p[accion] : true;
+  }
+  const veFinanzas = () => puede('facturas') || puede('cuentas_por_cobrar');
 
   useEffect(() => {
     const token = getToken();
@@ -38,7 +59,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, logout, recargarUsuario }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, logout, recargarUsuario, puede, veFinanzas }}>
       {children}
     </AuthContext.Provider>
   );

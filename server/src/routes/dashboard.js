@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
+import { veFinanzas } from '../permisos.js';
 
 const router = Router();
 
@@ -54,10 +55,11 @@ router.get('/', ah(async (req, res) => {
       rondasHoy: num(rondasHoy),
     },
     general: { propietarios: num(propietarios), empleados: num(empleados) },
-    finanzas: {
+    // Las finanzas solo para quien puede verlas (no para seguridad).
+    finanzas: veFinanzas(req.usuario?.rol) ? {
       porCobrar: num(porCobrar), ingresosMes: num(ingresosMes),
       gastosMes: num(gastosMes), balanceMes: num(ingresosMes) - num(gastosMes),
-    },
+    } : null,
     visitasRecientes,
     incidentesRecientes,
   });

@@ -104,7 +104,8 @@ function ConfiguracionSMTP() {
 }
 
 export default function Notificaciones() {
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
+  const puedeReenviar = puede('notificaciones', 'escribir');
   const esAdmin = usuario?.rol === 'admin' || usuario?.rol === 'administracion';
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -172,7 +173,7 @@ export default function Notificaciones() {
                 <th>Destino</th>
                 <th>Asunto</th>
                 <th>Estado</th>
-                <th>Acciones</th>
+                {puedeReenviar && <th>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -186,11 +187,11 @@ export default function Notificaciones() {
                     {n.detalle && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{n.detalle}</div>}
                   </td>
                   <td><Badge estado={n.estado} /></td>
-                  <td>
+                  {puedeReenviar && <td>
                     <div className="acciones">
                       <button className="secundario" onClick={() => reenviar(n)}>Reenviar</button>
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>

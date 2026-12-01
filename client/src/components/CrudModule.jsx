@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 
 /**
  * Módulo genérico de gestión (listar / crear / editar / eliminar).
@@ -26,7 +27,14 @@ export default function CrudModule({
   accionesExtra = [], // [{ texto, onClick(fila), clase }]
   onCambio, // callback(filas) tras cada carga (crear/editar/eliminar)
   onCreado, // callback(respuesta) tras crear un registro nuevo
+  modulo, // clave de permisos; por defecto se deduce del endpoint (/viajes-vertedero -> viajes_vertedero)
 }) {
+  // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
+  // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
+  const { puede } = useAuth();
+  const claveModulo = modulo || String(endpoint).replace(/^\//, '').split(/[/?]/)[0].replace(/-/g, '_');
+  const escribe = puede(claveModulo, 'escribir');
+  const hayAcciones = escribe || accionesExtra.length > 0;
   const POR_PAGINA = 10;
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -100,7 +108,7 @@ export default function CrudModule({
           <h2>{titulo}</h2>
           {descripcion && <p className="descripcion">{descripcion}</p>}
         </div>
-        {permiteCrear && <button onClick={() => setModal({})}>+ Nuevo</button>}
+        {permiteCrear && escribe && <button onClick={() => setModal({})}>+ Nuevo</button>}
       </div>
 
       {filtros.length > 0 && (
@@ -136,7 +144,7 @@ export default function CrudModule({
               <thead>
                 <tr>
                   {columnas.map((c) => <th key={c.key}>{c.label}</th>)}
-                  <th style={{ width: 120 }}>Acciones</th>
+                  {hayAcciones && <th style={{ width: 120 }}>Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -145,15 +153,17 @@ export default function CrudModule({
                     {columnas.map((c) => (
                       <td key={c.key}>{c.render ? c.render(fila) : (fila[c.key] ?? '—')}</td>
                     ))}
+                    {hayAcciones && (
                     <td>
                       <div className="acciones">
                         {accionesExtra.map((a) => (
                           <button key={a.texto} className={a.clase || 'secundario'} onClick={() => a.onClick(fila)}>{a.texto}</button>
                         ))}
-                        <button className="secundario" onClick={() => setModal(fila)}>Editar</button>
-                        <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>
+                        {escribe && <button className="secundario" onClick={() => setModal(fila)}>Editar</button>}
+                        {escribe && <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>}
                       </div>
                     </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -176,13 +186,13 @@ export default function CrudModule({
                       </div>
                     ))}
                   </div>
-                  <div className="tarj-botones">
+                  {hayAcciones && <div className="tarj-botones">
                     {accionesExtra.map((a) => (
                       <button key={a.texto} className={`${a.clase || 'secundario'} chico`} onClick={() => a.onClick(fila)}>{a.texto}</button>
                     ))}
-                    <button className="secundario chico" onClick={() => setModal(fila)}>Editar</button>
-                    <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>
-                  </div>
+                    {escribe && <button className="secundario chico" onClick={() => setModal(fila)}>Editar</button>}
+                    {escribe && <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>}
+                  </div>}
                 </article>
               );
             })}

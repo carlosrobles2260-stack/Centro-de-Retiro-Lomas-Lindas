@@ -5,6 +5,16 @@ import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { guardarImagenBase64 } from '../fotos.js';
 
+import { veFinanzas } from '../permisos.js';
+
+// Quien no ve finanzas (p. ej. seguridad) no recibe saldos ni el enlace privado
+// del estado de cuenta del propietario.
+function sinFinanzas(req, fila) {
+  if (veFinanzas(req.usuario?.rol)) return fila;
+  const { saldo, token_cuenta, ...resto } = fila;
+  return resto;
+}
+
 const router = Router();
 
 const nuevoToken = () => generarCodigo() + generarCodigo().slice(3);
@@ -63,8 +73,9 @@ router.get('/', ah(async (req, res) => {
   // Saldo pendiente del propietario (facturas pendientes/vencidas).
   const SALDO = `(SELECT COALESCE(SUM(f.monto), 0) FROM facturas f WHERE f.propietario_id = p.id AND f.estado IN ('pendiente','vencida'))`;
   // Filtros extra: deuda (con/sin), con teléfono, con correo.
-  if (req.query.deuda === 'con') cond.push(`${SALDO} > 0`);
-  else if (req.query.deuda === 'sin') cond.push(`${SALDO} = 0`);
+  const finanzas = veFinanzas(req.usuario?.rol);
+  if (finanzas && req.query.deuda === 'con') cond.push(`${SALDO} > 0`);
+  else if (finanzas && req.query.deuda === 'sin') cond.push(`${SALDO} = 0`);
   if (req.query.con_tel === '1') cond.push("(p.telefono IS NOT NULL AND p.telefono <> '')");
   if (req.query.con_correo === '1') cond.push("(p.email IS NOT NULL AND p.email <> '')");
 
@@ -82,9 +93,10 @@ router.get('/', ah(async (req, res) => {
     saldo: SALDO,
     cedula: 'p.documento',
   };
+  if (!finanzas) delete ORDENES.saldo;
   const col = ORDENES[req.query.orden] || 'p.nombre';
   const dir = req.query.dir === 'desc' ? 'DESC' : 'ASC';
-  const orderSql = req.query.orden === 'nombre' || !req.query.orden
+  const orderSql = req.query.orden === 'nombre' || !ORDENES[req.query.orden]
     ? `ORDER BY p.nombre ${dir}`
     : `ORDER BY ${col} ${dir} NULLS LAST, p.nombre ASC`;
 
@@ -101,21 +113,21 @@ router.get('/', ah(async (req, res) => {
     const total = Number(totalRow?.n || 0);
     const filas = await db.all(`${selectBase} LIMIT ? OFFSET ?`, [...params, limite, offset]);
     return res.json({
-      datos: filas.map(conFotos),
+      datos: filas.map((f) => sinFinanzas(req, conFotos(f))),
       total, pagina, limite,
       paginas: Math.max(1, Math.ceil(total / limite)),
     });
   }
 
   const filas = await db.all(selectBase, params);
-  res.json(filas.map(conFotos));
+  res.json(filas.map((f) => sinFinanzas(req, conFotos(f))));
 }));
 
 // Obtener uno
 router.get('/:id', ah(async (req, res) => {
   const fila = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
   if (!fila) return res.status(404).json({ error: 'No encontrado' });
-  res.json(conFotos(fila));
+  res.json(sinFinanzas(req, conFotos(fila)));
 }));
 
 // Crear
@@ -205,6 +217,7 @@ router.get('/:id/visitantes', ah(async (req, res) => {
 
 // Estado de cuenta de un propietario (facturas y saldo)
 router.get('/:id/cuenta', ah(async (req, res) => {
+  if (!veFinanzas(req.usuario?.rol)) return res.status(403).json({ error: 'No tienes permiso para ver el estado de cuenta' });
   const facturas = await db.all(
     'SELECT * FROM facturas WHERE propietario_id = ? ORDER BY fecha_emision DESC',
     [req.params.id]
