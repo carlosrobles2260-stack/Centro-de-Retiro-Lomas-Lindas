@@ -143,53 +143,50 @@ export default function Propietarios() {
         </div>
       </div>
 
-      <div className="tabla-wrap">
+      <div>
         {cargando ? (
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
           <div className="vacio">{busqueda ? `No se encontraron propietarios para "${busqueda}".` : 'No hay propietarios registrados.'}</div>
         ) : (
-          <table className="tabla-propietarios">
-            <thead>
-              <tr>
-                <th>Nombre</th><th>Carnet</th><th>Propiedad</th><th>Teléfono</th><th>Saldo</th><th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <div className="prop-nombre">{p.nombre}</div>
-                    {p.documento && <div className="prop-sub">Céd. {p.documento}</div>}
-                    {p.email && <div className="prop-sub">✉ {p.email}</div>}
-                    {p.acceso_email && <div className="prop-sub" style={{ color: 'var(--verde)' }}>🔑 {p.acceso_email}</div>}
+          <div className="inc-lista">
+            {filas.map((p) => {
+              const debe = Number(p.saldo) > 0;
+              return (
+                <article key={p.id} className="card inc-card">
+                  <div className="inc-cab">
+                    <span className="inc-tipo">{p.nombre}</span>
+                    {p.carnet && <span className="tarj-chip">Carnet {p.carnet}</span>}
+                  </div>
+                  <div className="inc-suave">
+                    {p.propiedad || 'Sin propiedad'}{p.tipo_propiedad ? ` · ${etiquetaTipo(p.tipo_propiedad)}` : ''}
+                  </div>
+                  {(!Number(p.localizable ?? 1) || !p.activo) && (
                     <div className="prop-tags">
                       {!Number(p.localizable ?? 1) && <span className="prop-tag alerta">No localizable</span>}
                       {!p.activo && <span className="prop-tag gris">Inactivo</span>}
                     </div>
-                  </td>
-                  <td>{p.carnet || '—'}</td>
-                  <td>
-                    {p.propiedad || '—'}
-                    {p.tipo_propiedad && <div className="prop-sub">{etiquetaTipo(p.tipo_propiedad)}</div>}
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{p.telefono || '—'}</td>
-                  <td style={{ whiteSpace: 'nowrap', fontWeight: Number(p.saldo) > 0 ? 600 : 400, color: Number(p.saldo) > 0 ? '#b45309' : 'var(--texto-suave)' }}>
-                    {Number(p.saldo) > 0 ? dinero(p.saldo) : '—'}
-                  </td>
-                  <td>
-                    <div className="acciones">
-                      <button className="secundario chico" onClick={() => verCuenta(p)} title="Abrir el estado de cuenta">Cuenta</button>
-                      <button className="secundario chico" onClick={() => copiarEnlace(p)} title="Copiar el enlace privado">Enlace</button>
-                      <button className="secundario chico acc-acceso" onClick={() => crearAcceso(p)} title="Crear o restablecer el acceso con contraseña">{p.acceso_email ? 'Restablecer' : 'Acceso'}</button>
-                      <button className="secundario chico" onClick={() => setModal(p)}>Editar</button>
-                      <button className="peligro chico" onClick={() => eliminar(p)}>Eliminar</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                  <div className="inc-meta">
+                    <span>📞 {p.telefono || 'Sin teléfono'}</span>
+                    {p.email && <span>✉ {p.email}</span>}
+                    {p.documento && <span>🪪 Céd. {p.documento}</span>}
+                    {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}
+                  </div>
+                  <div className={debe ? 'tarj-saldo debe' : 'tarj-saldo'}>
+                    {debe ? <>Saldo pendiente: <strong>{dinero(p.saldo)}</strong></> : 'Al día'}
+                  </div>
+                  <div className="tarj-botones">
+                    <button className="secundario chico" onClick={() => verCuenta(p)} title="Abrir el estado de cuenta">Cuenta</button>
+                    <button className="secundario chico" onClick={() => copiarEnlace(p)} title="Copiar el enlace privado">Enlace</button>
+                    <button className="secundario chico acc-acceso" onClick={() => crearAcceso(p)} title="Crear o restablecer el acceso con contraseña">{p.acceso_email ? 'Restablecer' : 'Acceso'}</button>
+                    <button className="secundario chico" onClick={() => setModal(p)}>Editar</button>
+                    <button className="peligro chico" onClick={() => eliminar(p)}>Eliminar</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 

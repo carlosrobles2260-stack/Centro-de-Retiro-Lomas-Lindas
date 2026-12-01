@@ -59,56 +59,46 @@ export default function Facturas() {
         </div>
       </div>
 
-      <div className="tabla-wrap">
+      <div>
         {cargando ? (
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
           <div className="vacio">No hay facturas registradas.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Propietario</th>
-                <th>Concepto</th>
-                <th>Emisión</th>
-                <th>Vencimiento</th>
-                <th>Monto</th>
-                <th>Pagado</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((f) => (
-                <tr key={f.id}>
-                  <td><strong>{f.propietario_nombre}</strong>{f.propiedad && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{f.propiedad}</div>}</td>
-                  <td>{f.concepto}</td>
-                  <td>{fecha(f.fecha_emision)}</td>
-                  <td>{fecha(f.fecha_vencimiento)}</td>
-                  <td>
-                    {dinero(f.monto)}
-                    {Number(f.descuento_pct) > 0 && (
-                      <div style={{ fontSize: 14, color: 'var(--verde)', marginTop: 2 }}>
-                        −{f.descuento_pct}% descuento
-                        {f.descuento_por_nombre && <div style={{ color: 'var(--texto-suave)' }}>Autorizó: {f.descuento_por_nombre}{f.descuento_en ? ` · ${fecha(f.descuento_en)}` : ''}</div>}
-                        {f.descuento_motivo && <div style={{ color: 'var(--texto-suave)', fontStyle: 'italic' }}>«{f.descuento_motivo}»</div>}
-                      </div>
-                    )}
-                  </td>
-                  <td>{dinero(f.pagado)}</td>
-                  <td><Badge estado={f.estado} /></td>
-                  <td>
-                    <div className="acciones">
-                      {f.estado !== 'pagada' && f.estado !== 'anulada' && (
-                        <button className="secundario" onClick={() => setModalPago(f)}>Registrar pago</button>
-                      )}
-                      <button className="peligro" onClick={() => eliminar(f)}>Eliminar</button>
+          <div className="inc-lista">
+            {filas.map((f) => {
+              const pendiente = Math.max(0, Number(f.monto) * (1 - (Number(f.descuento_pct) || 0) / 100) - Number(f.pagado || 0));
+              const abierta = f.estado !== 'pagada' && f.estado !== 'anulada';
+              return (
+                <article key={f.id} className="card inc-card">
+                  <div className="inc-cab">
+                    <span className="inc-tipo">{f.propietario_nombre}</span>
+                    <span className="inc-badges"><Badge estado={f.estado} /></span>
+                  </div>
+                  {f.propiedad && <div className="inc-suave">{f.propiedad}</div>}
+                  <div>{f.concepto}</div>
+                  <div className="tarj-montos">
+                    <span>Monto<strong>{dinero(f.monto)}</strong></span>
+                    <span>Pagado<strong>{dinero(f.pagado)}</strong></span>
+                    {abierta && <span className={pendiente > 0 ? 'debe' : ''}>Pendiente<strong>{dinero(pendiente)}</strong></span>}
+                  </div>
+                  {Number(f.descuento_pct) > 0 && (
+                    <div className="inc-meta" style={{ color: 'var(--verde)' }}>
+                      <span>−{f.descuento_pct}% de descuento{f.descuento_por_nombre ? ` · autorizó ${f.descuento_por_nombre}` : ''}{f.descuento_en ? ` (${fecha(f.descuento_en)})` : ''}</span>
+                      {f.descuento_motivo && <span style={{ fontStyle: 'italic' }}>«{f.descuento_motivo}»</span>}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                  <div className="inc-meta">
+                    <span>📅 Emitida: {fecha(f.fecha_emision)} · Vence: {f.fecha_vencimiento ? fecha(f.fecha_vencimiento) : '—'}</span>
+                  </div>
+                  <div className="inc-acc">
+                    {abierta && <button onClick={() => setModalPago(f)}>Registrar pago</button>}
+                    <button className="peligro" onClick={() => eliminar(f)}>Eliminar</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 
