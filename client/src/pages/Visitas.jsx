@@ -71,7 +71,7 @@ export default function Visitas() {
     if (filtroTipo) qs.set('tipo', filtroTipo);
     if (buscar) qs.set('buscar', buscar);
     qs.set('pagina', String(pagina));
-    qs.set('limite', '20');
+    qs.set('limite', '10');
     const r = await api.get('/visitas?' + qs.toString());
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
