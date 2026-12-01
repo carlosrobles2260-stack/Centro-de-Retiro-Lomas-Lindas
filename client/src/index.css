@@ -481,9 +481,28 @@ td .acciones .acc-acceso { min-width: 104px; }
 .mc-ham:hover { background: rgba(255,255,255,.15); }
 .mc-user { justify-self: end; }
 .mc-user-nom { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Título centrado del encabezado: "Directiva 2026–2028". */
-.mc-top-centro { justify-self: center; color: #fff; font-weight: 700; font-size: 16px; white-space: nowrap;
-  letter-spacing: .2px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* Título centrado del encabezado: "Lomas Lindas" + "Portal del propietario". */
+.mc-top-centro { justify-self: center; color: #fff; text-align: center; white-space: nowrap;
+  overflow: hidden; max-width: 100%; line-height: 1.15; }
+.mc-top-centro strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+.mc-top-centro span { display: block; font-size: 12px; font-weight: 500; opacity: .85;
+  letter-spacing: 1.2px; text-transform: uppercase; margin-top: 2px; }
+/* El nombre ya va centrado: a la izquierda queda solo el logo. */
+.micuenta.portal .mc-marca > div { display: none; }
+@media (max-width: 680px) {
+  /* En el celular la columna del centro toma el espacio libre (no se monta
+     sobre el logo ni sobre Salir) y el texto se ajusta si no cabe. */
+  .micuenta.portal .mc-top { grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 12px; }
+  .mc-top-centro { justify-self: stretch; }
+  .mc-top-centro strong, .mc-top-centro span { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 380px) {
+  .mc-top-centro strong { font-size: 16px; }
+  .mc-top-centro span { font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .mc-marca img { width: 34px; height: 34px; }
+  .mc-ham { padding: 4px; }
+  .mc-user button { padding: 8px 12px; }
+}
 @media (max-width: 680px) {
   /* En móvil: ☰ + logo a la izquierda, título centrado, Salir a la derecha.
      Se oculta el texto "Lomas Lindas / Portal del propietario" (solo el logo) y
