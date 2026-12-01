@@ -36,6 +36,7 @@ seed-directiva-contacto.js
 seed-actividad-juramentacion.js
 seed-actividades.js
 seed-incidentes-wilson.js
+seed-incidente-wilson-fotos.js
 seed-documento-votacion.js
 limpiar-datos-prueba.js
 limpiar-notificaciones-huerfanas.js

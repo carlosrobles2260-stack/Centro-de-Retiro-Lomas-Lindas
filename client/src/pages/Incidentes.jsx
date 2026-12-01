@@ -6,6 +6,13 @@ import Paginacion from '../components/Paginacion.jsx';
 
 const GRAVEDADES = ['baja', 'media', 'alta', 'critica'];
 const ESTADOS = ['abierto', 'en_proceso', 'cerrado'];
+
+// Todas las fotos de un incidente: la principal + las adicionales.
+function fotosDe(i) {
+  let extra = [];
+  try { extra = JSON.parse(i?.fotos_extra || '[]'); } catch { extra = []; }
+  return [i?.foto, ...(Array.isArray(extra) ? extra : [])].filter(Boolean);
+}
 const INVOLUCRADOS = [
   { valor: 'visitante', label: 'Visitante' },
   { valor: 'propietario', label: 'Propietario' },
@@ -62,7 +69,7 @@ export default function Incidentes() {
       <div className="barra">
         <div>
           <h2>Incidentes de seguridad</h2>
-          <p className="descripcion">Bitácora de novedades. Puedes adjuntar una foto de evidencia y asignar un responsable.</p>
+          <p className="descripcion">Bitácora de novedades. Puedes adjuntar fotos de evidencia y asignar un responsable.</p>
         </div>
         <button onClick={() => setModal({})}>+ Reportar incidente</button>
       </div>
@@ -104,8 +111,14 @@ export default function Incidentes() {
                   <td>{i.descripcion}{i.ubicacion && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>📍 {i.ubicacion}</div>}</td>
                   <td>{i.propietario_nombre || '—'}{i.propiedad && <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{i.propiedad}</div>}</td>
                   <td>
-                    {i.foto
-                      ? <a href={i.foto} target="_blank" rel="noreferrer"><img src={i.foto} alt="evidencia" style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 6 }} /></a>
+                    {fotosDe(i).length
+                      ? (
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', maxWidth: 150 }}>
+                          {fotosDe(i).map((f) => (
+                            <a key={f} href={f} target="_blank" rel="noreferrer"><img src={f} alt="evidencia" style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 6 }} /></a>
+                          ))}
+                        </div>
+                      )
                       : '—'}
                   </td>
                   <td>{i.responsable_nombre || '—'}</td>
@@ -152,21 +165,22 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     responsable_id: incidente.responsable_id || '',
     propietario_id: incidente.propietario_id || '',
   });
-  const [fotoBase64, setFotoBase64] = useState(null);
-  const [preview, setPreview] = useState(incidente.foto || null);
+  const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
+  const existentes = fotosDe(incidente);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
-  async function elegirFoto(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function elegirFotos(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     try {
-      const b64 = await archivoAImagenBase64(file);
-      setFotoBase64(b64);
-      setPreview(b64);
+      const b64s = [];
+      for (const f of files) b64s.push(await archivoAImagenBase64(f));
+      setFotosNuevas((a) => [...a, ...b64s]);
     } catch (err) {
       setError(err.message);
     }
+    e.target.value = '';
   }
 
   async function enviar(ev) {
@@ -175,7 +189,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     setError(null);
     try {
       const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null };
-      if (fotoBase64) payload.foto_base64 = fotoBase64;
+      if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
       if (esNuevo) await api.post('/incidentes', payload);
       else await api.put(`/incidentes/${incidente.id}`, payload);
       onGuardado();
@@ -258,9 +272,19 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
         </div>
 
         <div className="campo">
-          <label>Foto de evidencia</label>
-          <input type="file" accept="image/*" capture="environment" onChange={elegirFoto} />
-          {preview && <img src={preview} alt="evidencia" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 180, borderRadius: 8 }} />}
+          <label>Fotos de evidencia {existentes.length + fotosNuevas.length > 0 && `(${existentes.length + fotosNuevas.length})`}</label>
+          <input type="file" accept="image/*" multiple onChange={elegirFotos} />
+          {(existentes.length > 0 || fotosNuevas.length > 0) && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+              {existentes.map((f) => <img key={f} src={f} alt="evidencia" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />)}
+              {fotosNuevas.map((f, k) => (
+                <div key={k} style={{ position: 'relative' }}>
+                  <img src={f} alt="nueva" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, outline: '2px solid var(--verde)' }} />
+                  <button type="button" className="peligro chico" style={{ position: 'absolute', top: 2, right: 2, padding: '0 6px' }} onClick={() => setFotosNuevas((a) => a.filter((_, x) => x !== k))}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {error && <p className="error">{error}</p>}

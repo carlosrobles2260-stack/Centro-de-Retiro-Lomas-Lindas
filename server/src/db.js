@@ -501,6 +501,10 @@ if (!(await tieneColumna('incidentes', 'propietario_id'))) {
 if (!(await tieneColumna('incidentes', 'involucrado'))) {
   await db.exec('ALTER TABLE incidentes ADD COLUMN involucrado TEXT');
 }
+// Fotos adicionales de evidencia de un incidente (arreglo JSON de rutas).
+if (!(await tieneColumna('incidentes', 'fotos_extra'))) {
+  await db.exec('ALTER TABLE incidentes ADD COLUMN fotos_extra TEXT');
+}
 // Columnas para enlazar los registros automáticos del GPS.
 if (!(await tieneColumna('viajes_vertedero', 'vehiculo_id'))) {
   await db.exec('ALTER TABLE viajes_vertedero ADD COLUMN vehiculo_id INTEGER REFERENCES vehiculos(id)');

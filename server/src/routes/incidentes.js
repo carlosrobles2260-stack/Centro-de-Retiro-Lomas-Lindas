@@ -7,6 +7,10 @@ import { responderLista } from '../paginar.js';
 
 const router = Router();
 
+// Fotos adicionales: arreglo JSON en fotos_extra (la principal sigue en 'foto').
+function leerExtras(txt) { try { const a = JSON.parse(txt || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
+function guardarVarias(lista) { return (Array.isArray(lista) ? lista : []).map((b) => guardarImagenBase64(b)).filter(Boolean); }
+
 const SELECT_INCIDENTE = `
   SELECT i.*,
          u.nombre AS reportado_por_nombre,
@@ -68,17 +72,20 @@ router.get('/:id', ah(async (req, res) => {
 
 // POST /api/incidentes
 router.post('/', ah(async (req, res) => {
-  const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64 } = req.body || {};
+  const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
   if (!descripcion) return res.status(400).json({ error: 'La descripción es obligatoria' });
 
-  const foto = foto_base64 ? guardarImagenBase64(foto_base64) : null;
+  let foto = foto_base64 ? guardarImagenBase64(foto_base64) : null;
+  const extras = guardarVarias(fotos_base64);
+  if (!foto && extras.length) foto = extras.shift();
   const info = await db.run(
-    `INSERT INTO incidentes (tipo, descripcion, ubicacion, gravedad, estado, reportado_por, responsable_id, propietario_id, involucrado, foto)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO incidentes (tipo, descripcion, ubicacion, gravedad, estado, reportado_por, responsable_id, propietario_id, involucrado, foto, fotos_extra)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       tipo ?? 'otro', descripcion, ubicacion ?? null,
       gravedad ?? 'baja', estado ?? 'abierto',
       req.usuario?.id ?? null, responsable_id || null, propietario_id || null, involucrado || null, foto,
+      extras.length ? JSON.stringify(extras) : null,
     ]
   );
   const creado = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [info.lastID]);
@@ -91,11 +98,15 @@ router.put('/:id', ah(async (req, res) => {
   const actual = await db.get('SELECT * FROM incidentes WHERE id = ?', [req.params.id]);
   if (!actual) return res.status(404).json({ error: 'No encontrado' });
 
-  const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64 } = req.body || {};
-  const foto = foto_base64 ? guardarImagenBase64(foto_base64) : actual.foto;
+  const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
+  let foto = foto_base64 ? guardarImagenBase64(foto_base64) : actual.foto;
+  // Las fotos nuevas se agregan a las existentes (no las reemplazan).
+  const nuevas = guardarVarias(fotos_base64);
+  if (!foto && nuevas.length) foto = nuevas.shift();
+  const extras = [...leerExtras(actual.fotos_extra), ...nuevas];
 
   await db.run(
-    `UPDATE incidentes SET tipo = ?, descripcion = ?, ubicacion = ?, gravedad = ?, estado = ?, responsable_id = ?, propietario_id = ?, involucrado = ?, foto = ?
+    `UPDATE incidentes SET tipo = ?, descripcion = ?, ubicacion = ?, gravedad = ?, estado = ?, responsable_id = ?, propietario_id = ?, involucrado = ?, foto = ?, fotos_extra = ?
      WHERE id = ?`,
     [
       tipo ?? actual.tipo, descripcion ?? actual.descripcion, ubicacion ?? actual.ubicacion,
@@ -103,7 +114,7 @@ router.put('/:id', ah(async (req, res) => {
       responsable_id === undefined ? actual.responsable_id : (responsable_id || null),
       propietario_id === undefined ? actual.propietario_id : (propietario_id || null),
       involucrado === undefined ? actual.involucrado : (involucrado || null),
-      foto, req.params.id,
+      foto, extras.length ? JSON.stringify(extras) : null, req.params.id,
     ]
   );
   res.json(await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id]));
