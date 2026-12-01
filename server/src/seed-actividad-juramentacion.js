@@ -10,6 +10,7 @@ import { UPLOADS_DIR } from './fotos.js';
 const MARCA = 'actividad_juramentacion_2026';
 const ARCHIVO = 'juramentacion-directiva-2026-2028.jpg';
 const TITULO = 'Juramentación de la Junta Directiva 2026-2028';
+const FECHA = '2026-11-15'; // domingo 15 de noviembre de 2026
 const DESCRIPCION = 'Toma de posesión de la nueva Junta Directiva de ASOPROLOLI, presidida por la Dra. María Isabel Núñez de Giudicelli.';
 
 const ya = await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARCA]);
@@ -25,12 +26,12 @@ const ruta = `/uploads/documentos/${ARCHIVO}`;
 
 const existe = await db.get("SELECT id FROM documentos WHERE categoria = 'actividades' AND titulo = ?", [TITULO]);
 if (existe) {
-  await db.run('UPDATE documentos SET descripcion = ?, archivo = ?, publicado = 1 WHERE id = ?', [DESCRIPCION, ruta, existe.id]);
+  await db.run('UPDATE documentos SET descripcion = ?, archivo = ?, fecha = ?, publicado = 1 WHERE id = ?', [DESCRIPCION, ruta, FECHA, existe.id]);
   console.log('↻ actividad actualizada:', TITULO);
 } else {
   await db.run(
-    "INSERT INTO documentos (titulo, categoria, descripcion, archivo, publicado, orden) VALUES (?, 'actividades', ?, ?, 1, 0)",
-    [TITULO, DESCRIPCION, ruta]
+    "INSERT INTO documentos (titulo, categoria, descripcion, archivo, fecha, publicado, orden) VALUES (?, 'actividades', ?, ?, ?, 1, 0)",
+    [TITULO, DESCRIPCION, ruta, FECHA]
   );
   console.log('✓ actividad publicada:', TITULO);
 }
