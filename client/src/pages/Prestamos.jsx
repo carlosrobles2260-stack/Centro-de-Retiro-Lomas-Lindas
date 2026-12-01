@@ -18,7 +18,7 @@ export default function Prestamos() {
   const [descuento, setDescuento] = useState(null);
   const [historial, setHistorial] = useState(null);
   const [pagina, setPagina] = useState(1);
-  const POR_PAGINA = 20;
+  const POR_PAGINA = 10;
   const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, paginas);
   const visibles = filas.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);

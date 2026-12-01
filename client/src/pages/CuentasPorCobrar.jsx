@@ -75,7 +75,7 @@ export default function CuentasPorCobrar() {
 
   const { resumen, propietarios } = datos;
   const totalBarra = resumen.total || 1;
-  const POR_PAGINA = 20;
+  const POR_PAGINA = 10;
   const paginas = Math.max(1, Math.ceil(propietarios.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, paginas);
   const visibles = propietarios.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
