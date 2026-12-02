@@ -149,7 +149,9 @@ export default function Nomina() {
               <div className="card aviso-nomina">
                 <strong>⚠️ {sin.length} {sin.length === 1 ? 'empleado no tiene' : 'empleados no tienen'} salario registrado</strong>
                 <p>Saldrían en la nómina con RD$0.00: {sin.map((e) => e.nombre).join(', ')}.</p>
-                <p>Complétalo en <Link to="/empleados">Personal → Empleados</Link> → Editar → Salario mensual.</p>
+                {escribe
+                  ? <p>Complétalo en <Link to="/empleados">Personal → Empleados</Link> → Editar → Salario mensual.</p>
+                  : <p>La oficina debe completarlo en la ficha de cada empleado antes de pagar.</p>}
               </div>
             );
           })()}
