@@ -5,9 +5,12 @@ import { dinero, fechaHora, fecha, Badge } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
 import Energia from '../components/Energia.jsx';
+import { ProximasActividades } from '../components/Agenda.jsx';
+import { useNavigate } from 'react-router-dom';
 
 export default function Dashboard() {
   const { usuario } = useAuth();
+  const navegar = useNavigate();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
 
@@ -27,6 +30,7 @@ export default function Dashboard() {
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
       {!esGarita && energiaYClima}
+      <div style={{ marginBottom: 18 }}><ProximasActividades alVerTodo={() => navegar('/agenda')} /></div>
 
       <div className="grupo-seccion">
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Seguridad y accesos</h3>

@@ -39,6 +39,8 @@ import Capacitacion from './pages/Capacitacion.jsx';
 import Directiva from './pages/Directiva.jsx';
 import Permisos from './pages/Permisos.jsx';
 import Usuarios from './pages/Usuarios.jsx';
+import AgendaPagina from './pages/Agenda.jsx';
+import ServiciosAsociacion from './pages/ServiciosAsociacion.jsx';
 
 export default function App() {
   const { usuario, cargando } = useAuth();
@@ -89,6 +91,8 @@ export default function App() {
         <Route path="/elecciones" element={<Elecciones />} />
         <Route path="/capacitacion" element={<Capacitacion />} />
         <Route path="/directiva" element={<Directiva />} />
+        <Route path="/agenda" element={<AgendaPagina />} />
+        {['admin', 'administracion'].includes(usuario.rol) && <Route path="/servicios" element={<ServiciosAsociacion />} />}
         {usuario.rol === 'admin' && <Route path="/usuarios" element={<Usuarios />} />}
         {usuario.rol === 'admin' && <Route path="/permisos" element={<Permisos />} />}
         <Route path="*" element={<Navigate to="/" replace />} />

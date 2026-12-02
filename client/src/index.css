@@ -964,3 +964,105 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 /* Filtros: una lista con opciones largas no debe ensanchar la página en el celular. */
 .filtros { min-width: 0; max-width: 100%; }
 .filtros select, .barra select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+
+/* ===== Avisos (campanita 🔔) ===== */
+.av { position: relative; }
+.av-campana { position: relative; background: transparent; padding: 6px 9px; font-size: 21px; line-height: 1; border-radius: 10px; color: inherit; }
+.av-campana:hover { background: rgba(0,0,0,.07); }
+.topbar-movil .av-campana, .mc-top .av-campana { background: rgba(255,255,255,.16); }
+.topbar-movil .av, .topbar-movil .av + .salir-movil { margin-left: auto; }
+.topbar-movil .av + .salir-movil { margin-left: 0; }
+.av-contador { position: absolute; top: -3px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
+  background: #e0362c; color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.av-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 20px); z-index: 200;
+  background: #fff; color: var(--texto); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.22); border: 1px solid var(--borde);
+  display: flex; flex-direction: column; max-height: min(70vh, 560px); overflow: hidden; text-align: left; }
+.av-cab { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--borde); font-size: 16px; }
+.av-lista { overflow-y: auto; flex: 1; }
+.av-vacio { padding: 22px 14px; margin: 0; color: var(--texto-suave); text-align: center; font-size: 15px; }
+.av-item { display: flex; gap: 10px; width: 100%; text-align: left; background: #fff; color: var(--texto); border-radius: 0; padding: 11px 14px;
+  border-bottom: 1px solid #eef1ee; font-weight: 400; font-size: 15px; }
+.av-item:hover { background: #f6f8f6; }
+.av-item.nuevo { background: var(--verde-muy-claro); }
+.av-ic { font-size: 20px; line-height: 1.3; }
+.av-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.av-txt strong { font-size: 15px; }
+.av-txt span { color: var(--texto-suave); font-size: 14px; }
+.av-txt small { color: #8a978f; font-size: 12px; margin-top: 2px; }
+.av-pie { padding: 10px 14px; border-top: 1px solid var(--borde); background: #fafbfa; }
+.av-link { background: none; color: var(--verde); padding: 4px 0; font-size: 14px; font-weight: 600; }
+.av-link:hover { text-decoration: underline; background: none; }
+.av-activar { width: 100%; font-size: 15px; padding: 10px 14px; }
+.av-activar.grande { font-size: 16px; padding: 12px 16px; }
+.av-push-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.av-push-ok { color: var(--verde); font-weight: 600; font-size: 14px; }
+.av-mini { padding: 5px 12px; font-size: 13px; }
+.av-nota { margin: 0; font-size: 14px; color: var(--texto-suave); }
+.mc-notif .descripcion { margin: 4px 0 12px; }
+@media (max-width: 720px) {
+  .av-panel { position: fixed; top: 62px; right: 10px; left: 10px; width: auto; max-width: none; }
+  .micuenta.portal .av-panel { top: 66px; }
+}
+
+/* ===== Agenda de actividades ===== */
+.agenda { max-width: 760px; }
+.ag-cal { padding: 14px; }
+.ag-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ag-cab strong { font-size: 19px; text-transform: capitalize; color: var(--verde); }
+.ag-nav { padding: 4px 14px; font-size: 22px; line-height: 1; }
+.ag-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.ag-dsem { text-align: center; font-size: 12px; font-weight: 700; color: var(--texto-suave); padding: 2px 0 4px; }
+.ag-dia { aspect-ratio: 1 / 1; min-height: 40px; padding: 2px; border-radius: 10px; background: #f6f7f5; color: var(--texto);
+  font-weight: 500; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.ag-dia:hover { background: #e9efe9; }
+.ag-dia.con { background: var(--verde-muy-claro); font-weight: 700; }
+.ag-dia.hoy { box-shadow: inset 0 0 0 2px var(--verde); }
+.ag-dia.sel { background: var(--verde); color: #fff; }
+.ag-puntos { display: flex; gap: 3px; height: 6px; }
+.ag-puntos b { width: 6px; height: 6px; border-radius: 50%; background: var(--verde); }
+.ag-dia.sel .ag-puntos b { background: #fff !important; }
+.ag-hoy { display: block; margin: 8px auto 0; }
+.ag-lista-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 10px; }
+.ag-lista-cab h3 { margin: 0; font-size: 18px; text-transform: none; flex: 1 1 auto; }
+.ag-lista-cab h3::first-letter { text-transform: uppercase; }
+.ag-nueva { padding: 9px 16px; font-size: 15px; }
+.ag-item { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; padding: 14px; }
+.ag-item.pasada { opacity: .65; }
+.ag-item.cancelada .ag-tit strong { text-decoration: line-through; }
+.ag-item.cancelada .ag-tit .badge { margin-left: 8px; font-size: 12px; }
+.ag-fecha { flex: 0 0 56px; height: 60px; border-radius: 12px; background: var(--verde); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.ag-fecha span { font-size: 12px; text-transform: uppercase; opacity: .9; }
+.ag-fecha strong { font-size: 24px; }
+.ag-fecha.chica { flex-basis: 46px; height: 50px; }
+.ag-fecha.chica strong { font-size: 20px; }
+.ag-info { min-width: 0; flex: 1; }
+.ag-tit { font-size: 17px; }
+.ag-meta { color: var(--texto-suave); font-size: 14px; margin-top: 2px; }
+.ag-desc { margin: 6px 0 0; font-size: 15px; white-space: pre-line; }
+.ag-acciones { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+.ag-check { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 14px; }
+.ag-check input { width: auto; }
+.ag-eliminar { margin-right: auto; color: var(--rojo) !important; border-color: #f0c4bf !important; }
+.ag-proximas { padding: 14px 16px; }
+.ag-prox-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.ag-prox { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #eef1ee; }
+.ag-prox:first-of-type { border-top: none; }
+/* Color por tipo de actividad */
+.t-misa { background: #7a5c2e !important; }
+.t-asamblea { background: #2b6cb0 !important; }
+.t-reunion { background: #4a6fa5 !important; }
+.t-caminata { background: #2f8f5b !important; }
+.t-social { background: #c2577a !important; }
+.t-deportiva { background: #d98e04 !important; }
+.t-limpieza { background: #3c8d93 !important; }
+.t-otra { background: #6b7b72 !important; }
+
+/* ===== Servicios (luz, agua, internet…) ===== */
+.servicios { max-width: 760px; }
+.sv-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px; margin-bottom: 10px; }
+.sv-ic { font-size: 30px; line-height: 1; }
+.sv-info { flex: 1; min-width: 0; }
+.sv-acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.sv-pagar { padding: 6px 14px; font-size: 14px; }
+.sv-agregar { margin-top: 4px; }

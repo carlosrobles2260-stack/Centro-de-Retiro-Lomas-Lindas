@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         // No cachear las llamadas a la API (siempre datos frescos / autenticación).
         navigateFallbackDenylist: [/^\/api/],
+        // Notificaciones al celular (eventos push y clic en la notificación).
+        importScripts: ['/sw-push.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api'),

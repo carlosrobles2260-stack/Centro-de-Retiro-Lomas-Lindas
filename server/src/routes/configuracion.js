@@ -9,7 +9,7 @@ const router = Router();
 // Claves sensibles que NUNCA se devuelven en la consulta general.
 // Claves que NUNCA salen ni entran por esta ruta (tienen su endpoint propio):
 // contraseña SMTP, llave del puente del portón y llaves del GPS.
-const SECRETAS = ['smtp_pass', 'acceso_bridge_token', 'gps_token', 'gps_sync_token'];
+const SECRETAS = ['smtp_pass', 'acceso_bridge_token', 'gps_token', 'gps_sync_token', 'push_vapid_privada'];
 // La oficina (y el admin) ve y cambia toda la configuración.
 const OFICINA = ['admin', 'administracion'];
 // El resto del personal solo lee lo que usan sus pantallas: meta de rondas

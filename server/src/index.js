@@ -20,6 +20,9 @@ import notificacionesRoutes from './routes/notificaciones.js';
 import tiposIncidenciaRoutes from './routes/tiposIncidencia.js';
 import configuracionRoutes from './routes/configuracion.js';
 import energiaRoutes from './routes/energia.js';
+import avisosRoutes from './routes/avisos.js';
+import agendaRoutes from './routes/agenda.js';
+import serviciosRoutes from './routes/servicios.js';
 import viajesVertederoRoutes from './routes/viajesVertedero.js';
 import vehiculosRoutes from './routes/vehiculos.js';
 import geocercasRoutes from './routes/geocercas.js';
@@ -139,6 +142,9 @@ app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietarios
 app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
 app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);
 app.use('/api/energia', requiereAuth, energiaRoutes);
+app.use('/api/avisos', requiereAuth, avisosRoutes);
+app.use('/api/agenda', requiereAuth, agendaRoutes);
+app.use('/api/servicios', requiereAuth, serviciosRoutes);
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
 const sinBorrarPara = (roles) => (req, res, next) => (
@@ -187,6 +193,8 @@ await inicializarPermisos();
 
 app.listen(PORT, () => {
   console.log(`✅ API del ERP Lomas Lindas escuchando en http://localhost:${PORT}`);
+  // Recordatorios automáticos (cuota, actividades, servicios) cada 30 minutos.
+  import('./alertas.js').then((m) => m.iniciarAlertasAutomaticas()).catch((e) => console.warn('No se pudieron iniciar las alertas:', e.message));
   // Inicia la sincronización periódica con el proveedor de GPS (si está activada).
   import('./gpsSync.js')
     .then((m) => m.iniciarSincronizacionAutomatica())

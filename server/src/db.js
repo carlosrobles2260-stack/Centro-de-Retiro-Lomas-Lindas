@@ -202,6 +202,55 @@ CREATE TABLE IF NOT EXISTS empleados_propietario (
 );
 
 -- ===== Registro de accesos (entrada/salida) de los empleados del propietario =====
+CREATE TABLE IF NOT EXISTS avisos (
+  id          ${T.id},
+  usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  tipo        TEXT NOT NULL DEFAULT 'general',  -- cuota | actividad | servicio | general
+  titulo      TEXT NOT NULL,
+  mensaje     TEXT,
+  enlace      TEXT,
+  clave       TEXT,                              -- evita repetir el mismo aviso
+  leido       INTEGER NOT NULL DEFAULT 0,
+  creado_en   ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+CREATE TABLE IF NOT EXISTS push_suscripciones (
+  id          ${T.id},
+  usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  endpoint    TEXT NOT NULL UNIQUE,
+  p256dh      TEXT NOT NULL,
+  auth        TEXT NOT NULL,
+  creado_en   ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+CREATE TABLE IF NOT EXISTS actividades_programadas (
+  id          ${T.id},
+  titulo      TEXT NOT NULL,
+  tipo        TEXT NOT NULL DEFAULT 'otra',      -- misa | asamblea | caminata | reunion | social | otra
+  fecha       TEXT NOT NULL,                     -- yyyy-mm-dd
+  hora        TEXT,                              -- hh:mm
+  hora_fin    TEXT,
+  lugar       TEXT,
+  descripcion TEXT,
+  cancelada   INTEGER NOT NULL DEFAULT 0,
+  creado_por  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  creado_en   ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+CREATE TABLE IF NOT EXISTS servicios_recordatorio (
+  id             ${T.id},
+  ambito         TEXT NOT NULL DEFAULT 'propietario', -- propietario | asociacion
+  usuario_id     INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+  servicio       TEXT NOT NULL,                       -- luz | agua | internet | telefono | cable | otro
+  empresa        TEXT,
+  contrato       TEXT,
+  dia_pago       INTEGER NOT NULL,
+  monto          REAL,
+  ultimo_pagado  TEXT,                                -- yyyy-mm del último mes pagado
+  activo         INTEGER NOT NULL DEFAULT 1,
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS energia_historial (
   id             ${T.id},
   estado         TEXT NOT NULL,          -- normal | averia | mantenimiento | gestion
@@ -598,6 +647,8 @@ if (!(await tieneColumna('usuarios', 'propietario_id'))) {
 if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0');
 }
+// Un mismo aviso (misma clave) no se repite para el mismo usuario.
+await db.exec('CREATE UNIQUE INDEX IF NOT EXISTS avisos_usuario_clave ON avisos (usuario_id, clave)');
 // Número de contrato (NIC) de Edesur de cada propiedad.
 if (!(await tieneColumna('propietarios', 'nic_edesur'))) {
   await db.exec('ALTER TABLE propietarios ADD COLUMN nic_edesur TEXT');

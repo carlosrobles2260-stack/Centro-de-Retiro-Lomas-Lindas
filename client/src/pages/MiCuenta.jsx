@@ -3,6 +3,9 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
 import Energia from '../components/Energia.jsx';
+import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
+import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
+import MisServicios from '../components/MisServicios.jsx';
 import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
@@ -433,6 +436,8 @@ function InicioResumen({ datos, ir, esInq }) {
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
     { c: 'familia', t: 'Núcleo familiar', i: '👪' },
     { c: 'invitados', t: 'Invitados', i: '✉️' },
+    { c: 'agenda', t: 'Agenda', i: '🗓️' },
+    { c: 'servicios', t: 'Mis servicios', i: '💡' },
     !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'normativas', t: 'Normativas', i: '📜' },
     { c: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -444,6 +449,7 @@ function InicioResumen({ datos, ir, esInq }) {
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
+      <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
         {accesos.map((a) => (
           <button key={a.c} className="mc-acceso card" onClick={() => ir(a.c)}>
@@ -455,6 +461,11 @@ function InicioResumen({ datos, ir, esInq }) {
       <Energia residente />
       <Clima />
       <DirectivaInicio directiva={datos.directiva} />
+      <div className="card mc-notif">
+        <strong>🔔 Recordatorios en tu celular</strong>
+        <p className="descripcion">Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.</p>
+        <ActivarNotificaciones />
+      </div>
       <div className="card mc-capacitacion">
         <div>
           <strong>Aprende a usar tu portal</strong>
@@ -726,7 +737,12 @@ export default function MiCuenta() {
   const { usuario, logout } = useAuth();
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
-  const [vista, setVista] = useState('inicio');
+  // Abre directo una sección si viene en el enlace (p. ej. desde una notificación: /?vista=agenda).
+  const [vista, setVista] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get('vista');
+    if (v) { try { window.history.replaceState(null, '', '/'); } catch { /* */ } }
+    return v || 'inicio';
+  });
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   useEffect(() => {
@@ -745,6 +761,8 @@ export default function MiCuenta() {
     !esInq && { clave: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { clave: 'familia', t: 'Núcleo familiar', i: '👪' },
     { clave: 'invitados', t: 'Invitados', i: '✉️' },
+    { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
+    { clave: 'servicios', t: 'Mis servicios', i: '💡' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -773,6 +791,7 @@ export default function MiCuenta() {
           <span>{usuario.rol === 'inquilino' ? 'Portal del inquilino' : 'Portal del propietario'}</span>
         </div>
         <div className="mc-user">
+          <Avisos irVista={ir} />
           <span className="mc-user-nom">{usuario.nombre}</span>
           <button className="secundario" onClick={logout}>Salir</button>
         </div>
@@ -802,6 +821,8 @@ export default function MiCuenta() {
             {vista === 'pase' && <PaseAcceso />}
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}
             {vista === 'familia' && <NucleoFamiliar />}
+            {vista === 'agenda' && <Agenda />}
+            {vista === 'servicios' && <MisServicios />}
             {vista === 'invitados' && <AutorizarInvitado />}
             {vista === 'empleados' && <EmpleadosLista empleados={datos.empleados} />}
             {vista === 'normativas' && (docsNormativas.length

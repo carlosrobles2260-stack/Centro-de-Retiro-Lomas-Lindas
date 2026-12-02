@@ -1,12 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
+import Avisos from './Avisos.jsx';
+
+// true en celulares (misma medida que el CSS de la barra verde superior).
+function useEsMovil() {
+  const consulta = '(max-width: 720px)';
+  const [movil, setMovil] = useState(() => window.matchMedia?.(consulta).matches ?? false);
+  useEffect(() => {
+    const m = window.matchMedia?.(consulta);
+    if (!m) return undefined;
+    const cambio = () => setMovil(m.matches);
+    m.addEventListener('change', cambio);
+    return () => m.removeEventListener('change', cambio);
+  }, []);
+  return movil;
+}
 
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', jefe_garita: 'Jefe de garita', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
-const VERSION = 'v2026.11.29-1';
+const VERSION = 'v2026.12.02-1';
 
 // Define qué roles ven cada enlace. 'admin' ve todo.
 const MENU = [
@@ -14,6 +29,7 @@ const MENU = [
     grupo: 'General',
     items: [
       { a: '/', texto: 'Panel principal', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion', 'directiva', 'presidente', 'patrullero'] },
+      { a: '/agenda', texto: 'Agenda de actividades', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion', 'directiva', 'presidente', 'patrullero'] },
       { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion', 'presidente', 'directiva', 'patrullero'] },
     ],
   },
@@ -54,6 +70,7 @@ const MENU = [
       { a: '/bancos', texto: 'Cuentas bancarias', roles: ['administracion'] },
       { a: '/facturas', texto: 'Facturas y cuotas', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/cuentas-por-cobrar', texto: 'Cuentas por cobrar', roles: ['administracion', 'presidente', 'directiva'] },
+      { a: '/servicios', texto: 'Servicios de la asociación', roles: ['administracion'] },
       { a: '/gastos', texto: 'Gastos', roles: ['administracion', 'directiva', 'presidente'] },
       { a: '/activos', texto: 'Activos', roles: ['administracion', 'directiva', 'presidente'] },
       { a: '/reportes', texto: 'Reportes', roles: ['administracion', 'directiva', 'presidente'] },
@@ -117,6 +134,7 @@ export default function Layout() {
   const portal = PORTALES[usuario?.rol];
   const subtitulo = portal ? portal[0] + portal[1] : 'Centro de Retiro · ERP';
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const esMovil = useEsMovil();
   const [colapsados, setColapsados] = useState(() => new Set(TODOS_LOS_GRUPOS));
   const [lateralOculta, setLateralOculta] = useState(() => {
     try { return localStorage.getItem('lateral_oculta') === '1'; } catch { return false; }
@@ -151,6 +169,7 @@ export default function Layout() {
             <span><span className={portal[2] === 'corto' ? 'tt-largo tt-oculto' : 'tt-largo'}>{portal[0]}</span>{portal[1]}</span>
           )}
         </div>
+        {esMovil && <Avisos />}
         <button className="salir-movil" onClick={logout}>Salir</button>
       </header>
 
@@ -211,6 +230,7 @@ export default function Layout() {
             ☰
           </button>
           <div className="bs-derecha">
+            {!esMovil && <Avisos />}
             <div className="bs-usuario">
               <strong>{usuario.nombre}</strong>
               <span>{ROLES[usuario.rol] || usuario.rol}</span>

@@ -1,0 +1,227 @@
+// Agenda de actividades de la asociación: calendario del mes con los días
+// marcados y, debajo, la lista de actividades. Quien programa (oficina,
+// Presidencia y Directiva) puede crear, editar, cancelar y eliminar.
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../lib/api.js';
+
+export const TIPOS_ACTIVIDAD = {
+  misa: { t: 'Misa', i: '⛪' },
+  asamblea: { t: 'Asamblea', i: '🏛️' },
+  reunion: { t: 'Reunión', i: '👥' },
+  caminata: { t: 'Caminata', i: '🥾' },
+  social: { t: 'Actividad social', i: '🎉' },
+  deportiva: { t: 'Deportiva', i: '⚽' },
+  limpieza: { t: 'Jornada de limpieza', i: '🧹' },
+  otra: { t: 'Otra', i: '📌' },
+};
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+
+const dos = (n) => String(n).padStart(2, '0');
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; };
+export function hora12(h) {
+  if (!h) return '';
+  const [H, M] = h.split(':').map(Number);
+  return `${((H + 11) % 12) + 1}:${dos(M)} ${H < 12 ? 'a. m.' : 'p. m.'}`;
+}
+export function fechaLarga(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+const horario = (a) => (a.hora ? hora12(a.hora) + (a.hora_fin ? ` a ${hora12(a.hora_fin)}` : '') : 'Todo el día');
+
+// Archivo .ics para «Agregar a mi calendario» (Google, Apple, Outlook).
+function descargarIcs(a) {
+  const f = a.fecha.replace(/-/g, '');
+  const h = (x) => x.replace(':', '') + '00';
+  const fin = a.hora_fin || (a.hora ? `${dos(Math.min(23, Number(a.hora.slice(0, 2)) + 1))}:${a.hora.slice(3)}` : null);
+  const esc = (s) => String(s || '').replace(/[\\,;]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+  const lineas = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lomas Lindas//Agenda//ES', 'BEGIN:VEVENT',
+    `UID:actividad-${a.id}@lomaslindas`,
+    a.hora ? `DTSTART;TZID=America/Santo_Domingo:${f}T${h(a.hora)}` : `DTSTART;VALUE=DATE:${f}`,
+    a.hora ? `DTEND;TZID=America/Santo_Domingo:${f}T${h(fin)}` : null,
+    `SUMMARY:${esc(a.titulo)}`,
+    a.lugar ? `LOCATION:${esc(a.lugar)}, Lomas Lindas` : null,
+    a.descripcion ? `DESCRIPTION:${esc(a.descripcion)}` : null,
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(a.titulo)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].filter(Boolean);
+  const url = URL.createObjectURL(new Blob([lineas.join('\r\n')], { type: 'text/calendar' }));
+  const enlace = document.createElement('a');
+  enlace.href = url; enlace.download = `${a.titulo.replace(/[^\w\sáéíóúñ-]/gi, '').trim() || 'actividad'}.ics`;
+  document.body.appendChild(enlace); enlace.click(); enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function Formulario({ inicial, alGuardar, alCerrar }) {
+  const [f, setF] = useState(() => ({ titulo: '', tipo: 'misa', fecha: hoyISO(), hora: '', hora_fin: '', lugar: '', descripcion: '', cancelada: 0, ...inicial }));
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const cambia = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value }));
+
+  async function guardar(e) {
+    e.preventDefault(); setError(null); setGuardando(true);
+    try {
+      if (f.id) await api.put(`/agenda/${f.id}`, f);
+      else await api.post('/agenda', f);
+      alGuardar();
+    } catch (err) { setError(err.message); } finally { setGuardando(false); }
+  }
+  async function eliminar() {
+    if (!window.confirm('¿Eliminar esta actividad de la agenda? Si solo cambió de fecha, mejor edítala.')) return;
+    try { await api.del(`/agenda/${f.id}`); alGuardar(); } catch (err) { setError(err.message); }
+  }
+
+  return (
+    <div className="modal-fondo" onClick={alCerrar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h3>{f.id ? 'Editar actividad' : 'Nueva actividad'}</h3>
+        <div className="campo"><label>Título *</label><input value={f.titulo} onChange={cambia('titulo')} placeholder="Ej.: Santa Misa dominical" required maxLength={120} /></div>
+        <div className="campo"><label>Tipo</label>
+          <select value={f.tipo} onChange={cambia('tipo')}>
+            {Object.entries(TIPOS_ACTIVIDAD).map(([k, v]) => <option key={k} value={k}>{v.i} {v.t}</option>)}
+          </select>
+        </div>
+        <div className="fila">
+          <div className="campo"><label>Fecha *</label><input type="date" value={f.fecha} onChange={cambia('fecha')} required /></div>
+          <div className="campo"><label>Hora</label><input type="time" value={f.hora || ''} onChange={cambia('hora')} /></div>
+          <div className="campo"><label>Termina</label><input type="time" value={f.hora_fin || ''} onChange={cambia('hora_fin')} /></div>
+        </div>
+        <div className="campo"><label>Lugar</label><input value={f.lugar || ''} onChange={cambia('lugar')} placeholder="Ej.: Capilla, Club, Entrada principal" maxLength={120} /></div>
+        <div className="campo"><label>Detalles</label><textarea rows={4} value={f.descripcion || ''} onChange={cambia('descripcion')} placeholder="Qué llevar, a quién va dirigida, orden del día…" maxLength={1500} /></div>
+        {f.id && (
+          <label className="ag-check"><input type="checkbox" checked={!!f.cancelada} onChange={cambia('cancelada')} /> Actividad cancelada (sigue en la agenda, tachada)</label>
+        )}
+        {!f.id && <p className="descripcion" style={{ marginTop: 0 }}>🔔 Al guardarla se avisa a los residentes; también reciben recordatorio un día antes y el mismo día.</p>}
+        {error && <p className="error">{error}</p>}
+        <div className="pie-modal">
+          {f.id && <button type="button" className="secundario ag-eliminar" onClick={eliminar}>Eliminar</button>}
+          <button type="button" className="secundario" onClick={alCerrar}>Cancelar</button>
+          <button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Tarjeta({ a, puedeEditar, onEditar }) {
+  const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
+  const d = new Date(a.fecha + 'T12:00:00');
+  const pasada = a.fecha < hoyISO();
+  return (
+    <div className={`ag-item card ${a.cancelada ? 'cancelada' : ''} ${pasada ? 'pasada' : ''}`}>
+      <div className={`ag-fecha t-${a.tipo}`}>
+        <span>{d.toLocaleDateString('es-DO', { weekday: 'short' }).replace('.', '')}</span>
+        <strong>{d.getDate()}</strong>
+      </div>
+      <div className="ag-info">
+        <div className="ag-tit"><span aria-hidden="true">{tipo.i}</span> <strong>{a.titulo}</strong>{a.cancelada ? <span className="badge rojo">Cancelada</span> : null}</div>
+        <div className="ag-meta">🕒 {horario(a)}{a.lugar ? <> · 📍 {a.lugar}</> : null}</div>
+        {a.descripcion && <p className="ag-desc">{a.descripcion}</p>}
+        <div className="ag-acciones">
+          {!a.cancelada && !pasada && <button type="button" className="av-link" onClick={() => descargarIcs(a)}>📅 Agregar a mi calendario</button>}
+          {puedeEditar && <button type="button" className="av-link" onClick={() => onEditar(a)}>✏️ Editar</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Agenda({ puedeEditar = false }) {
+  const hoy = hoyISO();
+  const [mes, setMes] = useState(hoy.slice(0, 7));
+  const [lista, setLista] = useState(null);
+  const [dia, setDia] = useState(null);
+  const [editando, setEditando] = useState(null);
+  const [error, setError] = useState(null);
+
+  const cargar = () => api.get(`/agenda?mes=${mes}`).then((r) => { setLista(r); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => { setLista(null); setDia(null); cargar(); }, [mes]);
+
+  const [anio, m] = mes.split('-').map(Number);
+  const porDia = useMemo(() => {
+    const mapa = {};
+    for (const a of lista || []) (mapa[a.fecha] ||= []).push(a);
+    return mapa;
+  }, [lista]);
+
+  const celdas = [];
+  const primero = (new Date(anio, m - 1, 1).getDay() + 6) % 7; // lunes = 0
+  const total = new Date(anio, m, 0).getDate();
+  for (let i = 0; i < primero; i++) celdas.push(null);
+  for (let d = 1; d <= total; d++) celdas.push(`${mes}-${dos(d)}`);
+
+  const mover = (n) => { const d = new Date(anio, m - 1 + n, 1); setMes(`${d.getFullYear()}-${dos(d.getMonth() + 1)}`); };
+  const visibles = (lista || []).filter((a) => !dia || a.fecha === dia);
+
+  return (
+    <div className="agenda">
+      <div className="ag-cal card">
+        <div className="ag-cab">
+          <button type="button" className="secundario ag-nav" onClick={() => mover(-1)} aria-label="Mes anterior">‹</button>
+          <strong>{MESES[m - 1]} {anio}</strong>
+          <button type="button" className="secundario ag-nav" onClick={() => mover(1)} aria-label="Mes siguiente">›</button>
+        </div>
+        <div className="ag-grid">
+          {DIAS.map((d) => <div key={d} className="ag-dsem">{d}</div>)}
+          {celdas.map((c, i) => {
+            if (!c) return <div key={`v${i}`} />;
+            const acts = (porDia[c] || []).filter((a) => !a.cancelada);
+            return (
+              <button type="button" key={c}
+                className={`ag-dia ${c === hoy ? 'hoy' : ''} ${acts.length ? 'con' : ''} ${dia === c ? 'sel' : ''}`}
+                onClick={() => setDia(dia === c ? null : c)}
+                aria-label={`${Number(c.slice(8))}${acts.length ? `, ${acts.length} actividad(es)` : ''}`}>
+                <span>{Number(c.slice(8))}</span>
+                {acts.length > 0 && <i className="ag-puntos">{acts.slice(0, 3).map((a) => <b key={a.id} className={`t-${a.tipo}`} />)}</i>}
+              </button>
+            );
+          })}
+        </div>
+        {(mes !== hoy.slice(0, 7)) && <button type="button" className="av-link ag-hoy" onClick={() => setMes(hoy.slice(0, 7))}>Volver a hoy</button>}
+      </div>
+
+      <div className="ag-lista-cab">
+        <h3>{dia ? fechaLarga(dia) : `Actividades de ${MESES[m - 1]}`}</h3>
+        {dia && <button type="button" className="av-link" onClick={() => setDia(null)}>Ver todo el mes</button>}
+        {puedeEditar && <button type="button" className="ag-nueva" onClick={() => setEditando({ fecha: dia || (mes === hoy.slice(0, 7) ? hoy : `${mes}-01`) })}>+ Nueva actividad</button>}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {!lista ? <div className="cargando">Cargando…</div>
+        : visibles.length === 0
+          ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{dia ? 'No hay actividades este día.' : 'No hay actividades programadas este mes.'}</p></div>
+          : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} />)}
+
+      {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); }} />}
+    </div>
+  );
+}
+
+// Próximas actividades (para el Inicio del portal y el panel del ERP).
+export function ProximasActividades({ alVerTodo, limite = 3 }) {
+  const [lista, setLista] = useState(null);
+  useEffect(() => { api.get(`/agenda?limite=${limite}`).then(setLista).catch(() => setLista([])); }, [limite]);
+  if (!lista || lista.length === 0) return null;
+  return (
+    <div className="card ag-proximas">
+      <div className="ag-prox-cab">
+        <strong>🗓️ Próximas actividades</strong>
+        {alVerTodo && <button type="button" className="av-link" onClick={alVerTodo}>Ver agenda →</button>}
+      </div>
+      {lista.map((a) => {
+        const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
+        const d = new Date(a.fecha + 'T12:00:00');
+        return (
+          <div key={a.id} className="ag-prox">
+            <div className={`ag-fecha chica t-${a.tipo}`}><span>{d.toLocaleDateString('es-DO', { month: 'short' }).replace('.', '')}</span><strong>{d.getDate()}</strong></div>
+            <div>
+              <strong>{tipo.i} {a.titulo}</strong>
+              <div className="ag-meta">{a.fecha === hoyISO() ? 'Hoy' : fechaLarga(a.fecha)} · {horario(a)}{a.lugar ? ` · ${a.lugar}` : ''}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
