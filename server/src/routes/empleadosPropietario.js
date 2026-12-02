@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db, { generarCodigo, SQL } from '../db.js';
+import db, { generarCodigo, SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { abrirBarreraPara } from '../acceso.js';
@@ -22,9 +22,9 @@ const SELECT_EMP = `
 
 // Sugiere el siguiente movimiento según el último acceso de hoy del empleado.
 async function sugerirTipo(empleadoId) {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyRD();
   const ultimo = await db.get(
-    `SELECT tipo FROM accesos_empleado WHERE empleado_id = ? AND ${SQL.dia('fecha_hora')} = ? ORDER BY fecha_hora DESC, id DESC LIMIT 1`,
+    `SELECT tipo FROM accesos_empleado WHERE empleado_id = ? AND ${SQL.diaRD('fecha_hora')} = ? ORDER BY fecha_hora DESC, id DESC LIMIT 1`,
     [empleadoId, hoy]
   );
   return ultimo?.tipo === 'entrada' ? 'salida' : 'entrada';
@@ -139,7 +139,7 @@ router.get('/accesos', PORTON, ah(async (req, res) => {
     LEFT JOIN usuarios u ON u.id = a.registrado_por
   `;
   if (req.query.fecha) {
-    return res.json(await db.all(base + ` WHERE ${SQL.dia('a.fecha_hora')} = ? ORDER BY a.fecha_hora DESC`, [req.query.fecha]));
+    return res.json(await db.all(base + ` WHERE ${SQL.diaRD('a.fecha_hora')} = ? ORDER BY a.fecha_hora DESC`, [req.query.fecha]));
   }
   res.json(await db.all(base + ' ORDER BY a.fecha_hora DESC LIMIT 100'));
 }));

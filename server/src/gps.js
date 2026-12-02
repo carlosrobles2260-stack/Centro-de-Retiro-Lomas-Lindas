@@ -1,6 +1,6 @@
 // Lógica de rastreo GPS: distancia entre coordenadas, detección de entrada/salida
 // de geocercas y registro automático de viajes al vertedero y rondas de vigilancia.
-import db, { SQL } from './db.js';
+import db, { SQL, hoyRD } from './db.js';
 import { client } from './database.js';
 
 // Distancia en metros entre dos coordenadas (fórmula de Haversine).
@@ -27,7 +27,7 @@ function dentroDe(geocercas, lat, lng) {
 }
 
 const HHMM = () => new Date().toTimeString().slice(0, 5);
-const HOY = () => new Date().toISOString().slice(0, 10);
+const HOY = hoyRD;
 
 /**
  * Procesa una nueva posición de un vehículo: la guarda y, comparándola con la

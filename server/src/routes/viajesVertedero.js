@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db, { SQL } from '../db.js';
+import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 
@@ -7,7 +7,7 @@ const router = Router();
 
 // Resumen de conteos (hoy, semana, mes, total). Debe ir antes del CRUD /:id.
 router.get('/resumen', ah(async (req, res) => {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyRD();
   const mes = hoy.slice(0, 7);
   const n = (x) => Number(x?.n) || 0;
   const total = n(await db.get('SELECT COUNT(*) AS n FROM viajes_vertedero'));

@@ -42,6 +42,7 @@ limpiar-datos-prueba.js
 limpiar-notificaciones-huerfanas.js
 forzar-cambio-password.js
 seed-rol-seguridad-a-jefe-garita.js
+seed-garita-telefono.js
 restablecer-admin.js
 restablecer-admin-2.js
 seed-acceso-carlos.js

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
-import { dinero, fecha, Badge } from '../lib/format.jsx';
+import { dinero, fecha, Badge, hoyLocal } from '../lib/format.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { etqAccion } from './AccionesPersonal.jsx';
@@ -80,7 +80,7 @@ const TIPOS_SALIDA = [
 ];
 
 function FichaEmpleado({ empleado: e, onCerrar }) {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyLocal();
   const [tipo, setTipo] = useState('desahucio');
   const [hasta, setHasta] = useState(hoy);
   const [calc, setCalc] = useState(null);

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
-import { dinero } from '../lib/format.jsx';
+import { dinero, hoyLocal } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 
 const num2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
@@ -30,7 +30,7 @@ export default function Nomina() {
   // ni registran descuentos de préstamos.
   const { puede } = useAuth();
   const escribe = puede('nomina', 'escribir');
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyLocal();
   const [periodicidad, setPeriodicidad] = useState('quincenal');
   const [periodo, setPeriodo] = useState('');
   const [fecha, setFecha] = useState(hoy);

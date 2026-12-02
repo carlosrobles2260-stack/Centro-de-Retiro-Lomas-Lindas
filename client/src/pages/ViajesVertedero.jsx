@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
-import { fecha } from '../lib/format.jsx';
+import { fecha, hoyLocal } from '../lib/format.jsx';
 
-const hoy = new Date().toISOString().slice(0, 10);
 
 export default function ViajesVertedero() {
+  const hoy = hoyLocal();
   const [resumen, setResumen] = useState(null);
 
   const cargarResumen = useCallback(async () => {

@@ -1,8 +1,8 @@
 // Inicializa el esquema de la base de datos para el motor activo
 // (SQLite o PostgreSQL) y expone el acceso a datos.
-import db, { client, SQL } from './database.js';
+import db, { client, SQL, hoyRD } from './database.js';
 
-export { client, SQL };
+export { client, SQL, hoyRD };
 
 // ----- Tipos según el dialecto -----
 // Nota: los DEFAULT con funciones van entre paréntesis (obligatorio en SQLite).

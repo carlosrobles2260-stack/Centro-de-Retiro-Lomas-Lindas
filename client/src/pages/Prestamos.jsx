@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { dinero, fecha, Badge } from '../lib/format.jsx';
+import { dinero, fecha, Badge, hoyLocal } from '../lib/format.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 
 const PERIODICIDAD = [
@@ -102,7 +102,7 @@ function Stat({ etiqueta, valor, clase }) {
 
 function ModalNuevo({ onCerrar, onGuardado }) {
   const [empleados, setEmpleados] = useState([]);
-  const [datos, setDatos] = useState({ empleado_id: '', monto: '', cuota: '', periodicidad: 'quincenal', fecha: new Date().toISOString().slice(0, 10), motivo: '' });
+  const [datos, setDatos] = useState({ empleado_id: '', monto: '', cuota: '', periodicidad: 'quincenal', fecha: hoyLocal(), motivo: '' });
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const set = (k, v) => setDatos((d) => ({ ...d, [k]: v }));

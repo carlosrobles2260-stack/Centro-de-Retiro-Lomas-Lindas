@@ -1070,3 +1070,14 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 /* Texto que solo se ve en el celular (p. ej. «Plancha 1» como título de tarjeta). */
 .solo-celular { display: none; }
 @media (max-width: 899px) { .solo-celular { display: inline; } }
+
+/* ===== Portal: reportar a la garita ===== */
+.mc-garita { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between;
+  border-left: 5px solid var(--rojo); padding: 14px 16px; }
+.mc-garita-txt { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; line-height: 1.35; }
+.mc-garita-txt strong { font-size: 17px; }
+.mc-garita-txt span { color: var(--texto-suave); font-size: 14px; }
+.mc-garita-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+.mc-garita-btns a { text-decoration: none; font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 10px; white-space: nowrap; }
+.mc-garita-llamar { background: var(--rojo); color: #fff; }
+.mc-garita-wa { background: #25d366; color: #fff; }

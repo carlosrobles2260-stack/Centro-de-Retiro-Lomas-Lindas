@@ -43,7 +43,7 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
   const cuentasPago = await db.all(
     "SELECT nombre, numero, titular, tipo_cuenta FROM cuentas_bancarias WHERE activo = 1 AND COALESCE(para_pago, 1) = 1 ORDER BY orden ASC, id ASC"
   );
-  const cfgFilas = await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('pago_titular','pago_instrucciones','pago_whatsapp','pago_correo')");
+  const cfgFilas = await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('pago_titular','pago_instrucciones','pago_whatsapp','pago_correo','garita_telefono')");
   const cfg = {};
   for (const f of cfgFilas) cfg[f.clave] = f.valor;
   const pago = {
@@ -66,7 +66,10 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
     miembros: vigentes.map(({ cargo, nombre, profesion, foto }) => ({ cargo, nombre, profesion, foto })),
   };
 
-  res.json({ propietario, ...datos, empleados, pago, directiva, es_inquilino: esInquilino });
+  // Línea de la garita para reportar incidentes (llamada y WhatsApp).
+  const garita = cfg.garita_telefono || '809-350-4505';
+
+  res.json({ propietario, ...datos, empleados, pago, directiva, garita, es_inquilino: esInquilino });
 }));
 
 // Cada quien ve solo su lista: el propietario, los que registró él

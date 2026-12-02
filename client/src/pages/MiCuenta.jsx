@@ -6,7 +6,7 @@ import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import MisServicios from '../components/MisServicios.jsx';
-import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
+import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
@@ -430,6 +430,28 @@ function TarjetaSaldo({ datos }) {
 }
 
 // Inicio: resumen y accesos rápidos.
+// Línea de la garita para reportar un incidente: llamar o escribir por WhatsApp
+// (con un mensaje ya iniciado que dice quién reporta y de qué propiedad).
+function ReportarGarita({ numero, propiedad }) {
+  const { usuario } = useAuth();
+  if (!numero) return null;
+  const nombre = usuario?.nombre || '';
+  const wa = numeroWhatsApp(numero);
+  const texto = `Hola, garita. Soy ${nombre}${propiedad ? ` (${propiedad})` : ''}. Quiero reportar: `;
+  return (
+    <div className="card mc-garita">
+      <div className="mc-garita-txt">
+        <strong>🚨 Reportar a la garita</strong>
+        <span>Incidentes, ruidos, personas sospechosas o cualquier novedad · {numero}</span>
+      </div>
+      <div className="mc-garita-btns">
+        <a className="mc-garita-llamar" href={`tel:${numeroParaMarcar(numero)}`}>📞 Llamar</a>
+        {wa && <a className="mc-garita-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+      </div>
+    </div>
+  );
+}
+
 function InicioResumen({ datos, ir, esInq }) {
   const accesos = [
     { c: 'perfil', t: 'Mi perfil', i: '👤' },
@@ -449,6 +471,7 @@ function InicioResumen({ datos, ir, esInq }) {
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
+      <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
         {accesos.map((a) => (

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { dinero, fecha, fechaHora } from '../lib/format.jsx';
+import { dinero, fecha, fechaHora, hoyLocal } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 
 // Definición de los reportes disponibles.
@@ -72,7 +72,7 @@ const REPORTES = {
   },
 };
 
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = hoyLocal();
 const inicioMes = hoy.slice(0, 8) + '01';
 
 export default function Reportes() {

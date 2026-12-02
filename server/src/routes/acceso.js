@@ -88,7 +88,7 @@ router.get('/estado', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'adm
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).
 router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
-  const where = req.query.fecha ? `WHERE ${SQL.dia('a.fecha')} = ?` : '';
+  const where = req.query.fecha ? `WHERE ${SQL.diaRD('a.fecha')} = ?` : '';
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
     `SELECT a.*, u.nombre AS registrado_por_nombre,

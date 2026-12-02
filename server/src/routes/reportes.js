@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import db, { SQL } from '../db.js';
+import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 
 const router = Router();
 
 // Rango de fechas por defecto: mes actual.
 function rango(req) {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyRD();
   const inicioMes = hoy.slice(0, 8) + '01';
   return {
     desde: req.query.desde || inicioMes,
@@ -19,7 +19,7 @@ const num = (x) => Number(x) || 0;
 // GET /api/reportes/visitas?desde&hasta&estado
 router.get('/visitas', ah(async (req, res) => {
   const { desde, hasta } = rango(req);
-  const cond = [`${SQL.dia('vi.creado_en')} BETWEEN ? AND ?`];
+  const cond = [`${SQL.diaRD('vi.creado_en')} BETWEEN ? AND ?`];
   const params = [desde, hasta];
   if (req.query.estado) {
     cond.push('vi.estado = ?');

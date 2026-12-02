@@ -36,6 +36,7 @@ export default function CrudModule({
   onCreado, // callback(respuesta) tras crear un registro nuevo
   modulo, // clave de permisos; por defecto se deduce del endpoint (/viajes-vertedero -> viajes_vertedero)
   sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
+  encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
@@ -122,6 +123,7 @@ export default function CrudModule({
         </div>
         {permiteCrear && escribe && <button onClick={() => setModal({})}>+ Nuevo</button>}
       </div>
+      {encabezado}
 
       {filtros.length > 0 && (
         <div className="barra">

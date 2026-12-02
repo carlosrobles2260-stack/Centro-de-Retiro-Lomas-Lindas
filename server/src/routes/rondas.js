@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { crearCrud } from '../crud.js';
+import { SQL } from '../db.js';
 
 const router = Router();
 
@@ -16,7 +17,7 @@ crearCrud(router, {
     `;
     if (req.query.fecha) {
       return {
-        sql: base + " WHERE date(r.fecha_hora) = ? ORDER BY r.fecha_hora DESC",
+        sql: base + ` WHERE ${SQL.diaRD('r.fecha_hora')} = ? ORDER BY r.fecha_hora DESC`,
         params: [req.query.fecha],
       };
     }

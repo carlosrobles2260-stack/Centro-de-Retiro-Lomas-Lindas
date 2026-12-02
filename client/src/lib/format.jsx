@@ -43,3 +43,10 @@ export function edad(fecha) {
   if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a -= 1;
   return a >= 0 ? a : null;
 }
+
+// Fecha de hoy (yyyy-mm-dd) según el reloj del equipo (hora de RD). No usar
+// toISOString(): da el día UTC, que en RD cambia a las 8 p. m.
+export function hoyLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

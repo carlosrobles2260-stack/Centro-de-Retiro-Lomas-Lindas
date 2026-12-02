@@ -58,7 +58,7 @@ router.get('/', ah(async (req, res) => {
     params.push(req.query.estado);
   }
   if (req.query.fecha) {
-    cond.push(`${SQL.dia('vi.creado_en')} = ?`);
+    cond.push(`${SQL.diaRD('vi.creado_en')} = ?`);
     params.push(req.query.fecha);
   }
   if (req.query.tipo) {

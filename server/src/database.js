@@ -15,6 +15,9 @@ export const SQL = {
   HOY: client === 'postgres' ? 'CURRENT_DATE' : "date('now')",
   // Extraer la parte de fecha de una columna.
   dia: (col) => (client === 'postgres' ? `(${col})::date` : `date(${col})`),
+  // Día en hora de RD (UTC-4) de una columna de FECHA Y HORA (no usar con DATE):
+  // así lo registrado entre 8 p. m. y medianoche cuenta en su día, no en el siguiente.
+  diaRD: (col) => (client === 'postgres' ? `((${col}) AT TIME ZONE 'America/Santo_Domingo')::date` : `date(${col}, '-4 hours')`),
   // Año-mes 'YYYY-MM' de una columna.
   anioMes: (col) =>
     client === 'postgres' ? `to_char(${col}, 'YYYY-MM')` : `strftime('%Y-%m', ${col})`,
@@ -129,3 +132,6 @@ if (client === 'postgres') {
 
 export const db = impl;
 export default db;
+
+// Fecha de hoy (yyyy-mm-dd) en República Dominicana (UTC-4, sin horario de verano).
+export const hoyRD = () => new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);

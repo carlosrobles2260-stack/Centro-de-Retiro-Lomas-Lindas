@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db, { SQL } from '../db.js';
+import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { veFinanzas, puede } from '../permisos.js';
 import { calcularNomina } from './nomina.js';
@@ -8,17 +8,17 @@ const router = Router();
 
 // GET /api/dashboard  (métricas generales para la pantalla principal)
 router.get('/', ah(async (req, res) => {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = hoyRD();
   const mes = hoy.slice(0, 7); // YYYY-MM
 
   const unico = async (sql, params = []) => (await db.get(sql, params)) || {};
 
-  const visitasHoy = (await unico(`SELECT COUNT(*) AS n FROM visitas WHERE ${SQL.dia('creado_en')} = ?`, [hoy])).n;
+  const visitasHoy = (await unico(`SELECT COUNT(*) AS n FROM visitas WHERE ${SQL.diaRD('creado_en')} = ?`, [hoy])).n;
   const visitasDentro = (await unico("SELECT COUNT(*) AS n FROM visitas WHERE estado = 'dentro'")).n;
   const visitasPendientes = (await unico("SELECT COUNT(*) AS n FROM visitas WHERE estado = 'pendiente'")).n;
 
   const incidentesAbiertos = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE estado != 'cerrado'")).n;
-  const rondasHoy = (await unico(`SELECT COUNT(*) AS n FROM rondas WHERE ${SQL.dia('fecha_hora')} = ?`, [hoy])).n;
+  const rondasHoy = (await unico(`SELECT COUNT(*) AS n FROM rondas WHERE ${SQL.diaRD('fecha_hora')} = ?`, [hoy])).n;
 
   const propietarios = (await unico('SELECT COUNT(*) AS n FROM propietarios WHERE activo = 1')).n;
   const empleados = (await unico('SELECT COUNT(*) AS n FROM empleados WHERE activo = 1')).n;
