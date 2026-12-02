@@ -960,3 +960,7 @@ button.enlace { background: none; border: none; color: var(--verde); text-decora
 button.energia-mio-tit { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
   background: none; border: none; padding: 4px 0; font: inherit; font-weight: 700; color: var(--verde); cursor: pointer; text-align: left; }
 .energia-mio-flecha { font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--verde-muy-claro); padding: 4px 10px; border-radius: 999px; }
+
+/* Filtros: una lista con opciones largas no debe ensanchar la página en el celular. */
+.filtros { min-width: 0; max-width: 100%; }
+.filtros select, .barra select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
