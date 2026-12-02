@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { dinero } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 
@@ -25,6 +26,10 @@ const PERIODICIDAD = [
 ];
 
 export default function Nomina() {
+  // La Directiva y la Presidencia consultan el detalle, pero no cambian tasas
+  // ni registran descuentos de préstamos.
+  const { puede } = useAuth();
+  const escribe = puede('nomina', 'escribir');
   const hoy = new Date().toISOString().slice(0, 10);
   const [periodicidad, setPeriodicidad] = useState('quincenal');
   const [periodo, setPeriodo] = useState('');
@@ -114,7 +119,7 @@ export default function Nomina() {
           <h2>Nómina por período</h2>
           <p className="descripcion">Cálculo de nómina con deducciones de ley (AFP, SFS e ISR) y descuento de préstamos. Genera el volante de pago de cada empleado.</p>
         </div>
-        <button className="secundario" onClick={() => setTasas(true)}>Tasas de ley</button>
+        {escribe && <button className="secundario" onClick={() => setTasas(true)}>Tasas de ley</button>}
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
@@ -140,7 +145,7 @@ export default function Nomina() {
             <div className="filtros">
               <button className="secundario" onClick={() => exportar('excel')}>Excel</button>
               <button className="secundario" onClick={() => exportar('pdf')}>PDF</button>
-              <button className="secundario" onClick={descontarPrestamos} disabled={data.totales.prestamo <= 0}>Descontar préstamos del período</button>
+              {escribe && <button className="secundario" onClick={descontarPrestamos} disabled={data.totales.prestamo <= 0}>Descontar préstamos del período</button>}
             </div>
           </div>
           <div className="tabla-wrap">

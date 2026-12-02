@@ -57,7 +57,7 @@ const DEFECTO = {
   directiva: {
     rw: [],
     r: ['panel', 'propietarios', 'visitantes', 'facturas', 'cuentas_por_cobrar', 'gastos',
-      'reportes', 'documentos', 'elecciones', 'activos', 'directiva'],
+      'reportes', 'documentos', 'elecciones', 'activos', 'directiva', 'nomina'],
   },
   seguridad: {
     rw: ['visitas', 'incidentes', 'rondas', 'turnos', 'viajes_vertedero'],
@@ -88,6 +88,18 @@ export async function inicializarPermisos() {
         await db.run('INSERT INTO permisos (rol, modulo, leer, escribir) VALUES (?, ?, ?, ?)', [rol, m.clave, f.leer, f.escribir]);
       }
     }
+  }
+  // Ajustes puntuales sobre filas ya existentes (una sola vez, con marca, para
+  // no pisar lo que el administrador cambie después en «Permisos por rol»).
+  const AJUSTES = [
+    // 2026-12: la Directiva puede consultar el detalle de la nómina.
+    { marca: 'permiso_directiva_nomina_2026', rol: 'directiva', modulo: 'nomina', leer: 1 },
+  ];
+  for (const a of AJUSTES) {
+    const hecho = await db.get('SELECT 1 AS x FROM configuracion WHERE clave = ?', [a.marca]);
+    if (hecho) continue;
+    await db.run('UPDATE permisos SET leer = ? WHERE rol = ? AND modulo = ?', [a.leer, a.rol, a.modulo]);
+    await db.run('INSERT INTO configuracion (clave, valor) VALUES (?, ?)', [a.marca, '1']);
   }
   await recargarPermisos();
 }

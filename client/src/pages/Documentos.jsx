@@ -67,14 +67,14 @@ export default function Documentos() {
         ]}
       />
 
-      {fundamentos && <ModalFundamentos onCerrar={() => setFundamentos(false)} />}
+      {fundamentos && <ModalFundamentos soloLectura={!escribe} onCerrar={() => setFundamentos(false)} />}
     </div>
   );
 }
 
 // Editor del fundamento estatutario de cada categoría (artículo de los Estatutos
 // que la sustenta). Se guarda en la configuración y se muestra al propietario.
-function ModalFundamentos({ onCerrar }) {
+function ModalFundamentos({ onCerrar, soloLectura = false }) {
   const [cfg, setCfg] = useState(null);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -102,17 +102,19 @@ function ModalFundamentos({ onCerrar }) {
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
         <h3>Fundamento estatutario por categoría</h3>
-        <p className="descripcion">Indica el artículo de los Estatutos que sustenta cada categoría. El propietario lo verá al abrir la categoría, con un enlace a los Estatutos.</p>
+        <p className="descripcion">{soloLectura
+          ? 'Artículo de los Estatutos que sustenta cada categoría (así lo ve el propietario al abrirla).'
+          : 'Indica el artículo de los Estatutos que sustenta cada categoría. El propietario lo verá al abrir la categoría, con un enlace a los Estatutos.'}</p>
         {CAT_FUNDAMENTO.map(({ valor, label }) => (
           <div className="campo" key={valor}>
             <label>{label}</label>
-            <input value={cfg[valor]} onChange={(e) => setCfg((c) => ({ ...c, [valor]: e.target.value }))} placeholder="Ej: Arts. 6 y 8 de los Estatutos" />
+            <input value={cfg[valor]} readOnly={soloLectura} onChange={(e) => setCfg((c) => ({ ...c, [valor]: e.target.value }))} placeholder={soloLectura ? '—' : 'Ej: Arts. 6 y 8 de los Estatutos'} />
           </div>
         ))}
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
-          <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
-          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+          <button type="button" className="secundario" onClick={onCerrar}>{soloLectura ? 'Cerrar' : 'Cancelar'}</button>
+          {!soloLectura && <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>}
         </div>
       </form>
     </div>

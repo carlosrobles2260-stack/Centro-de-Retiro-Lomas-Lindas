@@ -7,13 +7,31 @@ import { enviarEmail } from '../notificaciones.js';
 const router = Router();
 
 // Claves sensibles que NUNCA se devuelven en la consulta general.
-const SECRETAS = ['smtp_pass'];
+// Claves que NUNCA salen ni entran por esta ruta (tienen su endpoint propio):
+// contraseña SMTP, llave del puente del portón y llaves del GPS.
+const SECRETAS = ['smtp_pass', 'acceso_bridge_token', 'gps_token', 'gps_sync_token'];
+// La oficina (y el admin) ve y cambia toda la configuración.
+const OFICINA = ['admin', 'administracion'];
+// El resto del personal solo lee lo que usan sus pantallas: meta de rondas
+// (seguridad), montos de cuota y fundamentos estatutarios (consulta).
+const LECTURA_PERSONAL = /^(meta_rondas_turno|cuota_solar|cuota_edificado|fundamento_.*)$/;
+// Fuera de la oficina nadie cambia la configuración (la meta de rondas y los
+// demás ajustes también los fija la oficina).
+const ESCRITURA_POR_ROL = {};
 
-// GET /api/configuracion -> { clave: valor, ... } (sin claves secretas)
+function puedeLeer(rol, clave) {
+  if (SECRETAS.includes(clave)) return false;
+  return OFICINA.includes(rol) || LECTURA_PERSONAL.test(clave);
+}
+
+// GET /api/configuracion -> { clave: valor, ... } (según el rol, sin secretos)
 router.get('/', ah(async (req, res) => {
+  const rol = req.usuario?.rol;
+  // Propietarios e inquilinos usan /api/mi-cuenta, no la configuración interna.
+  if (rol === 'propietario' || rol === 'inquilino') return res.status(403).json({ error: 'No tienes permiso para esta acción' });
   const filas = await db.all('SELECT clave, valor FROM configuracion');
   const obj = {};
-  for (const f of filas) if (!SECRETAS.includes(f.clave)) obj[f.clave] = f.valor;
+  for (const f of filas) if (puedeLeer(rol, f.clave)) obj[f.clave] = f.valor;
   // Indica si la contraseña SMTP ya está guardada, sin revelarla.
   const pass = await db.get("SELECT valor FROM configuracion WHERE clave = 'smtp_pass'");
   obj.smtp_pass_set = !!(pass?.valor && pass.valor.length);
@@ -22,7 +40,12 @@ router.get('/', ah(async (req, res) => {
 
 // PUT /api/configuracion  body: { clave: valor, ... }  (crea o actualiza cada clave)
 router.put('/', ah(async (req, res) => {
+  const rol = req.usuario?.rol;
   const cambios = req.body || {};
+  const permitidas = OFICINA.includes(rol) ? null : (ESCRITURA_POR_ROL[rol] || []);
+  if (permitidas && (permitidas.length === 0 || Object.keys(cambios).some((k) => !permitidas.includes(k)))) {
+    return res.status(403).json({ error: 'No tienes permiso para cambiar la configuración' });
+  }
   for (const [clave, valor] of Object.entries(cambios)) {
     // Nunca se escribe una clave secreta desde aquí (va por su endpoint dedicado).
     if (SECRETAS.includes(clave)) continue;
@@ -32,7 +55,7 @@ router.put('/', ah(async (req, res) => {
   }
   const filas = await db.all('SELECT clave, valor FROM configuracion');
   const obj = {};
-  for (const f of filas) if (!SECRETAS.includes(f.clave)) obj[f.clave] = f.valor;
+  for (const f of filas) if (puedeLeer(rol, f.clave)) obj[f.clave] = f.valor;
   res.json(obj);
 }));
 
