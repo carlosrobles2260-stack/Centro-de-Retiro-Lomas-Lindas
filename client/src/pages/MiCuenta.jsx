@@ -441,7 +441,7 @@ function InicioResumen({ datos, ir, esInq }) {
     !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'normativas', t: 'Normativas', i: '📜' },
     { c: 'historia', t: 'Nuestra historia', i: '📖' },
-    { c: 'actividades', t: 'Actividades', i: '📅' },
+    { c: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { c: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);
   return (
@@ -766,7 +766,7 @@ export default function MiCuenta() {
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
-    { clave: 'actividades', t: 'Actividades', i: '📅' },
+    { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);
 
@@ -829,7 +829,7 @@ export default function MiCuenta() {
               ? <NormativasVista docs={docsNormativas} fundamentos={datos.fundamentos} />
               : <Vacio texto="Aún no hay normativas publicadas." />)}
             {vista === 'historia' && <ContenidoCategoria docs={docsCat('historia')} vacioTexto="El administrador aún no ha publicado la historia y evolución del proyecto." />}
-            {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades publicadas." />}
+            {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
             {vista === 'contactos' && <ContenidoCategoria lineas docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}
           </>
         )}

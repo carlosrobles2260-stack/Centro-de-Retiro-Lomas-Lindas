@@ -16,7 +16,7 @@ const CATEGORIAS = [
   { valor: 'otra', label: 'Otras normas' },
   // Contenido del portal del propietario (no son normativas).
   { valor: 'historia', label: 'Nuestra historia y evolución' },
-  { valor: 'actividades', label: 'Actividades' },
+  { valor: 'actividades', label: 'Actividades realizadas' },
   { valor: 'contactos', label: 'Contactos de interés' },
 ];
 const PUBLICADO = [
