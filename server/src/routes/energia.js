@@ -29,13 +29,14 @@ router.get('/', ah(async (req, res) => {
   const c = await leerCfg();
   const rol = req.usuario?.rol;
   const resp = {
-    circuito: c.energia_circuito || 'CSAT101',
+    circuito: c.energia_circuito || 'CSAT101D',
     estado: ESTADOS.includes(c.energia_estado) ? c.energia_estado : 'normal',
     nota: c.energia_nota || '',
     horario: c.energia_horario || '',
     actualizado_en: c.energia_actualizado_en || null,
     actualizado_por: c.energia_actualizado_por || null,
     puede_cambiar: rol === 'admin' || QUIEN_CAMBIA.includes(rol),
+    puede_cambiar_circuito: ['admin', 'administracion'].includes(rol),
   };
   if ((rol === 'propietario' || rol === 'inquilino') && req.usuario.propietario_id) {
     const p = await db.get('SELECT nic_edesur FROM propietarios WHERE id = ?', [req.usuario.propietario_id]);

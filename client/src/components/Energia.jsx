@@ -77,7 +77,7 @@ export default function Energia({ residente = false }) {
 
 // Garita y oficina: cambiar el estado del circuito.
 function FormEstado({ d, onListo, onCancelar }) {
-  const [f, setF] = useState({ estado: d.estado, horario: d.horario || '', nota: d.nota || '' });
+  const [f, setF] = useState({ estado: d.estado, horario: d.horario || '', nota: d.nota || '', circuito: d.circuito || '' });
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
   async function guardar(ev) {
@@ -100,6 +100,10 @@ function FormEstado({ d, onListo, onCancelar }) {
       )}
       <div className="campo"><label>Nota (opcional)</label>
         <input value={f.nota} placeholder="Ej.: Edesur estima regreso a las 3:00 p. m." onChange={(e) => setF({ ...f, nota: e.target.value })} /></div>
+      {d.puede_cambiar_circuito && (
+        <div className="campo"><label>Circuito de Edesur</label>
+          <input value={f.circuito} placeholder="CSAT101D" onChange={(e) => setF({ ...f, circuito: e.target.value })} /></div>
+      )}
       {error && <p className="error">{error}</p>}
       <div className="energia-botones">
         <button type="button" className="secundario" onClick={onCancelar}>Cancelar</button>

@@ -44,6 +44,7 @@ forzar-cambio-password.js
 restablecer-admin.js
 restablecer-admin-2.js
 seed-acceso-carlos.js
+seed-energia-circuito.js
 "
 
 for SEED in $SEEDS; do

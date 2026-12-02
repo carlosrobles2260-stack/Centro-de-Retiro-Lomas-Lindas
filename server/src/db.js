@@ -720,7 +720,7 @@ const CONFIG_DEFECTO = {
   meta_rondas_turno: '6',
   // Energía: circuito de Edesur que alimenta el proyecto (según la CDEEE,
   // Lomas Lindas está en el CSAT101D) y su estado, que actualiza la garita.
-  energia_circuito: 'CSAT101',
+  energia_circuito: 'CSAT101D',
   energia_estado: 'normal',
   // Instrucciones de pago de la cuota que ve el propietario en su portal (editables).
   pago_titular: 'Asociación de Propietarios Centro de Retiro Lomas Lindas',
