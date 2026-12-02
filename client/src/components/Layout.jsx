@@ -3,7 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
 
-const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
+const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
 const VERSION = 'v2026.11.29-1';
@@ -13,16 +13,16 @@ const MENU = [
   {
     grupo: 'General',
     items: [
-      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
-      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva'] },
+      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente', 'patrullero'] },
+      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva', 'patrullero'] },
     ],
   },
   {
     grupo: 'Propietarios y residentes',
     items: [
-      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
+      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente', 'patrullero'] },
       { a: '/empleados-propietario', texto: 'Empleados de propietarios', roles: ['administracion'] },
-      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
+      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente', 'patrullero'] },
     ],
   },
   {
@@ -31,9 +31,9 @@ const MENU = [
       { a: '/porton', texto: 'Portón (escanear QR)', roles: ['seguridad', 'supervisor'] },
       { a: '/visitas', texto: 'Registro de visitas', roles: ['seguridad', 'supervisor'] },
       { a: '/control-acceso', texto: 'Control de acceso (QR)', roles: ['administracion'] },
-      { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad', 'supervisor'] },
+      { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad', 'supervisor', 'patrullero'] },
       { a: '/tipos-incidencia', texto: 'Tipos de incidencia', roles: ['administracion'] },
-      { a: '/rondas', texto: 'Rondas de vigilancia', roles: ['seguridad', 'supervisor'] },
+      { a: '/rondas', texto: 'Rondas de vigilancia', roles: ['seguridad', 'supervisor', 'patrullero'] },
       { a: '/viajes-vertedero', texto: 'Viajes al vertedero', roles: ['seguridad', 'supervisor', 'administracion'] },
       { a: '/notificaciones', texto: 'Notificaciones', roles: ['seguridad', 'supervisor', 'administracion'] },
     ],
@@ -41,7 +41,7 @@ const MENU = [
   {
     grupo: 'Flota y GPS',
     items: [
-      { a: '/mapa', texto: 'Mapa en tiempo real', roles: ['seguridad', 'supervisor', 'administracion'] },
+      { a: '/mapa', texto: 'Mapa en tiempo real', roles: ['seguridad', 'supervisor', 'administracion', 'patrullero'] },
       { a: '/vehiculos', texto: 'Vehículos', roles: ['administracion'] },
       { a: '/geocercas', texto: 'Geocercas', roles: ['administracion'] },
     ],
@@ -74,7 +74,7 @@ const MENU = [
   {
     grupo: 'Capacitación',
     items: [
-      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva'] },
+      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva', 'patrullero'] },
     ],
   },
   {
@@ -84,7 +84,7 @@ const MENU = [
       { a: '/nomina', texto: 'Nómina', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/prestamos', texto: 'Préstamos a empleados', roles: ['administracion'] },
       { a: '/acciones-personal', texto: 'Acciones de personal', roles: ['administracion'] },
-      { a: '/turnos', texto: 'Turnos', roles: ['seguridad', 'supervisor', 'administracion'] },
+      { a: '/turnos', texto: 'Turnos', roles: ['seguridad', 'supervisor', 'administracion', 'patrullero'] },
     ],
   },
   {
@@ -108,6 +108,7 @@ export default function Layout() {
     seguridad: ['Portal del ', 'Equipo de Seguridad'],
     // Título largo: en la barra del celular va solo «Supervisor de Seguridad».
     supervisor: ['Portal del ', 'Supervisor de Seguridad', 'corto'],
+    patrullero: ['Portal del ', 'Patrullero'],
     administracion: ['Portal de ', 'Administración'],
     presidente: ['Portal de la ', 'Presidencia'],
     directiva: ['Portal de la ', 'Directiva'],

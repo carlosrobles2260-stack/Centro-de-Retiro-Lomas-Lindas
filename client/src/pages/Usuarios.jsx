@@ -5,6 +5,7 @@ const ROLES = [
   { valor: 'admin', label: 'Administrador' },
   { valor: 'seguridad', label: 'Seguridad (guardia)' },
   { valor: 'supervisor', label: 'Supervisor de seguridad' },
+  { valor: 'patrullero', label: 'Patrullero' },
   { valor: 'administracion', label: 'Administración' },
   { valor: 'presidente', label: 'Presidencia' },
   { valor: 'directiva', label: 'Directiva (consulta)' },

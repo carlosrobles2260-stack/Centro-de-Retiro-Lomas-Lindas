@@ -66,7 +66,7 @@ router.post('/ingesta', ah(async (req, res) => {
 // ===== Endpoints protegidos (consola del ERP) =====
 
 // Última posición conocida de cada vehículo (para el mapa en tiempo real).
-router.get('/posiciones', requiereAuth, requiereRol('seguridad', 'supervisor', 'administracion'), ah(async (req, res) => {
+router.get('/posiciones', requiereAuth, requiereRol('seguridad', 'supervisor', 'patrullero', 'administracion'), ah(async (req, res) => {
   const vehiculos = await db.all('SELECT * FROM vehiculos WHERE activo = 1 ORDER BY nombre');
   const salida = [];
   for (const v of vehiculos) {

@@ -42,6 +42,7 @@ export const ROLES = [
   { clave: 'directiva', etiqueta: 'Directiva (consulta)' },
   { clave: 'seguridad', etiqueta: 'Seguridad' },
   { clave: 'supervisor', etiqueta: 'Supervisor de seguridad' },
+  { clave: 'patrullero', etiqueta: 'Patrullero' },
 ];
 
 // Matriz inicial (semilla). rw = leer+escribir, r = solo leer. Lo no listado = sin acceso.
@@ -72,6 +73,14 @@ const DEFECTO = {
     rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'turnos'],
     r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
       'vehiculos', 'geocercas', 'notificaciones', 'directiva'],
+  },
+  // Patrullero: recorre el proyecto. Registra rondas e incidentes y consulta
+  // propietarios, visitantes (para verificar a alguien), mapa y sus turnos.
+  // No opera el portón ni el registro de visitas.
+  patrullero: {
+    rw: ['rondas', 'incidentes'],
+    r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
+      'vehiculos', 'geocercas', 'turnos', 'directiva'],
   },
 };
 

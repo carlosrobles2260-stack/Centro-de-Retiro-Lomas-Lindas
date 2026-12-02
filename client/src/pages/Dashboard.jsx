@@ -51,7 +51,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-3" style={{ marginTop: 24 }}>
-        <div className="card">
+        {d.visitasRecientes && <div className="card">
           <h3 style={{ marginTop: 0, fontSize: 16 }}>Visitas recientes</h3>
           {d.visitasRecientes.length === 0 ? (
             <p className="descripcion">Sin visitas registradas.</p>
@@ -69,9 +69,9 @@ export default function Dashboard() {
             ))
           )}
           <Link to="/visitas" style={{ fontSize: 15, display: 'inline-block', marginTop: 10 }}>Ver todas →</Link>
-        </div>
+        </div>}
 
-        <div className="card">
+        {d.incidentesRecientes && <div className="card">
           <h3 style={{ marginTop: 0, fontSize: 16 }}>Incidentes recientes</h3>
           {d.incidentesRecientes.length === 0 ? (
             <p className="descripcion">Sin incidentes.</p>
@@ -87,7 +87,7 @@ export default function Dashboard() {
             ))
           )}
           <Link to="/incidentes" style={{ fontSize: 15, display: 'inline-block', marginTop: 10 }}>Ver todos →</Link>
-        </div>
+        </div>}
       </div>
     </div>
   );

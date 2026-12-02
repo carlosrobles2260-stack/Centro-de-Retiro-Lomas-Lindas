@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
-import { veFinanzas } from '../permisos.js';
+import { veFinanzas, puede } from '../permisos.js';
 import { calcularNomina } from './nomina.js';
 
 const router = Router();
@@ -61,8 +61,9 @@ router.get('/', ah(async (req, res) => {
       porCobrar: num(porCobrar), ingresosMes: num(ingresosMes),
       gastosMes: num(gastosMes), balanceMes: num(ingresosMes) - num(gastosMes),
     } : null,
-    visitasRecientes,
-    incidentesRecientes,
+    // Cada lista solo para quien puede ver ese módulo (null = no se muestra).
+    visitasRecientes: puede(req.usuario?.rol, 'visitas', 'leer') ? visitasRecientes : null,
+    incidentesRecientes: puede(req.usuario?.rol, 'incidentes', 'leer') ? incidentesRecientes : null,
   });
 }));
 

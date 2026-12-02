@@ -6,7 +6,7 @@ import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, hu
 import { enviarEmail } from '../notificaciones.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
-const ROLES_VALIDOS = ['admin', 'administracion', 'presidente', 'directiva', 'seguridad', 'supervisor', 'propietario', 'inquilino'];
+const ROLES_VALIDOS = ['admin', 'administracion', 'presidente', 'directiva', 'seguridad', 'supervisor', 'patrullero', 'propietario', 'inquilino'];
 
 const router = Router();
 
