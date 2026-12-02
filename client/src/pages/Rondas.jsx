@@ -14,6 +14,9 @@ export default function Rondas() {
   const [editandoMeta, setEditandoMeta] = useState(false);
   const [metaBorrador, setMetaBorrador] = useState('0');
   const [rondasHoy, setRondasHoy] = useState(null);
+  // Si el usuario está vinculado a su ficha de empleado, sale ya elegido.
+  const [miEmpleado, setMiEmpleado] = useState(null);
+  useEffect(() => { api.get('/empleados/yo').then(setMiEmpleado).catch(() => {}); }, []);
 
   const cargarResumen = useCallback(async () => {
     const cfg = await api.get('/configuracion').catch(() => ({}));
@@ -87,7 +90,7 @@ export default function Rondas() {
         ]}
         campos={[
           { name: 'punto_control', label: 'Punto de control', requerido: true },
-          { name: 'empleado_id', label: 'Guardia / empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre' },
+          { name: 'empleado_id', label: 'Guardia / empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre', defecto: miEmpleado?.id ?? '' },
           {
             name: 'estado', label: 'Estado', type: 'select', defecto: 'normal',
             opciones: [

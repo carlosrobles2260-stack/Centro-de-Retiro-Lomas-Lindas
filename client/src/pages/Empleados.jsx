@@ -52,6 +52,7 @@ export default function Empleados() {
           { name: 'direccion', label: 'Dirección' },
           { name: 'telefono', label: 'Teléfono' },
           { name: 'email', label: 'Correo electrónico', type: 'email' },
+          { name: 'usuario_id', label: 'Usuario del sistema (su nombre saldrá ya elegido al registrar rondas)', type: 'select', fuente: '/empleados/usuarios-vinculables', labelKey: 'etiqueta' },
           { name: 'puesto', label: 'Puesto / cargo' },
           { name: 'departamento', label: 'Departamento', type: 'select', defecto: 'seguridad', opciones: DEPARTAMENTOS },
           { name: 'tipo_contrato', label: 'Tipo de contrato', type: 'select', defecto: 'indefinido', opciones: CONTRATOS },

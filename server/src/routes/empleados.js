@@ -25,6 +25,35 @@ router.use((req, res, next) => {
   next();
 });
 
+// Empleado vinculado al usuario que inició sesión (para que el guardia o el
+// patrullero salga ya elegido al registrar una ronda). null si no hay vínculo.
+router.get('/yo', ah(async (req, res) => {
+  const e = await db.get('SELECT id, nombre, puesto FROM empleados WHERE usuario_id = ? AND activo = 1', [req.usuario?.id]);
+  res.json(e || null);
+}));
+
+// Usuarios del personal que se pueden vincular a un empleado (solo quien
+// edita empleados). Excluye propietarios e inquilinos.
+router.get('/usuarios-vinculables', ah(async (req, res) => {
+  if (!puede(req.usuario?.rol, 'empleados', 'escribir')) return res.status(403).json({ error: 'No tienes permiso' });
+  const filas = await db.all(
+    `SELECT id, nombre, email, rol FROM usuarios
+      WHERE activo = 1 AND rol NOT IN ('propietario', 'inquilino') ORDER BY nombre`
+  );
+  res.json(filas.map((u) => ({ id: u.id, etiqueta: `${u.nombre} (${u.email})` })));
+}));
+
+// Un usuario solo puede estar vinculado a un empleado.
+router.use(async (req, res, next) => {
+  if (!['POST', 'PUT'].includes(req.method) || !req.body?.usuario_id) return next();
+  try {
+    const id = req.method === 'PUT' ? Number(String(req.path).split('/')[1]) || 0 : 0;
+    const otro = await db.get('SELECT nombre FROM empleados WHERE usuario_id = ? AND id <> ?', [req.body.usuario_id, id]);
+    if (otro) return res.status(400).json({ error: `Ese usuario ya está vinculado a ${otro.nombre}.` });
+    next();
+  } catch (e) { next(e); }
+});
+
 // Cálculo de prestaciones laborales (RD). Debe ir antes del CRUD /:id.
 router.get('/:id/prestaciones', ah(async (req, res) => {
   const emp = await db.get('SELECT * FROM empleados WHERE id = ?', [req.params.id]);
