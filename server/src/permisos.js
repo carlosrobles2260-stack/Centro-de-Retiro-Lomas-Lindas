@@ -43,6 +43,7 @@ export const ROLES = [
   { clave: 'seguridad', etiqueta: 'Seguridad' },
   { clave: 'supervisor', etiqueta: 'Supervisor de seguridad' },
   { clave: 'patrullero', etiqueta: 'Patrullero' },
+  { clave: 'jefe_garita', etiqueta: 'Jefe de garita' },
 ];
 
 // Matriz inicial (semilla). rw = leer+escribir, r = solo leer. Lo no listado = sin acceso.
@@ -81,6 +82,13 @@ const DEFECTO = {
     rw: ['rondas', 'incidentes'],
     r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
       'vehiculos', 'geocercas', 'turnos', 'directiva'],
+  },
+  // Jefe de garita: todo lo del guardia y además corrige/elimina visitas,
+  // crea y edita visitantes (proveedores, contratistas), reenvía
+  // notificaciones y maneja los turnos de la garita.
+  jefe_garita: {
+    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'visitantes', 'notificaciones', 'turnos'],
+    r: ['panel', 'propietarios', 'empleados', 'tipos_incidencia', 'vehiculos', 'geocercas', 'directiva'],
   },
 };
 

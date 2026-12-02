@@ -134,15 +134,20 @@ app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietarios
 // Empleados de propietarios: lo usa también el escáner del guardia (/acceso); sin candado de módulo.
 app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
 app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);
-app.use('/api/visitantes', requiereAuth, permite('visitantes'), visitantesRoutes);
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
-const sinBorrarSeguridad = (req, res, next) => (
-  req.method === 'DELETE' && ['seguridad', 'supervisor', 'patrullero'].includes(req.usuario?.rol)
-    ? res.status(403).json({ error: 'Seguridad no puede eliminar registros; pídelo a la oficina.' })
+const sinBorrarPara = (roles) => (req, res, next) => (
+  req.method === 'DELETE' && roles.includes(req.usuario?.rol)
+    ? res.status(403).json({ error: 'Tu rol no puede eliminar estos registros; pídelo a la oficina.' })
     : next()
 );
-app.use('/api/visitas', requiereAuth, permite('visitas'), sinBorrarSeguridad, visitasRoutes);
+const sinBorrarSeguridad = sinBorrarPara(['seguridad', 'supervisor', 'patrullero', 'jefe_garita']);
+// El Jefe de garita sí corrige (elimina) visitas registradas por error.
+const sinBorrarVisitas = sinBorrarPara(['seguridad', 'supervisor', 'patrullero']);
+// Crea y edita visitantes, pero no los elimina (la oficina).
+const sinBorrarVisitantes = sinBorrarPara(['jefe_garita']);
+app.use('/api/visitantes', requiereAuth, permite('visitantes'), sinBorrarVisitantes, visitantesRoutes);
+app.use('/api/visitas', requiereAuth, permite('visitas'), sinBorrarVisitas, visitasRoutes);
 app.use('/api/incidentes', requiereAuth, permite('incidentes'), incidentesRoutes);
 app.use('/api/tipos-incidencia', requiereAuth, permite('tipos_incidencia'), tiposIncidenciaRoutes);
 app.use('/api/configuracion', requiereAuth, configuracionRoutes);
@@ -163,6 +168,11 @@ app.use('/api/notificaciones', requiereAuth, permite('notificaciones'), notifica
 
 // Manejo de errores no capturados.
 app.use((err, req, res, next) => {
+  // Falta un dato obligatorio (NOT NULL en SQLite o PostgreSQL): es un error
+  // del formulario, no del servidor; se responde con un mensaje claro.
+  if (err?.code === 'SQLITE_CONSTRAINT_NOTNULL' || err?.code === '23502') {
+    return res.status(400).json({ error: 'Falta un dato obligatorio. Revisa el formulario.' });
+  }
   console.error(err);
   res.status(500).json({ error: 'Error interno del servidor' });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { fechaHora, Badge } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
@@ -51,6 +52,10 @@ const ACCIONES = {
 };
 
 export default function Visitas() {
+  // Corregir = eliminar una visita registrada por error (y registrarla de nuevo).
+  // Solo el Jefe de garita y la oficina; el guardia no borra registros.
+  const { usuario } = useAuth();
+  const puedeEliminar = ['admin', 'administracion', 'jefe_garita'].includes(usuario?.rol);
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [modal, setModal] = useState(false);
@@ -99,6 +104,12 @@ export default function Visitas() {
       return;
     } catch { /* no encontrado */ }
     alert(`No se encontró ninguna credencial con el código "${codigo}".`);
+  }
+
+  async function eliminarVisita(v) {
+    if (!confirm(`¿Eliminar la visita de ${v.visitante_nombre || 'este visitante'}? Úsalo solo si se registró por error.`)) return;
+    try { await api.del(`/visitas/${v.id}`); cargar(); }
+    catch (e) { alert(e.message); }
   }
 
   async function cambiarEstado(visita, estado) {
@@ -166,13 +177,16 @@ export default function Visitas() {
                     <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
                   )}
                 </div>
-                {(ACCIONES[v.estado] || []).length > 0 && (
+                {((ACCIONES[v.estado] || []).length > 0 || puedeEliminar) && (
                   <div className="inc-acc">
                     {(ACCIONES[v.estado] || []).map((a) => (
                       <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
                         {a.texto}
                       </button>
                     ))}
+                    {puedeEliminar && (
+                      <button className="secundario" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => eliminarVisita(v)} title="Eliminar una visita registrada por error">Eliminar</button>
+                    )}
                   </div>
                 )}
               </article>

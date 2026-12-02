@@ -64,7 +64,7 @@ router.get('/mi-qr', ah(async (req, res) => {
 
 // POST /api/acceso/registrar  { token }  -> valida el pase y registra entrada/salida.
 // Lo usa el escáner del portón (operador autenticado: guardia/administración).
-router.post('/registrar', requiereRol('seguridad', 'supervisor', 'administracion', 'admin'), ah(async (req, res) => {
+router.post('/registrar', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion', 'admin'), ah(async (req, res) => {
   const { token, punto, solo_residentes } = req.body || {};
   if (!token) return res.status(400).json({ error: 'Falta el pase (token).' });
   const opciones = solo_residentes ? { tiposPermitidos: ['propietario', 'inquilino'] } : {};
@@ -79,7 +79,7 @@ router.post('/registrar', requiereRol('seguridad', 'supervisor', 'administracion
 }));
 
 // GET /api/acceso/estado?tipo=&codigo=  -> dirección sugerida (dentro/fuera).
-router.get('/estado', requiereRol('seguridad', 'supervisor', 'administracion'), ah(async (req, res) => {
+router.get('/estado', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const { tipo, codigo } = req.query;
   const r = await estadoSujeto(tipo, codigo);
   if (!r) return res.status(404).json({ error: 'Credencial no encontrada' });
@@ -87,7 +87,7 @@ router.get('/estado', requiereRol('seguridad', 'supervisor', 'administracion'), 
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).
-router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'administracion'), ah(async (req, res) => {
+router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const where = req.query.fecha ? `WHERE ${SQL.dia('a.fecha')} = ?` : '';
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(

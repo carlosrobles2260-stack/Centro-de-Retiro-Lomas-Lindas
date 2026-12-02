@@ -23,7 +23,7 @@ export default function ViajesVertedero() {
       </div>
 
       <CrudModule
-        sinEliminar={['seguridad', 'supervisor']}
+        sinEliminar={['seguridad', 'supervisor', 'jefe_garita']}
         titulo="Viajes al vertedero"
         descripcion="Registro de las salidas del camión de basura al vertedero, para contarlas por día, mes y total."
         endpoint="/viajes-vertedero"

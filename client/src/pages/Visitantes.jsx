@@ -8,6 +8,7 @@ export default function Visitantes() {
   return (
     <>
       <CrudModule
+        sinEliminar={['jefe_garita']}
         titulo="Visitantes"
         descripcion="Familiares, invitados y proveedores asociados a cada propietario. Cada uno tiene una credencial con código QR."
         endpoint="/visitantes"
