@@ -10,7 +10,7 @@ crearCrud(router, {
   orden: 'fecha_hora DESC',
   listSql: (req) => {
     const base = `
-      SELECT r.*, e.nombre AS empleado_nombre, u.nombre AS registrado_por_nombre
+      SELECT r.*, ${SQL.conAlias('e')} AS empleado_nombre, ${SQL.conAlias('u')} AS registrado_por_nombre
       FROM rondas r
       LEFT JOIN empleados e ON e.id = r.empleado_id
       LEFT JOIN usuarios u  ON u.id = r.registrado_por

@@ -12,7 +12,7 @@ const SELECT_VISITA = `
          v.nombre AS visitante_nombre, v.documento AS visitante_documento,
          v.tipo AS visitante_tipo, v.placa_vehiculo,
          p.nombre AS propietario_nombre, p.propiedad,
-         u.nombre AS registrado_por_nombre
+         ${SQL.conAlias('u')} AS registrado_por_nombre
   FROM visitas vi
   LEFT JOIN visitantes v   ON v.id = vi.visitante_id
   LEFT JOIN propietarios p ON p.id = vi.propietario_id

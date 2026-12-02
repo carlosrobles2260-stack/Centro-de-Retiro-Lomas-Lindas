@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
-import { Badge, fechaHora, hoyLocal } from '../lib/format.jsx';
+import { Badge, fechaHora, hoyLocal, nombreConAlias } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
 
@@ -91,7 +91,7 @@ export default function Rondas() {
         ]}
         campos={[
           { name: 'punto_control', label: 'Punto de control', requerido: true },
-          { name: 'empleado_id', label: 'Guardia / empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre', defecto: miEmpleado?.id ?? '' },
+          { name: 'empleado_id', label: 'Guardia / empleado', type: 'select', fuente: '/empleados', labelKey: nombreConAlias, defecto: miEmpleado?.id ?? '' },
           {
             name: 'estado', label: 'Estado', type: 'select', defecto: 'normal',
             opciones: [

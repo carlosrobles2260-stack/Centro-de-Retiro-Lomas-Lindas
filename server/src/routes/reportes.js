@@ -45,7 +45,7 @@ router.get('/incidentes', ah(async (req, res) => {
   const { desde, hasta } = rango(req);
   const filas = await db.all(
     `SELECT i.id, i.fecha, i.tipo, i.descripcion, i.ubicacion, i.gravedad, i.estado,
-            u.nombre AS reportado_por
+            ${SQL.conAlias('u')} AS reportado_por
      FROM incidentes i
      LEFT JOIN usuarios u ON u.id = i.reportado_por
      WHERE ${SQL.dia('i.fecha')} BETWEEN ? AND ?

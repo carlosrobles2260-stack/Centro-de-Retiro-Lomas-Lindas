@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
-import { Badge, fechaHora } from '../lib/format.jsx';
+import { Badge, fechaHora, nombreConAlias } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
 
@@ -260,7 +260,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
             <label>Responsable</label>
             <select value={datos.responsable_id} onChange={(e) => set('responsable_id', e.target.value)}>
               <option value="">Sin asignar</option>
-              {empleados.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+              {empleados.map((e) => <option key={e.id} value={e.id}>{nombreConAlias(e)}</option>)}
             </select>
           </div>
           <div className="campo">

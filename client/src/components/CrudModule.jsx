@@ -313,7 +313,8 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
                 <option value="">Seleccionar...</option>
                 {(c.fuente ? (fuentes[c.name] || []) : c.opciones || []).map((o) => {
                   const valor = c.fuente ? o.id : o.valor;
-                  const label = c.fuente ? (o[c.labelKey] || o.nombre) : o.label;
+                  // labelKey puede ser el nombre de un campo o una función (p. ej. nombreConAlias).
+                  const label = c.fuente ? ((typeof c.labelKey === 'function' ? c.labelKey(o) : o[c.labelKey]) || o.nombre) : o.label;
                   return <option key={valor} value={valor}>{label}</option>;
                 })}
               </select>

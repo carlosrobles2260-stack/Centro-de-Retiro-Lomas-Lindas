@@ -91,7 +91,7 @@ router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'a
   const where = req.query.fecha ? `WHERE ${SQL.diaRD('a.fecha')} = ?` : '';
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
-    `SELECT a.*, u.nombre AS registrado_por_nombre,
+    `SELECT a.*, ${SQL.conAlias('u')} AS registrado_por_nombre,
             COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre) AS sujeto_nombre
        FROM accesos a
        LEFT JOIN usuarios u ON u.id = a.registrado_por

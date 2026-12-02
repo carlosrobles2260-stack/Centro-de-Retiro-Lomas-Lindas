@@ -17,6 +17,8 @@ export const SQL = {
   dia: (col) => (client === 'postgres' ? `(${col})::date` : `date(${col})`),
   // Día en hora de RD (UTC-4) de una columna de FECHA Y HORA (no usar con DATE):
   // así lo registrado entre 8 p. m. y medianoche cuenta en su día, no en el siguiente.
+  // «Nombre (Alias)» si la persona tiene alias (p. ej. «Frandivel Silva Victorino (Wilson)»).
+  conAlias: (t) => `CASE WHEN ${t}.alias IS NOT NULL AND ${t}.alias <> '' THEN ${t}.nombre || ' (' || ${t}.alias || ')' ELSE ${t}.nombre END`,
   diaRD: (col) => (client === 'postgres' ? `((${col}) AT TIME ZONE 'America/Santo_Domingo')::date` : `date(${col}, '-4 hours')`),
   // Año-mes 'YYYY-MM' de una columna.
   anioMes: (col) =>

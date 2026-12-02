@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { dinero, fecha } from '../lib/format.jsx';
+import { dinero, fecha, nombreConAlias } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 import CrudModule from '../components/CrudModule.jsx';
 
@@ -100,7 +100,7 @@ export default function Activos() {
           { name: 'valor_actual', label: 'Valoración actual — si NO se deprecia', type: 'number' },
           { name: 'estado', label: 'Estado', type: 'select', defecto: 'activo', opciones: ESTADOS },
           { name: 'ubicacion', label: 'Ubicación' },
-          { name: 'responsable_id', label: 'Responsable (empleado)', type: 'select', fuente: '/empleados', labelKey: 'nombre' },
+          { name: 'responsable_id', label: 'Responsable (empleado)', type: 'select', fuente: '/empleados', labelKey: nombreConAlias },
           { name: 'descripcion', label: 'Descripción', type: 'textarea' },
           { name: 'notas', label: 'Notas', type: 'textarea' },
         ]}

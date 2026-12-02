@@ -132,7 +132,7 @@ router.post('/acceso', PORTON, ah(async (req, res) => {
 // ===== Bitácora de accesos (recientes o por día) =====
 router.get('/accesos', PORTON, ah(async (req, res) => {
   const base = `
-    SELECT a.*, e.nombre AS empleado_nombre, e.puesto, p.nombre AS propietario_nombre, u.nombre AS registrado_por_nombre
+    SELECT a.*, e.nombre AS empleado_nombre, e.puesto, p.nombre AS propietario_nombre, ${SQL.conAlias('u')} AS registrado_por_nombre
     FROM accesos_empleado a
     JOIN empleados_propietario e ON e.id = a.empleado_id
     LEFT JOIN propietarios p ON p.id = a.propietario_id

@@ -1,4 +1,5 @@
 import CrudModule from '../components/CrudModule.jsx';
+import { nombreConAlias } from '../lib/format.jsx';
 
 const TIPOS = [
   { valor: 'camion', label: 'Camión' },
@@ -29,7 +30,7 @@ export default function Vehiculos() {
         { name: 'tipo', label: 'Tipo', type: 'select', opciones: TIPOS },
         { name: 'gps_id', label: 'Identificador del GPS (IMEI)' },
         { name: 'proveedor_gps', label: 'Proveedor / plataforma de rastreo' },
-        { name: 'responsable_id', label: 'Responsable / conductor', type: 'select', fuente: '/empleados', labelKey: 'nombre' },
+        { name: 'responsable_id', label: 'Responsable / conductor', type: 'select', fuente: '/empleados', labelKey: nombreConAlias },
       ]}
     />
   );

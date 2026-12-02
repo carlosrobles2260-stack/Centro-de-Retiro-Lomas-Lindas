@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
-import { fecha, hoyLocal } from '../lib/format.jsx';
+import { fecha, hoyLocal, nombreConAlias } from '../lib/format.jsx';
 
 
 export default function ViajesVertedero() {
@@ -41,7 +41,7 @@ export default function ViajesVertedero() {
           { name: 'hora_salida', label: 'Hora de salida', type: 'time' },
           { name: 'hora_regreso', label: 'Hora de regreso', type: 'time' },
           { name: 'vehiculo', label: 'Vehículo (placa o nombre)' },
-          { name: 'responsable_id', label: 'Responsable / conductor', type: 'select', fuente: '/empleados', labelKey: 'nombre' },
+          { name: 'responsable_id', label: 'Responsable / conductor', type: 'select', fuente: '/empleados', labelKey: nombreConAlias },
           { name: 'notas', label: 'Notas', type: 'textarea' },
         ]}
       />

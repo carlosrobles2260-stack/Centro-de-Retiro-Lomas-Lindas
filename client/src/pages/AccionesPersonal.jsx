@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { fecha } from '../lib/format.jsx';
+import { fecha, nombreConAlias } from '../lib/format.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 
 export const TIPOS_ACCION = [
@@ -35,7 +35,7 @@ export default function AccionesPersonal() {
         { key: 'descripcion', label: 'Descripción / motivo' },
       ]}
       campos={[
-        { name: 'empleado_id', label: 'Empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre', requerido: true },
+        { name: 'empleado_id', label: 'Empleado', type: 'select', fuente: '/empleados', labelKey: nombreConAlias, requerido: true },
         { name: 'tipo', label: 'Tipo de acción', type: 'select', defecto: 'vacaciones', opciones: TIPOS_ACCION },
         { name: 'fecha_inicio', label: 'Fecha de inicio', type: 'date' },
         { name: 'fecha_fin', label: 'Fecha de fin (opcional)', type: 'date' },

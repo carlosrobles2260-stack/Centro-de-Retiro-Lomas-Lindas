@@ -1,7 +1,7 @@
 // Agenda de actividades de la asociación (misa, asambleas, caminatas…).
 // La ven todos; la programan la oficina, la Presidencia y la Directiva.
 import { Router } from 'express';
-import db from '../db.js';
+import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { avisarActividadNueva } from '../alertas.js';
@@ -29,7 +29,7 @@ function datos(b) {
 
 // GET /api/agenda?mes=yyyy-mm  (o ?desde=yyyy-mm-dd para las próximas)
 router.get('/', ah(async (req, res) => {
-  const SEL = `SELECT a.*, u.nombre AS creado_por_nombre FROM actividades_programadas a LEFT JOIN usuarios u ON u.id = a.creado_por`;
+  const SEL = `SELECT a.*, ${SQL.conAlias('u')} AS creado_por_nombre FROM actividades_programadas a LEFT JOIN usuarios u ON u.id = a.creado_por`;
   if (/^\d{4}-\d{2}$/.test(req.query.mes || '')) {
     return res.json(await db.all(`${SEL} WHERE a.fecha LIKE ? ORDER BY a.fecha, a.hora`, [req.query.mes + '-%']));
   }

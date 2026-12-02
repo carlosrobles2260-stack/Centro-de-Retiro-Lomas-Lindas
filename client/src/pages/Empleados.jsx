@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
-import { dinero, fecha, Badge, hoyLocal } from '../lib/format.jsx';
+import { dinero, fecha, Badge, hoyLocal, nombreConAlias } from '../lib/format.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { etqAccion } from './AccionesPersonal.jsx';
@@ -36,7 +36,7 @@ export default function Empleados() {
         endpoint="/empleados"
         accionesExtra={[{ texto: 'Ficha', onClick: (f) => setFicha(f) }]}
         columnas={[
-          { key: 'nombre', label: 'Nombre' },
+          { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
           { key: 'puesto', label: 'Puesto' },
           { key: 'departamento', label: 'Departamento', render: (f) => DEPARTAMENTOS.find((d) => d.valor === f.departamento)?.label || f.departamento },
           { key: 'telefono', label: 'Teléfono' },
@@ -45,6 +45,7 @@ export default function Empleados() {
         ]}
         campos={[
           { name: 'nombre', label: 'Nombre completo', requerido: true },
+          { name: 'alias', label: 'Alias (como lo conocen, p. ej. «Wilson»)' },
           { name: 'documento', label: 'Cédula / documento' },
           { name: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date' },
           { name: 'nacionalidad', label: 'Nacionalidad', defecto: 'Dominicana' },

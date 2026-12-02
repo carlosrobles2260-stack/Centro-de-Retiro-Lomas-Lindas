@@ -10,7 +10,7 @@ const router = Router();
 // Quien no puede ver la nómina (p. ej. seguridad, que usa la lista de
 // empleados en sus formularios) recibe solo los datos básicos: sin salario,
 // cédula, cuenta bancaria, NSS ni datos personales; y sin prestaciones.
-const BASICOS = ['id', 'nombre', 'puesto', 'departamento', 'telefono', 'activo'];
+const BASICOS = ['id', 'nombre', 'alias', 'puesto', 'departamento', 'telefono', 'activo'];
 const recortar = (e) => (e && typeof e === 'object'
   ? Object.fromEntries(BASICOS.filter((k) => k in e).map((k) => [k, e[k]])) : e);
 router.use((req, res, next) => {
@@ -37,10 +37,10 @@ router.get('/yo', ah(async (req, res) => {
 router.get('/usuarios-vinculables', ah(async (req, res) => {
   if (!puede(req.usuario?.rol, 'empleados', 'escribir')) return res.status(403).json({ error: 'No tienes permiso' });
   const filas = await db.all(
-    `SELECT id, nombre, email, rol FROM usuarios
+    `SELECT id, nombre, alias, email, rol FROM usuarios
       WHERE activo = 1 AND rol NOT IN ('propietario', 'inquilino') ORDER BY nombre`
   );
-  res.json(filas.map((u) => ({ id: u.id, etiqueta: `${u.nombre} (${u.email})` })));
+  res.json(filas.map((u) => ({ id: u.id, etiqueta: `${u.nombre}${u.alias ? ` «${u.alias}»` : ''} (${u.email})` })));
 }));
 
 // Un usuario solo puede estar vinculado a un empleado.
@@ -71,7 +71,7 @@ router.get('/:id/prestaciones', ah(async (req, res) => {
 crearCrud(router, {
   tabla: 'empleados',
   campos: [
-    'nombre', 'documento', 'puesto', 'departamento', 'telefono',
+    'nombre', 'alias', 'documento', 'puesto', 'departamento', 'telefono',
     'email', 'fecha_ingreso', 'salario', 'activo', 'usuario_id',
     'fecha_nacimiento', 'nacionalidad', 'estado_civil', 'genero', 'direccion',
     'tipo_contrato', 'nss', 'contacto_emergencia', 'telefono_emergencia',

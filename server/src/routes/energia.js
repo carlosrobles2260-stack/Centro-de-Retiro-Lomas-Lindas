@@ -3,7 +3,7 @@
 // leer el estado del circuito: lo actualizan la garita y la oficina a mano,
 // y cada residente consulta su NIC con Edesur por teléfono o WhatsApp.
 import { Router } from 'express';
-import db from '../db.js';
+import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 
@@ -44,7 +44,7 @@ router.get('/', ah(async (req, res) => {
   }
   if (resp.puede_cambiar) {
     resp.historial = await db.all(
-      `SELECT h.estado, h.nota, h.horario, h.fecha, u.nombre AS registrado_por_nombre
+      `SELECT h.estado, h.nota, h.horario, h.fecha, ${SQL.conAlias('u')} AS registrado_por_nombre
          FROM energia_historial h LEFT JOIN usuarios u ON u.id = h.registrado_por
         ORDER BY h.fecha DESC, h.id DESC LIMIT 10`
     );

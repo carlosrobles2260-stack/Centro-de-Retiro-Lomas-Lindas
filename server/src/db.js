@@ -533,6 +533,10 @@ for (const col of ['anio_desde', 'anio_hasta']) {
     await db.exec(`ALTER TABLE directiva ADD COLUMN ${col} INTEGER`);
   }
 }
+// Alias (apodo con que se conoce a la persona, p. ej. «Wilson»).
+for (const t of ['empleados', 'usuarios']) {
+  if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
+}
 // Puesto del turno de seguridad: jefe_garita (portón) | patrulla | otro.
 if (!(await tieneColumna('turnos', 'puesto'))) {
   await db.exec('ALTER TABLE turnos ADD COLUMN puesto TEXT');

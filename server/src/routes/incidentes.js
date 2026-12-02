@@ -14,8 +14,8 @@ function guardarVarias(lista) { return (Array.isArray(lista) ? lista : []).map((
 
 const SELECT_INCIDENTE = `
   SELECT i.*,
-         u.nombre AS reportado_por_nombre,
-         e.nombre AS responsable_nombre,
+         ${SQL.conAlias('u')} AS reportado_por_nombre,
+         ${SQL.conAlias('e')} AS responsable_nombre,
          p.nombre AS propietario_nombre, p.propiedad
   FROM incidentes i
   LEFT JOIN usuarios u      ON u.id = i.reportado_por

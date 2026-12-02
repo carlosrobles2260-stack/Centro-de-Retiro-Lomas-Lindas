@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { crearCrud } from '../crud.js';
+import { SQL } from '../db.js';
 
 const router = Router();
 
@@ -9,7 +10,7 @@ crearCrud(router, {
   orden: 'nombre',
   listSql: () => ({
     sql: `
-      SELECT v.*, e.nombre AS responsable_nombre
+      SELECT v.*, ${SQL.conAlias('e')} AS responsable_nombre
       FROM vehiculos v
       LEFT JOIN empleados e ON e.id = v.responsable_id
       ORDER BY v.activo DESC, v.nombre

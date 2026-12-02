@@ -1,5 +1,5 @@
 import CrudModule from '../components/CrudModule.jsx';
-import { fecha } from '../lib/format.jsx';
+import { fecha, nombreConAlias } from '../lib/format.jsx';
 
 // Puesto que cubre el turno.
 const PUESTOS = [
@@ -24,7 +24,7 @@ export default function Turnos() {
         { key: 'tipo', label: 'Tipo', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.tipo}</span> },
       ]}
       campos={[
-        { name: 'empleado_id', label: 'Empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre', requerido: true },
+        { name: 'empleado_id', label: 'Empleado', type: 'select', fuente: '/empleados', labelKey: nombreConAlias, requerido: true },
         { name: 'fecha', label: 'Fecha', type: 'date', requerido: true },
         { name: 'puesto', label: 'Puesto', type: 'select', defecto: 'jefe_garita', requerido: true, opciones: PUESTOS },
         { name: 'hora_inicio', label: 'Hora de inicio', type: 'time', requerido: true },

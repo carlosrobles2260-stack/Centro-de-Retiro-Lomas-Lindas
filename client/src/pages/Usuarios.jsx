@@ -1,5 +1,5 @@
 import CrudModule from '../components/CrudModule.jsx';
-import { Badge } from '../lib/format.jsx';
+import { Badge, nombreConAlias } from '../lib/format.jsx';
 
 const ROLES = [
   { valor: 'admin', label: 'Administrador' },
@@ -33,13 +33,14 @@ export default function Usuarios() {
       endpoint="/auth/usuarios"
       onCreado={avisarCreado}
       columnas={[
-        { key: 'nombre', label: 'Nombre' },
+        { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
         { key: 'email', label: 'Correo' },
         { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
         { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
       ]}
       campos={[
         { name: 'nombre', label: 'Nombre completo', requerido: true },
+        { name: 'alias', label: 'Alias (como lo conocen, p. ej. «Wilson»)' },
         { name: 'email', label: 'Correo electrónico', type: 'email', requerido: true },
         { name: 'password', label: 'Contraseña (vacío = se genera una temporal y se envía por correo)', type: 'password' },
         { name: 'rol', label: 'Rol', type: 'select', defecto: 'administracion', opciones: ROLES },

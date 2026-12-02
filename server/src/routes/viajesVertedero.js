@@ -22,7 +22,7 @@ crearCrud(router, {
   orden: 'fecha DESC, hora_salida DESC',
   listSql: (req) => {
     const base = `
-      SELECT v.*, e.nombre AS responsable_nombre
+      SELECT v.*, ${SQL.conAlias('e')} AS responsable_nombre
       FROM viajes_vertedero v
       LEFT JOIN empleados e ON e.id = v.responsable_id
     `;

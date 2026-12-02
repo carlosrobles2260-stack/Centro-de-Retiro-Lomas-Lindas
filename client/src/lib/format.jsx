@@ -50,3 +50,9 @@ export function hoyLocal() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+// «Nombre (Alias)» si la persona tiene alias (p. ej. «Frandivel Silva Victorino (Wilson)»).
+export function nombreConAlias(o) {
+  if (!o) return '';
+  return o.alias ? `${o.nombre} (${o.alias})` : o.nombre;
+}

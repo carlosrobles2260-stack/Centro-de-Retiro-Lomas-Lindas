@@ -128,7 +128,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, email, rol, activo, propietario_id, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, propietario_id, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));
@@ -138,6 +138,7 @@ router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) 
 // por correo el enlace + usuario + contraseña, y lo obliga a cambiarla al entrar.
 router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const { nombre, email, password, rol, propietario_id } = req.body || {};
+  const alias = String(req.body?.alias || '').trim().slice(0, 40) || null;
   if (!nombre || !email) {
     return res.status(400).json({ error: 'Nombre y email son obligatorios' });
   }
@@ -153,8 +154,8 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
   const clave = password && String(password).trim() ? String(password).trim() : generarTempPassword();
   const hash = bcrypt.hashSync(clave, 10);
   const info = await db.run(
-    'INSERT INTO usuarios (nombre, email, password, rol, debe_cambiar, propietario_id) VALUES (?, ?, ?, ?, 1, ?)',
-    [nombre, email, hash, rolFinal, propietario_id || null]
+    'INSERT INTO usuarios (nombre, alias, email, password, rol, debe_cambiar, propietario_id) VALUES (?, ?, ?, ?, ?, 1, ?)',
+    [nombre, alias, email, hash, rolFinal, propietario_id || null]
   );
 
   const envio = await enviarBienvenida({ nombre, email, clave });
@@ -180,9 +181,10 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   }
   const hash = password ? bcrypt.hashSync(password, 10) : usuario.password;
   await db.run(
-    'UPDATE usuarios SET nombre = ?, email = ?, rol = ?, activo = ?, password = ?, propietario_id = ? WHERE id = ?',
+    'UPDATE usuarios SET nombre = ?, alias = ?, email = ?, rol = ?, activo = ?, password = ?, propietario_id = ? WHERE id = ?',
     [
       nombre ?? usuario.nombre,
+      req.body?.alias === undefined ? usuario.alias : (String(req.body.alias || '').trim().slice(0, 40) || null),
       email ?? usuario.email,
       rolFinal,
       activo ?? usuario.activo,
