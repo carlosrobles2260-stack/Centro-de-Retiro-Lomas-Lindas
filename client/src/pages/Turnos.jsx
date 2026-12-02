@@ -1,6 +1,14 @@
 import CrudModule from '../components/CrudModule.jsx';
 import { fecha } from '../lib/format.jsx';
 
+// Puesto que cubre el turno.
+const PUESTOS = [
+  { valor: 'jefe_garita', label: 'Jefe de garita' },
+  { valor: 'patrulla', label: 'Patrulla' },
+  { valor: 'otro', label: 'Otro puesto' },
+];
+const nombrePuesto = (v) => PUESTOS.find((p) => p.valor === v)?.label || '—';
+
 export default function Turnos() {
   return (
     <CrudModule
@@ -10,6 +18,7 @@ export default function Turnos() {
       columnas={[
         { key: 'fecha', label: 'Fecha', render: (f) => fecha(f.fecha) },
         { key: 'empleado_nombre', label: 'Empleado' },
+        { key: 'puesto', label: 'Puesto', render: (f) => nombrePuesto(f.puesto) },
         { key: 'hora_inicio', label: 'Inicio' },
         { key: 'hora_fin', label: 'Fin' },
         { key: 'tipo', label: 'Tipo', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.tipo}</span> },
@@ -17,6 +26,7 @@ export default function Turnos() {
       campos={[
         { name: 'empleado_id', label: 'Empleado', type: 'select', fuente: '/empleados', labelKey: 'nombre', requerido: true },
         { name: 'fecha', label: 'Fecha', type: 'date', requerido: true },
+        { name: 'puesto', label: 'Puesto', type: 'select', defecto: 'jefe_garita', requerido: true, opciones: PUESTOS },
         { name: 'hora_inicio', label: 'Hora de inicio', type: 'time', requerido: true },
         { name: 'hora_fin', label: 'Hora de fin', type: 'time', requerido: true },
         {

@@ -5,7 +5,7 @@ const router = Router();
 
 crearCrud(router, {
   tabla: 'turnos',
-  campos: ['empleado_id', 'fecha', 'hora_inicio', 'hora_fin', 'tipo', 'notas'],
+  campos: ['empleado_id', 'fecha', 'puesto', 'hora_inicio', 'hora_fin', 'tipo', 'notas'],
   orden: 'fecha DESC, hora_inicio',
   listSql: (req) => {
     const base = `

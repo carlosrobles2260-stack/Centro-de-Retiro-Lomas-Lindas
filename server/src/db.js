@@ -533,6 +533,10 @@ for (const col of ['anio_desde', 'anio_hasta']) {
     await db.exec(`ALTER TABLE directiva ADD COLUMN ${col} INTEGER`);
   }
 }
+// Puesto del turno de seguridad: jefe_garita (portón) | patrulla | otro.
+if (!(await tieneColumna('turnos', 'puesto'))) {
+  await db.exec('ALTER TABLE turnos ADD COLUMN puesto TEXT');
+}
 // Profesión de cada miembro de la Directiva (p. ej. Abogado, Odontóloga).
 if (!(await tieneColumna('directiva', 'profesion'))) {
   await db.exec('ALTER TABLE directiva ADD COLUMN profesion TEXT');
