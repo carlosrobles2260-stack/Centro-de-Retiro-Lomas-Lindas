@@ -7,7 +7,7 @@ const CURSOS = [
   {
     id: 'administrativas', icono: '🏛️', titulo: 'Administrativas / Directiva',
     desc: 'Recorrido del sistema para la Directiva y la administración: finanzas, normas, elección de la Directiva y más.',
-    archivo: 'capacitacion.html', roles: ['administracion', 'presidente'],
+    archivo: 'capacitacion.html', roles: ['administracion', 'presidente', 'directiva'],
   },
   {
     id: 'seguridad', icono: '🛡️', titulo: 'Seguridad',
@@ -17,7 +17,7 @@ const CURSOS = [
   {
     id: 'propietarios', icono: '🏠', titulo: 'Propietarios',
     desc: 'El portal del propietario: autorizar invitados, el pase de acceso, las cuotas y la votación.',
-    archivo: 'capacitacion-propietarios.html', roles: ['administracion', 'presidente'],
+    archivo: 'capacitacion-propietarios.html', roles: ['administracion', 'presidente', 'directiva'],
   },
 ];
 

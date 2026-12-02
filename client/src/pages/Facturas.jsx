@@ -1,9 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 
 export default function Facturas() {
+  // Solo consulta (p. ej. la Directiva): sin crear, cobrar ni eliminar.
+  const { puede } = useAuth();
+  const escribe = puede('facturas', 'escribir');
   const [filas, setFilas] = useState([]);
   const [propietarios, setPropietarios] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -45,7 +49,7 @@ export default function Facturas() {
           <h2>Facturas y cuotas</h2>
           <p className="descripcion">Cuotas de mantenimiento y cobros a los propietarios.</p>
         </div>
-        <button onClick={() => setModalNueva(true)}>+ Nueva factura</button>
+        {escribe && <button onClick={() => setModalNueva(true)}>+ Nueva factura</button>}
       </div>
 
       <div className="barra">
@@ -91,10 +95,10 @@ export default function Facturas() {
                   <div className="inc-meta">
                     <span>📅 Emitida: {fecha(f.fecha_emision)} · Vence: {f.fecha_vencimiento ? fecha(f.fecha_vencimiento) : '—'}</span>
                   </div>
-                  <div className="inc-acc">
+                  {escribe && <div className="inc-acc">
                     {abierta && <button onClick={() => setModalPago(f)}>Registrar pago</button>}
                     <button className="peligro" onClick={() => eliminar(f)}>Eliminar</button>
-                  </div>
+                  </div>}
                 </article>
               );
             })}

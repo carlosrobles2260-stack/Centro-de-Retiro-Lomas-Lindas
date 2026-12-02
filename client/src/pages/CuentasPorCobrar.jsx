@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { dinero, fecha } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 import Paginacion from '../components/Paginacion.jsx';
@@ -24,6 +25,9 @@ const COLUMNAS_EXP = [
 ];
 
 export default function CuentasPorCobrar() {
+  // Solo consulta (p. ej. la Directiva): sin emitir, cobrar ni enviar recordatorios.
+  const { puede } = useAuth();
+  const escribe = puede('cuentas_por_cobrar', 'escribir');
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
@@ -88,9 +92,9 @@ export default function CuentasPorCobrar() {
           <p className="descripcion">Saldo pendiente de cuotas de mantenimiento por propietario y su antigüedad.</p>
         </div>
         <div className="filtros">
-          <button onClick={() => setEmitir(true)}>Emitir cuotas del mes</button>
-          <button className="secundario" onClick={() => setMontos(true)}>Montos de cuota</button>
-          <button className="secundario" onClick={marcarVencidas} disabled={ocupado}>{ocupado ? 'Actualizando...' : 'Marcar vencidas'}</button>
+          {escribe && <button onClick={() => setEmitir(true)}>Emitir cuotas del mes</button>}
+          {escribe && <button className="secundario" onClick={() => setMontos(true)}>Montos de cuota</button>}
+          {escribe && <button className="secundario" onClick={marcarVencidas} disabled={ocupado}>{ocupado ? 'Actualizando...' : 'Marcar vencidas'}</button>}
           <button className="secundario" onClick={() => exportar('excel')} disabled={!propietarios.length}>Excel</button>
           <button className="secundario" onClick={() => exportar('pdf')} disabled={!propietarios.length}>PDF</button>
         </div>
@@ -132,7 +136,7 @@ export default function CuentasPorCobrar() {
           <table className="tabla-resp">
             <thead>
               <tr>
-                <th>Propietario</th><th>Cuotas</th><th>Saldo</th><th>Vencido</th><th>Atraso</th><th>Acciones</th>
+                <th>Propietario</th><th>Cuotas</th><th>Saldo</th><th>Vencido</th><th>Atraso</th>{escribe && <th>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -146,12 +150,12 @@ export default function CuentasPorCobrar() {
                   <td style={{ fontWeight: 600 }}>{dinero(p.saldo)}</td>
                   <td style={{ color: p.saldo_vencido > 0 ? 'var(--rojo)' : 'inherit' }}>{dinero(p.saldo_vencido)}</td>
                   <td>{p.dias_max > 0 ? `${p.dias_max} días` : '—'}</td>
-                  <td>
+                  {escribe && <td>
                     <div className="acciones">
                       <button onClick={() => setPago(p)}>Registrar pago</button>
                       <button className="secundario" onClick={() => recordar(p)}>Recordatorio</button>
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>

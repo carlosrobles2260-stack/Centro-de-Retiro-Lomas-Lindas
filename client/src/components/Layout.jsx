@@ -13,16 +13,16 @@ const MENU = [
   {
     grupo: 'General',
     items: [
-      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'administracion'] },
-      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'administracion', 'presidente'] },
+      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
+      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'administracion', 'presidente', 'directiva'] },
     ],
   },
   {
     grupo: 'Propietarios y residentes',
     items: [
-      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'administracion'] },
+      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
       { a: '/empleados-propietario', texto: 'Empleados de propietarios', roles: ['administracion'] },
-      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'administracion'] },
+      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
     ],
   },
   {
@@ -52,29 +52,29 @@ const MENU = [
       { a: '/panel-financiero', texto: 'Panel financiero', roles: ['administracion', 'presidente'] },
       { a: '/estado-ingresos-gastos', texto: 'Estado de ingresos y gastos', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/bancos', texto: 'Cuentas bancarias', roles: ['administracion'] },
-      { a: '/facturas', texto: 'Facturas y cuotas', roles: ['administracion', 'presidente'] },
-      { a: '/cuentas-por-cobrar', texto: 'Cuentas por cobrar', roles: ['administracion', 'presidente'] },
-      { a: '/gastos', texto: 'Gastos', roles: ['administracion'] },
-      { a: '/activos', texto: 'Activos', roles: ['administracion'] },
-      { a: '/reportes', texto: 'Reportes', roles: ['administracion'] },
+      { a: '/facturas', texto: 'Facturas y cuotas', roles: ['administracion', 'presidente', 'directiva'] },
+      { a: '/cuentas-por-cobrar', texto: 'Cuentas por cobrar', roles: ['administracion', 'presidente', 'directiva'] },
+      { a: '/gastos', texto: 'Gastos', roles: ['administracion', 'directiva', 'presidente'] },
+      { a: '/activos', texto: 'Activos', roles: ['administracion', 'directiva', 'presidente'] },
+      { a: '/reportes', texto: 'Reportes', roles: ['administracion', 'directiva', 'presidente'] },
     ],
   },
   {
     grupo: 'Normativa',
     items: [
-      { a: '/documentos', texto: 'Normas y reglamentos', roles: ['administracion', 'presidente'] },
+      { a: '/documentos', texto: 'Normas y reglamentos', roles: ['administracion', 'presidente', 'directiva'] },
     ],
   },
   {
     grupo: 'Gobernanza',
     items: [
-      { a: '/elecciones', texto: 'Elecciones de la Directiva', roles: ['administracion', 'presidente'] },
+      { a: '/elecciones', texto: 'Elecciones de la Directiva', roles: ['administracion'] }   // la Directiva y la Presidencia son parte interesada: no ven padrón ni votos,
     ],
   },
   {
     grupo: 'Capacitación',
     items: [
-      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'administracion', 'presidente'] },
+      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'administracion', 'presidente', 'directiva'] },
     ],
   },
   {

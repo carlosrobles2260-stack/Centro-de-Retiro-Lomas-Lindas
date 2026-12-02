@@ -74,8 +74,11 @@ export default function CrudModule({
   // Al cambiar un filtro, vuelve a la primera página.
   useEffect(() => { setPagina(1); }, [filtroValores]);
 
-  // Carga las opciones de los campos tipo FK (fuente).
+  // Carga las opciones de los campos tipo FK (fuente). Solo hacen falta para
+  // el formulario: quien solo consulta no las pide (evita 403, p. ej. la
+  // Directiva en Activos no puede ver Empleados).
   useEffect(() => {
+    if (!escribe) return;
     campos
       .filter((c) => c.fuente)
       .forEach((c) => {
@@ -83,7 +86,7 @@ export default function CrudModule({
           setFuentes((prev) => ({ ...prev, [c.name]: datos }));
         }).catch(() => {});
       });
-  }, [endpoint]); // eslint-disable-line
+  }, [endpoint, escribe]); // eslint-disable-line
 
   async function guardar(datos) {
     let resp;
