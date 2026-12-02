@@ -15,6 +15,11 @@ const CURSOS = [
     archivo: 'capacitacion-seguridad.html', roles: ['seguridad', 'supervisor', 'patrullero', 'jefe_garita', 'administracion', 'presidente'],
   },
   {
+    id: 'supervisor', icono: '🧭', titulo: 'Guía del Supervisor (con fotos)',
+    desc: 'Paso a paso con capturas: entrar, ver y cargar las rotaciones, cambiar turnos con su razón, reportar incidentes y atender denuncias.',
+    archivo: 'guia-supervisor.html', roles: ['supervisor', 'jefe_garita', 'administracion', 'presidente'],
+  },
+  {
     id: 'propietarios', icono: '🏠', titulo: 'Propietarios',
     desc: 'El portal del propietario: autorizar invitados, el pase de acceso, las cuotas y la votación.',
     archivo: 'capacitacion-propietarios.html', roles: ['administracion', 'presidente', 'directiva'],
