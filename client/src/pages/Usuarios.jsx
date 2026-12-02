@@ -3,10 +3,9 @@ import { Badge } from '../lib/format.jsx';
 
 const ROLES = [
   { valor: 'admin', label: 'Administrador' },
-  { valor: 'seguridad', label: 'Seguridad (guardia)' },
   { valor: 'supervisor', label: 'Supervisor de seguridad' },
   { valor: 'patrullero', label: 'Patrullero' },
-  { valor: 'jefe_garita', label: 'Jefe de garita' },
+  { valor: 'jefe_garita', label: 'Jefe de garita (vigilante del portón)' },
   { valor: 'administracion', label: 'Administración' },
   { valor: 'presidente', label: 'Presidencia' },
   { valor: 'directiva', label: 'Directiva (consulta)' },
@@ -36,7 +35,7 @@ export default function Usuarios() {
       columnas={[
         { key: 'nombre', label: 'Nombre' },
         { key: 'email', label: 'Correo' },
-        { key: 'rol', label: 'Rol', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.rol}</span> },
+        { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
         { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
       ]}
       campos={[

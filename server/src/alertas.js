@@ -42,15 +42,22 @@ export async function avisar(usuarioId, { tipo = 'general', titulo, mensaje, enl
   return true;
 }
 
-async function residentes() {
-  return db.all("SELECT id FROM usuarios WHERE activo = 1 AND rol IN ('propietario', 'inquilino')");
+// Quiénes reciben los avisos de actividades: los residentes (en su portal) y el
+// equipo de seguridad (en el ERP), para estar preparados el día del evento.
+const EQUIPO_SEGURIDAD = ['supervisor', 'jefe_garita', 'patrullero', 'seguridad'];
+async function destinatariosActividad() {
+  const lista = await db.all(
+    `SELECT id, rol FROM usuarios WHERE activo = 1 AND rol IN ('propietario', 'inquilino', ${EQUIPO_SEGURIDAD.map(() => '?').join(', ')})`,
+    EQUIPO_SEGURIDAD
+  );
+  return lista.map((u) => ({ id: u.id, enlace: EQUIPO_SEGURIDAD.includes(u.rol) ? '/agenda' : '/?vista=agenda' }));
 }
 
 // Aviso inmediato de una actividad nueva a todos los residentes.
 export async function avisarActividadNueva(a) {
-  for (const u of await residentes()) {
+  for (const u of await destinatariosActividad()) {
     await avisar(u.id, {
-      tipo: 'actividad', clave: `act:${a.id}:nueva`, enlace: '/?vista=agenda',
+      tipo: 'actividad', clave: `act:${a.id}:nueva`, enlace: u.enlace,
       titulo: `Nueva actividad: ${a.titulo}`,
       mensaje: `${fechaLarga(a.fecha)}${a.hora ? ', ' + hora12(a.hora) : ''}${a.lugar ? ' · ' + a.lugar : ''}`,
     });
@@ -106,9 +113,9 @@ async function revisarActividades(hoy) {
   for (const a of acts) {
     const d = dias(hoy, a.fecha);
     if (d !== 0 && d !== 1) continue;
-    for (const u of await residentes()) {
+    for (const u of await destinatariosActividad()) {
       if (await avisar(u.id, {
-        tipo: 'actividad', clave: `act:${a.id}:${d === 0 ? 'hoy' : 'manana'}`, enlace: '/?vista=agenda',
+        tipo: 'actividad', clave: `act:${a.id}:${d === 0 ? 'hoy' : 'manana'}`, enlace: u.enlace,
         titulo: `${d === 0 ? 'Hoy' : 'Mañana'}: ${a.titulo}`,
         mensaje: `${a.hora ? hora12(a.hora) : 'Todo el día'}${a.lugar ? ' · ' + a.lugar : ''}`,
       })) n += 1;

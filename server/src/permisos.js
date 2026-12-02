@@ -40,7 +40,6 @@ export const ROLES = [
   { clave: 'administracion', etiqueta: 'Administración / Oficina' },
   { clave: 'presidente', etiqueta: 'Presidencia' },
   { clave: 'directiva', etiqueta: 'Directiva (consulta)' },
-  { clave: 'seguridad', etiqueta: 'Seguridad' },
   { clave: 'supervisor', etiqueta: 'Supervisor de seguridad' },
   { clave: 'patrullero', etiqueta: 'Patrullero' },
   { clave: 'jefe_garita', etiqueta: 'Jefe de garita' },

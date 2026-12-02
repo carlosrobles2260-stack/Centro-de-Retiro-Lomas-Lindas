@@ -93,7 +93,7 @@ function Formulario({ inicial, alGuardar, alCerrar }) {
         {f.id && (
           <label className="ag-check"><input type="checkbox" checked={!!f.cancelada} onChange={cambia('cancelada')} /> Actividad cancelada (sigue en la agenda, tachada)</label>
         )}
-        {!f.id && <p className="descripcion" style={{ marginTop: 0 }}>🔔 Al guardarla se avisa a los residentes; también reciben recordatorio un día antes y el mismo día.</p>}
+        {!f.id && <p className="descripcion" style={{ marginTop: 0 }}>🔔 Al guardarla se avisa a los residentes y al equipo de seguridad; también reciben recordatorio un día antes y el mismo día.</p>}
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
           {f.id && <button type="button" className="secundario ag-eliminar" onClick={eliminar}>Eliminar</button>}

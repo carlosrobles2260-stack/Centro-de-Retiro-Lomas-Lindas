@@ -6,7 +6,9 @@ import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, hu
 import { enviarEmail } from '../notificaciones.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
-const ROLES_VALIDOS = ['admin', 'administracion', 'presidente', 'directiva', 'seguridad', 'supervisor', 'patrullero', 'jefe_garita', 'propietario', 'inquilino'];
+// El rol genérico «seguridad» se retiró (2026-12): el vigilante del portón es el
+// Jefe de garita. Queda en el código solo por compatibilidad con cuentas viejas.
+const ROLES_VALIDOS = ['admin', 'administracion', 'presidente', 'directiva', 'supervisor', 'patrullero', 'jefe_garita', 'propietario', 'inquilino'];
 
 const router = Router();
 

@@ -19,7 +19,7 @@ async function crearUsuario(nombre, email, password, rol) {
 console.log(`Sembrando datos iniciales (motor: ${client})...`);
 
 await crearUsuario('Administrador', 'admin@lomaslindas.com', 'admin123', 'admin');
-await crearUsuario('Guardia de Seguridad', 'seguridad@lomaslindas.com', 'seguridad123', 'seguridad');
+await crearUsuario('Garita (cuenta compartida)', 'seguridad@lomaslindas.com', 'seguridad123', 'jefe_garita');
 await crearUsuario('Administración', 'oficina@lomaslindas.com', 'oficina123', 'administracion');
 
 // NOTA: Antes este seed creaba datos de EJEMPLO ficticios (propietarios,
