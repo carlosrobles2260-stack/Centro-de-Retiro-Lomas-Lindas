@@ -7,7 +7,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal, nombreConAlias, fechaHora } from '../lib/format.jsx';
 
-const PUESTOS = { jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
+const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
 const COD = { D: { t: 'Día', i: '☀️', h: '7:00 a. m. – 7:00 p. m.' }, N: { t: 'Noche', i: '🌙', h: '7:00 p. m. – 7:00 a. m.' }, L: { t: 'Libre', i: '💤' } };
 const PATRONES = [
   { p: 'D,D,N,N,L,L', t: '2 días · 2 noches · 2 libres' },
@@ -98,13 +98,14 @@ function ModalRotacion({ inicial, empleados, alCerrar, alGuardar }) {
 
 function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
   const nuevo = !turno.id;
-  const [f, setF] = useState(() => ({ empleado_id: turno.empleado_id || '', puesto: turno.puesto || 'patrulla', fecha: turno.fecha || hoyLocal(), tipo: turno.tipo || 'diurno', motivo: '' }));
+  const [f, setF] = useState(() => ({ empleado_id: turno.empleado_id || '', puesto: turno.puesto || 'patrulla', fecha: turno.fecha || hoyLocal(), tipo: turno.tipo || 'diurno', motivo: '', compensa: false, compensar_fecha: '' }));
   const [error, setError] = useState(null);
   const pon = (k, v) => setF((x) => ({ ...x, [k]: v }));
   async function guardar(e) {
     e.preventDefault(); setError(null);
     try {
-      if (nuevo) await api.post('/turnos', f);
+      if (nuevo && f.compensa && !f.compensar_fecha) { setError('Indica qué día se le compensa.'); return; }
+      if (nuevo) await api.post('/turnos', { ...f, compensar_fecha: f.compensa ? f.compensar_fecha : '' });
       else await api.put(`/turnos/${turno.id}`, { empleado_id: f.empleado_id, puesto: f.puesto, motivo: f.motivo });
       alGuardar();
     } catch (err) { setError(err.message); }
@@ -132,6 +133,13 @@ function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
           </select>
         </div>
         <div className="campo"><label>Puesto</label><select value={f.puesto} onChange={(e) => pon('puesto', e.target.value)}>{Object.entries(PUESTOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        {nuevo && (
+          <>
+            <label className="ag-check"><input type="checkbox" checked={f.compensa} onChange={(e) => pon('compensa', e.target.checked)} /> Es un día libre que trabaja: se le compensa con otro día</label>
+            {f.compensa && <div className="campo"><label>Día libre compensado *</label><input type="date" value={f.compensar_fecha} min={hoyLocal()} onChange={(e) => pon('compensar_fecha', e.target.value)} />
+              <p className="descripcion" style={{ margin: '4px 0 0' }}>Ese día se le cancela su turno automáticamente y queda anotado en el historial.</p></div>}
+          </>
+        )}
         <div className="campo"><label>Razón {nuevo ? '(opcional)' : '*'}</label>
           <TextoDictado rows={2} value={f.motivo} onChange={(v) => pon('motivo', v)} required={!nuevo}
             placeholder={nuevo ? 'Ej.: refuerzo por la asamblea' : 'Ej.: Jhon está enfermo; lo cubre Elisandro'} />
@@ -209,7 +217,7 @@ export default function Turnos() {
           <button type="button" key={t.id} className={`tu-turno ${t.estado === 'cancelado' ? 'cancelado' : ''} ${yo && t.empleado_id === yo.id ? 'mio' : ''}`}
             disabled={!escribe || t.estado === 'cancelado'} onClick={() => setModalTurno(t)}>
             <span className="tu-nombre">{t.empleado_nombre}</span>
-            <span className={`badge ${t.puesto === 'jefe_garita' ? 'azul' : 'verde'}`}>{PUESTOS[t.puesto] || '—'}</span>
+            <span className={`badge ${t.puesto === 'jefe_garita' ? 'azul' : t.puesto === 'supervisor' ? 'amarillo' : 'verde'}`}>{PUESTOS[t.puesto] || '—'}</span>
             {t.motivo && <span className="tu-motivo">{t.estado === 'cancelado' ? '🚫' : '✏️'} {t.motivo}</span>}
           </button>
         ))}
@@ -250,7 +258,7 @@ export default function Turnos() {
           {escribe && <button className="tu-nueva" onClick={() => setModalRot({})}>+ Nueva rotación</button>}
           {rotaciones.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay rotaciones.</p></div> : rotaciones.map((r) => (
             <div key={r.id} className={`card tu-rot ${r.activo ? '' : 'pausada'}`}>
-              <div className="tu-rot-cab"><strong>{r.empleado_nombre}</strong> <span className={`badge ${r.puesto === 'jefe_garita' ? 'azul' : 'verde'}`}>{PUESTOS[r.puesto]}</span>{!r.activo && <span className="badge gris">Pausada</span>}</div>
+              <div className="tu-rot-cab"><strong>{r.empleado_nombre}</strong> <span className={`badge ${r.puesto === 'jefe_garita' ? 'azul' : r.puesto === 'supervisor' ? 'amarillo' : 'verde'}`}>{PUESTOS[r.puesto]}</span>{!r.activo && <span className="badge gris">Pausada</span>}</div>
               <Chips patron={r.patron} />
               <div className="ag-meta">Ciclo de {codigos(r.patron).length} días desde el {fechaLarga(r.inicio)}{PATRONES.find((x) => x.p === r.patron) ? ` · ${PATRONES.find((x) => x.p === r.patron).t}` : ''}</div>
               {escribe && <button type="button" className="av-link" onClick={() => setModalRot({ ...r, motivo: '' })}>✏️ Cambiar rotación</button>}

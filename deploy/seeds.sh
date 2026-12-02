@@ -48,6 +48,7 @@ seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
 seed-prestamos-seguridad.js
+seed-rotacion-wilson.js
 restablecer-admin.js
 restablecer-admin-2.js
 seed-acceso-carlos.js

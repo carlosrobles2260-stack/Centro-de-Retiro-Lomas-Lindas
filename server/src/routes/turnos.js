@@ -8,8 +8,8 @@ import { ah } from '../async.js';
 import { generarTurnos, limpiarFuturos, codigos, HORARIO } from '../turnosAuto.js';
 
 const router = Router();
-const PUESTOS = ['jefe_garita', 'patrulla', 'otro'];
-const NOMBRE_PUESTO = { jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
+const PUESTOS = ['supervisor', 'jefe_garita', 'patrulla', 'otro'];
+const NOMBRE_PUESTO = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
 const FECHA = /^\d{4}-\d{2}-\d{2}$/; const HORA = /^\d{2}:\d{2}$/;
 const iso = (v) => (v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}` : String(v || '').slice(0, 10));
 // Textos del historial fáciles de leer: íconos en vez de códigos y fechas cortas.
@@ -112,7 +112,19 @@ router.post('/', ah(async (req, res) => {
     [b.empleado_id, b.fecha, puesto, ini, fin, HORARIO[cod][2], String(b.notas || '').trim() || null, req.usuario?.id ?? null, motivo]
   );
   await registrar({ turno_id: info.lastID, accion: 'agregado', detalle: `${await nombreEmpleado(b.empleado_id)} · ${fechaCorta(b.fecha)} · ${NOMBRE_PUESTO[puesto]} ${horas(ini, fin)}`, motivo, req });
-  res.status(201).json(await db.get(`${SEL} WHERE t.id = ?`, [info.lastID]));
+  // Día extra que se compensa: se libera a la persona el día indicado (sus turnos de ese día quedan cancelados con la razón).
+  let compensados = 0;
+  if (FECHA.test(b.compensar_fecha || '') && b.compensar_fecha !== b.fecha) {
+    const delDia = await db.all("SELECT * FROM turnos WHERE empleado_id = ? AND fecha = ? AND estado <> 'cancelado'", [b.empleado_id, b.compensar_fecha]);
+    const razon = `Día libre compensado por trabajar el ${fechaCorta(b.fecha)}`;
+    for (const t of delDia) {
+      await db.run("UPDATE turnos SET estado = 'cancelado', modificado_por = ?, motivo = ? WHERE id = ?", [req.usuario?.id ?? null, razon, t.id]);
+      await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cancelado', detalle: `${fechaCorta(t.fecha)} · ${await nombreEmpleado(b.empleado_id)} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: razon, req });
+      compensados += 1;
+    }
+    if (!delDia.length) await registrar({ turno_id: info.lastID, accion: 'agregado', detalle: `Compensación pendiente: ${fechaCorta(b.compensar_fecha)} (ese día no tenía turno)`, motivo: razon, req });
+  }
+  res.status(201).json({ ...(await db.get(`${SEL} WHERE t.id = ?`, [info.lastID])), compensados });
 }));
 
 // Cambiar un turno (otra persona, puesto u horario): la razón es obligatoria.

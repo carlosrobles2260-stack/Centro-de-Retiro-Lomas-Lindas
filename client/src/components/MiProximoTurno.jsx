@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { hoyLocal } from '../lib/format.jsx';
 
-const PUESTOS = { jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
+const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
 const h12 = (h) => { const [H, M] = String(h || '').split(':').map(Number); return Number.isFinite(H) ? `${((H + 11) % 12) + 1}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}` : h; };
 const masDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
