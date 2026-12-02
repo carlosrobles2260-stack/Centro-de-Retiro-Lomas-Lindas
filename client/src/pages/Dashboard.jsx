@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
 import Energia from '../components/Energia.jsx';
 import { ProximasActividades } from '../components/Agenda.jsx';
+import MiProximoTurno from '../components/MiProximoTurno.jsx';
 import { useNavigate } from 'react-router-dom';
 
 export default function Dashboard() {
@@ -30,6 +31,7 @@ export default function Dashboard() {
     <div>
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
+      {esGarita && <MiProximoTurno />}
       {!esGarita && energiaYClima}
       {!esGarita && proximas}
 
