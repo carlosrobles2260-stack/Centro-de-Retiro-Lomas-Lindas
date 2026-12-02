@@ -95,7 +95,7 @@ router.get('/instrucciones', requiereAuth, requiereRol('administracion'), ah(asy
     metodo: 'POST',
     ruta: '/api/gps/ingesta',
     ejemplo: '/api/gps/ingesta?token=' + token,
-    cuerpo: { gps_id: 'IMEI-del-dispositivo', lat: 13.7, lng: -89.2, velocidad: 24 },
+    cuerpo: { gps_id: 'IMEI-del-dispositivo', lat: 18.47, lng: -69.89, velocidad: 24 },
   });
 }));
 

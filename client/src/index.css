@@ -863,3 +863,8 @@ button.chico { padding: 7px 12px; font-size: 14px; }
   .topbar-titulo > span { letter-spacing: 0; }
   .topbar-movil { gap: 8px; }
 }
+
+/* Mapa (sincronización GPS): la URL del webhook y el JSON de ejemplo parten
+   línea en el celular en vez de ensanchar la página. */
+.webhook-url { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card code { overflow-wrap: anywhere; word-break: break-word; }

@@ -7,8 +7,9 @@ import { useAuth } from '../lib/auth.jsx';
 const EMOJI = { camion: '🚛', pickup: '🚙', patrulla: '🚓', moto: '🏍️', otro: '📍' };
 const COLOR_GEO = { vertedero: '#c0392b', punto_control: '#2f6e4f', otro: '#8a6d3b' };
 
-// Posición central aproximada de El Salvador si aún no hay datos.
-const CENTRO_DEFECTO = [13.7, -89.2];
+// Centro aproximado de República Dominicana si aún no hay vehículos ni geocercas
+// (con datos, el mapa se ajusta a ellos con fitBounds).
+const CENTRO_DEFECTO = [18.8, -70.2];
 
 export default function Mapa() {
   const { usuario } = useAuth();
@@ -40,7 +41,7 @@ export default function Mapa() {
   // Inicializa el mapa una sola vez.
   useEffect(() => {
     if (mapa.current || !contenedor.current) return;
-    const m = L.map(contenedor.current).setView(CENTRO_DEFECTO, 13);
+    const m = L.map(contenedor.current).setView(CENTRO_DEFECTO, 8);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap',
       maxZoom: 19,

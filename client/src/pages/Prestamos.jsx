@@ -72,7 +72,7 @@ export default function Prestamos() {
                     <td>{dinero(p.pagado)}</td>
                     <td style={{ fontWeight: 600 }}>{dinero(p.saldo)}</td>
                     <td>{p.estado === 'activo' && p.periodos_restantes != null ? `${p.periodos_restantes} cuota(s)` : '—'}</td>
-                    <td><Badge estado={p.estado === 'pagado' ? 'pagada' : p.estado === 'activo' ? 'pendiente' : 'gris'} /></td>
+                    <td><Badge estado={p.estado === 'activo' ? 'vigente' : p.estado} /></td>
                     <td>
                       <div className="acciones">
                         {p.estado === 'activo' && <button onClick={() => setDescuento(p)}>Descontar</button>}

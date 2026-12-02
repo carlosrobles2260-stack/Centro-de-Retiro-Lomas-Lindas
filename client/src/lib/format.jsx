@@ -22,7 +22,7 @@ const COLORES = {
   pagada: 'verde', vencida: 'rojo', anulada: 'gris',
   abierto: 'rojo', en_proceso: 'amarillo', cerrado: 'verde',
   baja: 'gris', media: 'amarillo', alta: 'rojo', critica: 'rojo',
-  normal: 'verde', novedad: 'amarillo', activo: 'verde', inactivo: 'gris',
+  normal: 'verde', novedad: 'amarillo', activo: 'verde', inactivo: 'gris', pagado: 'verde', vigente: 'amarillo',
   enviada: 'verde', simulada: 'azul', error: 'rojo',
 };
 export function colorEstado(estado) {
