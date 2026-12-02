@@ -10,7 +10,7 @@ export default function AgendaPagina() {
       <h2>Agenda de actividades</h2>
       <p className="descripcion">
         Misas, asambleas, caminatas y demás actividades de la asociación.
-        {puedeEditar && ' Al programar una, los residentes y el equipo de seguridad reciben un aviso, y otro recordatorio un día antes y el mismo día.'}
+        {puedeEditar && ' Al programar una, los residentes y el equipo de seguridad reciben un aviso, y otro recordatorio un día antes y el mismo día. La Directiva y la Presidencia también reciben esos recordatorios.'}
       </p>
       <Agenda puedeEditar={puedeEditar} />
     </div>

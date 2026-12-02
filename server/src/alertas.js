@@ -44,13 +44,17 @@ export async function avisar(usuarioId, { tipo = 'general', titulo, mensaje, enl
 
 // Quiénes reciben los avisos de actividades: los residentes (en su portal) y el
 // equipo de seguridad (en el ERP), para estar preparados el día del evento.
+// La Directiva y la Presidencia, que las organizan, reciben solo los
+// recordatorios (un día antes y el mismo día), no el aviso de «nueva».
 const EQUIPO_SEGURIDAD = ['supervisor', 'jefe_garita', 'patrullero', 'seguridad'];
-async function destinatariosActividad() {
+const ORGANIZADORES = ['directiva', 'presidente'];
+async function destinatariosActividad({ recordatorio = false } = {}) {
+  const roles = ['propietario', 'inquilino', ...EQUIPO_SEGURIDAD, ...(recordatorio ? ORGANIZADORES : [])];
   const lista = await db.all(
-    `SELECT id, rol FROM usuarios WHERE activo = 1 AND rol IN ('propietario', 'inquilino', ${EQUIPO_SEGURIDAD.map(() => '?').join(', ')})`,
-    EQUIPO_SEGURIDAD
+    `SELECT id, rol FROM usuarios WHERE activo = 1 AND rol IN (${roles.map(() => '?').join(', ')})`,
+    roles
   );
-  return lista.map((u) => ({ id: u.id, enlace: EQUIPO_SEGURIDAD.includes(u.rol) ? '/agenda' : '/?vista=agenda' }));
+  return lista.map((u) => ({ id: u.id, enlace: ['propietario', 'inquilino'].includes(u.rol) ? '/?vista=agenda' : '/agenda' }));
 }
 
 // Aviso inmediato de una actividad nueva a todos los residentes.
@@ -113,7 +117,7 @@ async function revisarActividades(hoy) {
   for (const a of acts) {
     const d = dias(hoy, a.fecha);
     if (d !== 0 && d !== 1) continue;
-    for (const u of await destinatariosActividad()) {
+    for (const u of await destinatariosActividad({ recordatorio: true })) {
       if (await avisar(u.id, {
         tipo: 'actividad', clave: `act:${a.id}:${d === 0 ? 'hoy' : 'manana'}`, enlace: u.enlace,
         titulo: `${d === 0 ? 'Hoy' : 'Mañana'}: ${a.titulo}`,
