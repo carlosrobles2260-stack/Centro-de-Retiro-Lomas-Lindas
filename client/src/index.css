@@ -1310,3 +1310,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 
 .stat-link { text-decoration: none; color: inherit; display: block; }
 .stat-link .card { height: 100%; }
+
+/* Sugerencias tocables bajo un campo de texto (CrudModule) */
+.sug-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sug-chip { background: #fff; color: var(--verde, #2e6b4f); border: 1px solid var(--borde, #e5e2da); border-radius: 18px; padding: 7px 14px; font-weight: 600; font-size: 15px; }
+.sug-chip.sel { background: var(--verde, #2e6b4f); color: #fff; border-color: var(--verde, #2e6b4f); }

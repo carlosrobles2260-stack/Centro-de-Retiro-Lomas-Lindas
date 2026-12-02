@@ -20,6 +20,11 @@ const CURSOS = [
     archivo: 'guia-supervisor.html', roles: ['supervisor', 'jefe_garita', 'administracion', 'presidente'],
   },
   {
+    id: 'patrullero', icono: '🚶', titulo: 'Guía del Patrullero (con fotos)',
+    desc: 'Paso a paso con capturas: entrar, ver tus turnos, registrar las rondas, reportar incidentes y atender denuncias.',
+    archivo: 'guia-patrullero.html', roles: ['patrullero', 'supervisor', 'jefe_garita', 'administracion', 'presidente'],
+  },
+  {
     id: 'propietarios', icono: '🏠', titulo: 'Propietarios',
     desc: 'El portal del propietario: autorizar invitados, el pase de acceso, las cuotas y la votación.',
     archivo: 'capacitacion-propietarios.html', roles: ['administracion', 'presidente', 'directiva'],

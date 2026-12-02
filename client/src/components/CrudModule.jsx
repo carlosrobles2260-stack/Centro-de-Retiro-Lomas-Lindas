@@ -20,6 +20,7 @@ const valorCelda = (c, fila) => (c.render ? c.render(fila)
  *  - endpoint          ej. '/empleados'
  *  - columnas          [{ key, label, render?(fila) }]
  *  - campos            [{ name, label, type, opciones?, fuente?, labelKey?, requerido?, ancho? }]
+ *                       sugerencias?: textos que se eligen tocándolos (campos de texto)
  *                      type: text | number | date | textarea | select
  *                      fuente: endpoint para cargar opciones (FK); labelKey: campo a mostrar
  *  - filtros           [{ name, label, opciones:[{valor,label}] }]  (opcional)
@@ -321,13 +322,23 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
                 })}
               </select>
             ) : (
-              <input
-                type={c.type || 'text'}
-                value={datos[c.name] ?? ''}
-                required={c.requerido}
-                step={c.type === 'number' ? 'any' : undefined}
-                onChange={(e) => set(c.name, e.target.value)}
-              />
+              <>
+                <input
+                  type={c.type || 'text'}
+                  value={datos[c.name] ?? ''}
+                  required={c.requerido}
+                  step={c.type === 'number' ? 'any' : undefined}
+                  onChange={(e) => set(c.name, e.target.value)}
+                />
+                {/* Sugerencias tocables (p. ej. puntos de control ya usados): evitan escribir. */}
+                {c.sugerencias?.length > 0 && (
+                  <div className="sug-chips">
+                    {c.sugerencias.map((t) => (
+                      <button type="button" key={t} className={`sug-chip ${datos[c.name] === t ? 'sel' : ''}`} onClick={() => set(c.name, t)}>{t}</button>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         ))}

@@ -16,6 +16,16 @@ export default function Rondas() {
   // Si el usuario está vinculado a su ficha de empleado, sale ya elegido.
   const [miEmpleado, setMiEmpleado] = useState(null);
   useEffect(() => { api.get('/empleados/yo').then(setMiEmpleado).catch(() => {}); }, []);
+  // Puntos de control ya usados, del más frecuente al menos: se eligen tocándolos.
+  const [puntos, setPuntos] = useState([]);
+  const cargarPuntos = useCallback(() => {
+    api.get('/rondas').then((l) => {
+      const n = {};
+      for (const r of l || []) { const t = String(r.punto_control || '').trim(); if (t) n[t] = (n[t] || 0) + 1; }
+      setPuntos(Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([t]) => t));
+    }).catch(() => {});
+  }, []);
+  useEffect(() => { cargarPuntos(); }, [cargarPuntos]);
 
   const cargarResumen = useCallback(async () => {
     const cfg = await api.get('/configuracion').catch(() => ({}));
@@ -81,7 +91,7 @@ export default function Rondas() {
         titulo="Rondas de vigilancia"
         descripcion="Registro de recorridos y puntos de control del personal de seguridad."
         endpoint="/rondas"
-        onCambio={cargarResumen}
+        onCambio={() => { cargarResumen(); cargarPuntos(); }}
         columnas={[
           { key: 'fecha_hora', label: 'Fecha y hora', render: (f) => fechaHora(f.fecha_hora) },
           { key: 'punto_control', label: 'Punto de control' },
@@ -90,7 +100,7 @@ export default function Rondas() {
           { key: 'observaciones', label: 'Observaciones' },
         ]}
         campos={[
-          { name: 'punto_control', label: 'Punto de control', requerido: true },
+          { name: 'punto_control', label: 'Punto de control', requerido: true, sugerencias: puntos },
           { name: 'empleado_id', label: 'Guardia / empleado', type: 'select', fuente: '/empleados', labelKey: nombreConAlias, defecto: miEmpleado?.id ?? '' },
           {
             name: 'estado', label: 'Estado', type: 'select', defecto: 'normal',

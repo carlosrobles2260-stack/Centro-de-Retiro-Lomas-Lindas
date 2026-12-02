@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del Patrullero · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía del Patrullero</h1><p>Cómo usar la app de Lomas Lindas, paso a paso</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar</a><a href="#panel">2. Tu panel</a><a href="#turnos">3. Tus turnos</a><a href="#rondas">4. Rondas</a><a href="#incidentes">5. Reportar incidente</a><a href="#denuncias">6. Denuncias</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>. Debajo de la foto te digo qué hacer en cada número, en orden: primero el 1, después el 2…</p>
+    <p>Lo que más vas a usar: <b>4. Rondas</b> y <b>5. Reportar incidente</b>. Y recuerda: <b>no tienes que escribir</b>, puedes tocar <b>🎤 Dictar</b> y hablar.</p>
+  </div>
+
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-patrullero/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre la app</h3>
+        <p>En tu celular, toca este enlace: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>usuario</b>. Está en la tarjeta que te entregaron.</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>contraseña</b> de la tarjeta. Toca el ojito 👁️ para ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, la app te pide cambiar la contraseña.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe otra vez la contraseña de la tarjeta.</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b>, fácil de recordar para ti, y repítela abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Tu contraseña es <b>solo tuya</b>. No se la des a nadie. Si se te olvida, pide en la oficina que te la cambien.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📲 Ponla en la pantalla de tu celular</h3>
+        <p>Así la abres como cualquier aplicación, sin buscar el enlace:</p>
+        <ul>
+          <li><b>Android:</b> toca el botón verde <b>«📲 Instalar aplicación»</b>. Si no sale, toca los 3 puntitos <b>⋮</b> arriba a la derecha → <b>«Agregar a la pantalla principal»</b>.</li>
+          <li><b>iPhone:</b> toca el botón de compartir <b>⬆️</b> → <b>«Agregar a inicio»</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="panel">
+    <h2><span class="n">2</span> Tu panel y tus avisos</h2>
+    <div class="paso">
+      <img src="guia-patrullero/03-panel.jpg" alt="Panel principal">
+      <div>
+        <h3>Lo primero que ves</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Tu turno:</b> si estás de turno ahora, o cuándo te toca el próximo, y si es de día ☀️ o de noche 🌙.</span></li>
+          <li><b class="m">2</b><span><b>La campanita 🔔:</b> aquí llegan los avisos. El número rojo dice cuántos avisos nuevos tienes.</span></li>
+          <li><b class="m">3</b><span><b>El menú ☰:</b> desde aquí vas a todas las partes de la app.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/04-campanita.jpg" alt="Avisos">
+      <div>
+        <h3>Los avisos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Las <b>🚨 denuncias urgentes</b> de los propietarios llegan aquí. Tócalas para ver qué pasa y dónde.</span></li>
+        </ol>
+        <div class="tip">🔔 <b>Muy importante:</b> la primera vez, toca la campanita y luego <b>«Activar notificaciones»</b>. Cuando el celular pregunte, toca <b>Permitir</b>. Así te llegan los avisos aunque tengas la app cerrada.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/05-menu.jpg" alt="Menú">
+      <div>
+        <h3>El menú ☰</h3>
+        <p>Las partes están en grupos. Toca el nombre del grupo para abrirlo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Incidentes y denuncias</b>: en el grupo <b>«Seguridad y accesos»</b>.</span></li>
+          <li><b class="m">2</b><span><b>Rondas de vigilancia</b>: en el mismo grupo.</span></li>
+          <li><b class="m">3</b><span><b>Turnos</b>: en el grupo <b>«Personal»</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="turnos">
+    <h2><span class="n">3</span> Ver tus turnos</h2>
+    <div class="paso">
+      <img src="guia-patrullero/06-turnos.jpg" alt="Tus turnos">
+      <div>
+        <h3>Cuándo te toca</h3>
+        <p>Cada turno es de 12 horas: <b>☀️ Día</b> (7 a. m. a 7 p. m.) o <b>🌙 Noche</b> (7 p. m. a 7 a. m.).</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Ya sale marcado <b>«Ver solo mis turnos»</b>: solo ves los tuyos. Quítalo para ver a todo el equipo.</span></li>
+          <li><b class="m">2</b><span>Cada cuadro es un turno tuyo, con el día y si es de día o de noche.</span></li>
+          <li><b class="m">3</b><span>Toca <b>«Siguiente ›»</b> para ver la semana que viene.</span></li>
+        </ol>
+        <div class="tip">Si necesitas cambiar un turno, habla con el <b>supervisor</b>. Él hace el cambio en la app.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="rondas">
+    <h2><span class="n">4</span> Registrar una ronda</h2>
+    <div class="intro" style="margin-top:10px"><p>Cada vez que pasas por un <b>punto de control</b> (el lago, la entrada, el portón…), lo registras en la app. Así queda constancia de que hiciste tu recorrido.</p></div>
+    <div class="paso">
+      <img src="guia-patrullero/07-rondas.jpg" alt="Rondas de vigilancia">
+      <div>
+        <h3>Tus rondas de hoy</h3>
+        <p>Menú ☰ → <b>Seguridad y accesos</b> → <b>Rondas de vigilancia</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cuántas rondas van hoy y la <b>meta</b> del turno. Si dice <b>«faltan 2»</b>, te faltan 2 rondas.</span></li>
+          <li><b class="m">2</b><span>Toca <b>«＋ Nuevo»</b> en cada punto de control.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/08-ronda-nueva.jpg" alt="Nueva ronda">
+      <div>
+        <h3>Llena la ronda</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca el <b>punto de control</b> donde estás (Lago, Entrada principal…). Si es uno nuevo, escríbelo arriba.</span></li>
+          <li><b class="m">2</b><span>Tu nombre ya sale puesto.</span></li>
+          <li><b class="m">3</b><span><b>Estado:</b> «Normal (sin novedad)» si todo está bien, o <b>«Con novedad»</b> si viste algo.</span></li>
+          <li><b class="m">4</b><span>Si hay novedad, toca <b>🎤 Dictar</b> y cuenta qué viste.</span></li>
+          <li><b class="m">5</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="ojo">⚠️ Si lo que viste es grave (pelea, robo, fuego, accidente), <b>además</b> reporta un incidente (parte 5) y avisa a la garita.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="incidentes">
+    <h2><span class="n">5</span> Reportar un incidente</h2>
+    <div class="paso">
+      <img src="guia-patrullero/09-incidentes.jpg" alt="Incidentes">
+      <div>
+        <h3>Empezar el reporte</h3>
+        <p>Menú ☰ → <b>Seguridad y accesos</b> → <b>Incidentes y denuncias</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>«＋ Reportar incidente»</b>.</span></li>
+          <li><b class="m">2</b><span>Marca <b>«Solo denuncias de residentes»</b> para ver solo lo que reportaron los propietarios.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/10-incidente-dictar.jpg" alt="Contar el incidente">
+      <div>
+        <h3>Cuenta qué pasó</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>tipo</b> (accidente, ruido, basura…) y qué tan grave es.</span></li>
+          <li><b class="m">2</b><span>Aquí va lo que pasó: <b>dónde, a qué hora y quiénes</b>.</span></li>
+          <li><b class="m">3</b><span>No tienes que escribir: toca <b>🎤 Dictar</b> y habla. La app lo escribe por ti y corrige la ortografía.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/11-incidente-evidencia.jpg" alt="Pruebas">
+      <div>
+        <h3>Agrega las pruebas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📍 Adjuntar mi ubicación:</b> guarda el lugar exacto en el mapa. Hazlo estando en el sitio.</span></li>
+          <li><b class="m">2</b><span><b>📷 Tomar o elegir fotos:</b> puedes poner varias.</span></li>
+          <li><b class="m">3</b><span><b>🎥 Grabar video con voz:</b> graba lo que pasó y explícalo hablando (hasta 1 minuto).</span></li>
+        </ol>
+        <div class="tip">Al final, toca <b>Guardar</b>. El supervisor y la garita lo ven enseguida.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="denuncias">
+    <h2><span class="n">6</span> Atender una denuncia de un propietario</h2>
+    <div class="intro" style="margin-top:10px"><p>Los propietarios pueden denunciar algo desde su celular (ruido, basura, peleas…). Te llega un aviso 🔔. Las urgentes dicen <b>🚨 Denuncia urgente</b>.</p></div>
+    <div class="paso">
+      <img src="guia-patrullero/12-denuncia.jpg" alt="Denuncia">
+      <div>
+        <h3>Ir al lugar</h3>
+        <p>Las denuncias salen en <b>Incidentes y denuncias</b> con <b>📣 Denuncia de residente</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>🧭 Cómo llegar:</b> si el propietario mandó su ubicación, el mapa te lleva hasta allá.</span></li>
+          <li><b class="m">2</b><span>Cuando lo atiendas, toca <b>Editar</b> para contar lo que hiciste.</span></li>
+        </ol>
+        <div class="ojo">🤫 El nombre de quien denuncia es <b>reservado</b>. <b>Nunca</b> le digas al vecino quién lo denunció.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-patrullero/13-nota-interna.jpg" alt="Nota interna">
+      <div>
+        <h3>Cuenta lo que hiciste</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nota interna:</b> qué encontraste y qué hiciste. Ej.: «Llegué a las 10:40 p. m., hablé con el encargado y apagaron la música». <b>El propietario no la ve.</b></span></li>
+          <li><b class="m">2</b><span>Toca <b>🎤 Dictar</b> y dilo hablando.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="tip">La <b>respuesta al propietario</b> la escribe el supervisor, la garita o la oficina, usando tu nota.</div>
+      </div>
+    </div>
+  </section>
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>🔔 <b>Activa las notificaciones</b> para que te lleguen las denuncias urgentes.</li>
+      <li>📍 <b>Registra cada punto de control</b> de tu ronda en el momento.</li>
+      <li>🚨 Si pasa algo, <b>reporta el incidente</b> con fotos, ubicación o video.</li>
+      <li>🎤 <b>No tienes que escribir:</b> usa <b>Dictar</b> y habla.</li>
+      <li>🤫 <b>Nunca digas quién denunció.</b></li>
+      <li>🔒 <b>Tu contraseña es solo tuya.</b></li>
+      <li>📞 ¿Dudas? Pregúntale al supervisor o llama a la garita: <b>809-350-4505</b>.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía del Patrullero · diciembre 2026</footer>
+</body>
+</html>
