@@ -121,6 +121,8 @@ function FormEstado({ d, onListo, onCancelar }) {
 
 // Residente: su NIC (se guarda una vez) y consulta directa a Edesur.
 function MiSuministro({ nic, circuito, onGuardado }) {
+  // Plegado por defecto: una línea que se abre al tocarla.
+  const [abierto, setAbierto] = useState(false);
   const [editar, setEditar] = useState(!nic);
   const [valor, setValor] = useState(nic || '');
   const [error, setError] = useState(null);
@@ -138,8 +140,11 @@ function MiSuministro({ nic, circuito, onGuardado }) {
 
   return (
     <div className="energia-mio">
-      <div className="energia-mio-tit">Mi suministro</div>
-      {editar ? (
+      <button type="button" className="energia-mio-tit" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+        <span style={{ whiteSpace: 'nowrap' }}>Mi suministro</span>
+        <span className="energia-mio-flecha">{abierto ? '▲' : (nic ? 'Consultar mi luz ▼' : 'Agregar mi NIC ▼')}</span>
+      </button>
+      {!abierto ? null : editar ? (
         <form onSubmit={guardar}>
           <p className="energia-ayuda">Escribe una sola vez el número de contrato (NIC) de tu casa. Está en tu factura de Edesur.</p>
           <div className="energia-nic-fila">
