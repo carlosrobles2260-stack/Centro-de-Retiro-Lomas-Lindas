@@ -2,7 +2,10 @@
 
 ## Idioma
 - **El idioma de este usuario es el español.** Responder y comunicarse siempre
-  en español (incluyendo mensajes, explicaciones y resúmenes). El código,
+  en español (incluyendo mensajes, explicaciones y resúmenes).
+  Esto incluye **todo**: los avisos de avance mientras trabajo ("estoy
+  revisando…", "publico…"), los comentarios intermedios y el resumen final.
+  Nunca cambiar a inglés, aunque la conversación sea larga. El código,
   nombres de variables y mensajes de commit también se mantienen en español,
   como en el resto del proyecto.
 
