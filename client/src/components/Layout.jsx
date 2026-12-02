@@ -102,8 +102,16 @@ const TODOS_LOS_GRUPOS = MENU.map((s) => s.grupo);
 
 export default function Layout() {
   const { usuario, logout } = useAuth();
-  // Subtítulo del encabezado según el rol (como «Portal del propietario»).
-  const subtitulo = usuario?.rol === 'seguridad' ? 'Portal del Equipo de Seguridad' : 'Centro de Retiro · ERP';
+  // Subtítulo del encabezado según el rol (como «Portal del propietario»):
+  // [prefijo que se oculta en celulares pequeños, nombre corto].
+  const PORTALES = {
+    seguridad: ['Portal del ', 'Equipo de Seguridad'],
+    administracion: ['Portal de ', 'Administración'],
+    presidente: ['Portal de la ', 'Directiva'],
+    directiva: ['Portal de la ', 'Directiva'],
+  };
+  const portal = PORTALES[usuario?.rol];
+  const subtitulo = portal ? portal.join('') : 'Centro de Retiro · ERP';
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [colapsados, setColapsados] = useState(() => new Set(TODOS_LOS_GRUPOS));
   const [lateralOculta, setLateralOculta] = useState(() => {
@@ -135,8 +143,8 @@ export default function Layout() {
         <img src="/emblema.png" alt="" />
         <div className="topbar-titulo">
           <strong>Lomas Lindas</strong>
-          {usuario?.rol === 'seguridad' && (
-            <span><span className="tt-largo">Portal del </span>Equipo de Seguridad</span>
+          {portal && (
+            <span><span className="tt-largo">{portal[0]}</span>{portal[1]}</span>
           )}
         </div>
         <button className="salir-movil" onClick={logout}>Salir</button>
