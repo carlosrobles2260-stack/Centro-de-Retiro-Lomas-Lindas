@@ -874,3 +874,8 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .card code { overflow-wrap: anywhere; word-break: break-word; }
 
 .topbar-titulo .tt-oculto { display: none; }
+
+/* Teléfonos: se tocan para llamar */
+.tel-link { color: var(--verde); font-weight: 600; text-decoration: none; white-space: nowrap;
+  display: inline-block; padding: 2px 0; border-bottom: 1px dashed var(--verde-claro); }
+.tel-link:active { opacity: .6; }

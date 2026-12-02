@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
+import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
@@ -536,8 +537,8 @@ function MiPerfil({ datos, usuario }) {
         {fila('Cédula', p.documento)}
         {fila('Propiedad', p.propiedad)}
         {fila('Tipo', TIPOS[p.tipo_propiedad] || p.tipo_propiedad)}
-        {fila('Teléfono', p.telefono)}
-        {fila('Móvil', p.movil)}
+        {fila('Teléfono', p.telefono && <Telefono numero={p.telefono} />)}
+        {fila('Móvil', p.movil && <Telefono numero={p.movil} />)}
         {fila('Correo', p.email)}
         {fila('Dirección', p.direccion)}
         {!p.documento && !p.telefono && !p.email && <p className="descripcion">Tu administración puede completar tus datos. Si algo está incorrecto, comunícate con la oficina.</p>}
@@ -660,7 +661,7 @@ function EmpleadosLista({ empleados }) {
               </td>
               <td>{e.carnet || '—'}</td>
               <td>{PUESTO[e.puesto] || e.puesto || '—'}</td>
-              <td>{e.telefono || '—'}</td>
+              <td><Telefono numero={e.telefono} /></td>
               <td>{e.codigo ? <a href={`/credencial/${e.codigo}`} target="_blank" rel="noreferrer">Ver credencial</a> : '—'}</td>
             </tr>
           ))}
@@ -704,8 +705,8 @@ function ContenidoCategoria({ docs, vacioTexto }) {
                 <img className="mc-articulo-img" src={d.archivo} alt={d.titulo || 'Foto'} loading="lazy" />
               </a>
             )}
-            {d.descripcion && <p className="descripcion">{d.descripcion}</p>}
-            {d.contenido && <div className="mc-doc-texto">{d.contenido}</div>}
+            {d.descripcion && <p className="descripcion"><TextoConTelefonos texto={d.descripcion} /></p>}
+            {d.contenido && <div className="mc-doc-texto"><TextoConTelefonos texto={d.contenido} /></div>}
             {destino && <a className="mc-doc-link" href={destino} target="_blank" rel="noreferrer">Ver documento</a>}
           </article>
         );

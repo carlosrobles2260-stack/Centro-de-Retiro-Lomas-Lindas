@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
+import { Telefono } from '../lib/telefonos.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { etqAccion } from './AccionesPersonal.jsx';
 
@@ -120,7 +121,7 @@ function FichaEmpleado({ empleado: e, onCerrar }) {
           <Dato k="Fecha de nacimiento" v={e.fecha_nacimiento && fecha(e.fecha_nacimiento)} />
           <Dato k="Nacionalidad" v={e.nacionalidad} />
           <Dato k="Estado civil" v={ESTADO_CIVIL.find((x) => x.valor === e.estado_civil)?.label} />
-          <Dato k="Teléfono" v={e.telefono} />
+          <Dato k="Teléfono" v={e.telefono && <Telefono numero={e.telefono} />} />
           <Dato k="Correo" v={e.email} />
           <Dato k="Dirección" v={e.direccion} ancho />
           <Dato k="Tipo de contrato" v={CONTRATOS.find((x) => x.valor === e.tipo_contrato)?.label} />

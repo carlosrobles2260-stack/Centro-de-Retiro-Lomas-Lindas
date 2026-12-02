@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import { Telefono } from '../lib/telefonos.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 
 const TIPOS = [
@@ -173,7 +174,7 @@ export default function Propietarios() {
                     </div>
                   )}
                   <div className="inc-meta">
-                    <span>📞 {p.telefono || 'Sin teléfono'}</span>
+                    <span>{p.telefono ? <Telefono numero={p.telefono} /> : '📞 Sin teléfono'}</span>
                     {p.email && <span>✉ {p.email}</span>}
                     {p.documento && <span>🪪 Céd. {p.documento}</span>}
                     {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}

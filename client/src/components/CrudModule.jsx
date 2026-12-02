@@ -3,6 +3,12 @@ import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
+import { Telefono } from '../lib/telefonos.jsx';
+
+// Columnas de teléfono: se muestran como enlace para llamar con un toque.
+const ES_TELEFONO = /^(telefono|movil|celular|telefono_emergencia|representante_telefono)$/;
+const valorCelda = (c, fila) => (c.render ? c.render(fila)
+  : ES_TELEFONO.test(c.key) && fila[c.key] ? <Telefono numero={fila[c.key]} /> : (fila[c.key] ?? '—'));
 
 /**
  * Módulo genérico de gestión (listar / crear / editar / eliminar).
@@ -157,7 +163,7 @@ export default function CrudModule({
                 {filas.map((fila) => (
                   <tr key={fila.id}>
                     {columnas.map((c) => (
-                      <td key={c.key}>{c.render ? c.render(fila) : (fila[c.key] ?? '—')}</td>
+                      <td key={c.key}>{valorCelda(c, fila)}</td>
                     ))}
                     {hayAcciones && (
                     <td>
@@ -179,7 +185,7 @@ export default function CrudModule({
           {/* Celular: una tarjeta por registro (primer dato como título). */}
           <div className="inc-lista crud-tarjetas">
             {filas.map((fila) => {
-              const valor = (c) => (c.render ? c.render(fila) : (fila[c.key] ?? '—'));
+              const valor = (c) => valorCelda(c, fila);
               const [principal, ...resto] = columnas;
               return (
                 <article key={fila.id} className="card inc-card">
