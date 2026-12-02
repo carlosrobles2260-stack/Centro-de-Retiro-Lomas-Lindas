@@ -3,6 +3,13 @@ import db, { generarCodigo, SQL } from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { abrirBarreraPara } from '../acceso.js';
+import { requiereRol } from '../auth.js';
+import { permite } from '../permisos.js';
+
+// Solo el personal del portón y la oficina usan el escáner de empleados.
+// (Antes bastaba con tener sesión: un propietario podía registrar un acceso
+// y ABRIR EL BRAZO a distancia, y ver/editar los empleados de todos.)
+const PORTON = requiereRol('seguridad', 'administracion');
 
 const router = Router();
 
@@ -24,14 +31,14 @@ async function sugerirTipo(empleadoId) {
 
 // ===== Resolver una credencial de empleado por su código (para el escáner) =====
 // (Debe ir antes del CRUD para no chocar con GET /:id.)
-router.get('/codigo/:codigo', ah(async (req, res) => {
+router.get('/codigo/:codigo', PORTON, ah(async (req, res) => {
   const e = await db.get(SELECT_EMP + ' WHERE e.codigo = ?', [req.params.codigo]);
   if (!e) return res.status(404).json({ error: 'Credencial de empleado no encontrada' });
   res.json({ ...e, sugerido: await sugerirTipo(e.id) });
 }));
 
 // ===== Registrar un acceso (entrada/salida) de un empleado del propietario =====
-router.post('/acceso', ah(async (req, res) => {
+router.post('/acceso', PORTON, ah(async (req, res) => {
   const { codigo, empleado_id, tipo } = req.body || {};
   const e = codigo
     ? await db.get(SELECT_EMP + ' WHERE e.codigo = ?', [codigo])
@@ -54,7 +61,7 @@ router.post('/acceso', ah(async (req, res) => {
 }));
 
 // ===== Bitácora de accesos (recientes o por día) =====
-router.get('/accesos', ah(async (req, res) => {
+router.get('/accesos', PORTON, ah(async (req, res) => {
   const base = `
     SELECT a.*, e.nombre AS empleado_nombre, e.puesto, p.nombre AS propietario_nombre, u.nombre AS registrado_por_nombre
     FROM accesos_empleado a
@@ -67,6 +74,9 @@ router.get('/accesos', ah(async (req, res) => {
   }
   res.json(await db.all(base + ' ORDER BY a.fecha_hora DESC LIMIT 100'));
 }));
+
+// El registro (lista, alta, edición, baja) sigue los permisos del módulo.
+router.use(permite('empleados_propietario'));
 
 crearCrud(router, {
   tabla: 'empleados_propietario',

@@ -79,7 +79,7 @@ router.post('/registrar', requiereRol('seguridad', 'administracion', 'admin'), a
 }));
 
 // GET /api/acceso/estado?tipo=&codigo=  -> dirección sugerida (dentro/fuera).
-router.get('/estado', ah(async (req, res) => {
+router.get('/estado', requiereRol('seguridad', 'administracion'), ah(async (req, res) => {
   const { tipo, codigo } = req.query;
   const r = await estadoSujeto(tipo, codigo);
   if (!r) return res.status(404).json({ error: 'Credencial no encontrada' });
@@ -87,7 +87,7 @@ router.get('/estado', ah(async (req, res) => {
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).
-router.get('/bitacora', ah(async (req, res) => {
+router.get('/bitacora', requiereRol('seguridad', 'administracion'), ah(async (req, res) => {
   const where = req.query.fecha ? `WHERE ${SQL.dia('a.fecha')} = ?` : '';
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
