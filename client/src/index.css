@@ -879,3 +879,9 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .tel-link { color: var(--verde); font-weight: 600; text-decoration: none; white-space: nowrap;
   display: inline-block; padding: 2px 0; border-bottom: 1px dashed var(--verde-claro); }
 .tel-link:active { opacity: .6; }
+
+/* Botón de WhatsApp junto a cada teléfono */
+.tel-grupo { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; vertical-align: middle; }
+.wa-link { display: inline-flex; align-items: center; gap: 4px; background: #25d366; color: #fff !important;
+  font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; text-decoration: none; white-space: nowrap; line-height: 1.2; }
+.wa-link:active { opacity: .7; }
