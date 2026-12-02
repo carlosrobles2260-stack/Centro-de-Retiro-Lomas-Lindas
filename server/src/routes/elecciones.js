@@ -27,7 +27,10 @@ router.get('/abierta', ah(async (req, res) => {
 
   let yaVoto = false, elegible = true, motivo = null, saldo = 0;
   const propId = req.usuario?.propietario_id;
-  if (propId) {
+  if (req.usuario?.rol === 'inquilino') {
+    // El voto es de los propietarios; el inquilino solo ve que hay elección.
+    elegible = false; motivo = 'Solo los propietarios votan en la elección de la Directiva.';
+  } else if (propId) {
     yaVoto = !!(await db.get('SELECT id FROM votantes WHERE eleccion_id = ? AND propietario_id = ?', [e.id, propId]));
     if (e.solo_solventes) {
       saldo = await saldoDe(propId);

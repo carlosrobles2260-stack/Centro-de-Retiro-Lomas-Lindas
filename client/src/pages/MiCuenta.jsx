@@ -438,6 +438,8 @@ function InicioResumen({ datos, ir, esInq }) {
   ].filter(Boolean);
   return (
     <>
+      {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
+      {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
       <div className="mc-accesos">
         {accesos.map((a) => (

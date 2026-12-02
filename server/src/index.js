@@ -121,7 +121,13 @@ app.use('/api/nomina', requiereAuth, permite('nomina'), nominaRoutes);
 app.use('/api/documentos', requiereAuth, permite('documentos'), documentosRoutes);
 // Acceso (escáner del portón + QR del propietario): auth propia, sin candado de módulo.
 app.use('/api/acceso', requiereAuth, accesoRoutes);
-app.use('/api/elecciones', requiereAuth, permite('elecciones'), eleccionesRoutes);
+// Elecciones: los residentes (propietario/inquilino) no tienen permisos de
+// módulo, pero sí usan /abierta y /votar desde su portal; cada ruta ya fija su
+// rol (votar: solo propietario; gestión: solo administración).
+const permiteElecciones = permite('elecciones');
+app.use('/api/elecciones', requiereAuth, (req, res, next) => (
+  ['propietario', 'inquilino'].includes(req.usuario?.rol) ? next() : permiteElecciones(req, res, next)
+), eleccionesRoutes);
 app.use('/api/directiva', requiereAuth, permite('directiva'), directivaRoutes);
 app.use('/api/turnos', requiereAuth, permite('turnos'), turnosRoutes);
 app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietariosRoutes);
