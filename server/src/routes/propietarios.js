@@ -25,7 +25,7 @@ const CAMPOS = [
   'telefono', 'movil', 'email', 'direccion',
   'vive_fuera', 'pais_residencia',
   'representante', 'representante_telefono', 'representante_documento',
-  'localizable',
+  'localizable', 'nic_edesur',
   'activo',
 ];
 

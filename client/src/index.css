@@ -903,3 +903,36 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .clima-dia-nom { text-transform: capitalize; opacity: .9; }
 .clima-dia-ic { font-size: 22px; }
 .clima-dia-ll { font-size: 12px; opacity: .9; }
+
+/* ===== Energía (circuito de Edesur) ===== */
+.energia { margin-top: 14px; border-left: 6px solid var(--verde); }
+.energia.en-averia { border-left-color: var(--rojo); }
+.energia.en-mant { border-left-color: #d4a017; }
+.energia.en-gestion { border-left-color: #e07b20; }
+.energia-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--texto-suave); }
+.energia-estado { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; }
+.energia-icono { font-size: 30px; line-height: 1; }
+.energia-estado strong { font-size: 18px; }
+.energia-horario { margin-top: 2px; font-weight: 600; }
+.energia-nota { margin-top: 2px; }
+.energia-act, .energia-ayuda { font-size: 13px; color: var(--texto-suave); margin-top: 4px; }
+.energia-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.boton-sec, .boton-wa { display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: 10px;
+  font-weight: 600; font-size: 15px; text-decoration: none; flex: 1 1 130px; text-align: center; }
+.boton-sec { background: #fff; border: 1px solid var(--borde); color: var(--verde); }
+.boton-wa { background: #25d366; color: #fff; }
+.energia-mio { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.energia-mio-tit { font-weight: 700; color: var(--verde); margin-bottom: 6px; }
+.energia-nic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 16px; }
+.energia-nic-fila { display: flex; gap: 8px; }
+.energia-nic-fila input { flex: 1; min-width: 0; }
+button.enlace { background: none; border: none; color: var(--verde); text-decoration: underline; padding: 0; font-weight: 600; cursor: pointer; }
+.energia-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borde); }
+.energia-opciones { display: grid; gap: 6px; margin-bottom: 10px; }
+.energia-opciones label { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.energia-opciones label.activo { border-color: var(--verde); background: var(--verde-muy-claro); }
+.energia-hist { margin-top: 10px; font-size: 14px; }
+.energia-hist summary { cursor: pointer; color: var(--verde); font-weight: 600; }
+.energia-hist ul { margin: 6px 0 0; padding-left: 18px; }
+.energia-opciones label { justify-content: flex-start; text-align: left; font-weight: 600; }
+.energia-opciones input[type=radio] { width: 20px; height: 20px; flex: none; margin: 0; }

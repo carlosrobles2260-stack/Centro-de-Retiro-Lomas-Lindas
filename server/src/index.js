@@ -19,6 +19,7 @@ import bancosRoutes from './routes/bancos.js';
 import notificacionesRoutes from './routes/notificaciones.js';
 import tiposIncidenciaRoutes from './routes/tiposIncidencia.js';
 import configuracionRoutes from './routes/configuracion.js';
+import energiaRoutes from './routes/energia.js';
 import viajesVertederoRoutes from './routes/viajesVertedero.js';
 import vehiculosRoutes from './routes/vehiculos.js';
 import geocercasRoutes from './routes/geocercas.js';
@@ -137,6 +138,7 @@ app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietarios
 // Empleados de propietarios: lo usa también el escáner del guardia (/acceso); sin candado de módulo.
 app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
 app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);
+app.use('/api/energia', requiereAuth, energiaRoutes);
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
 const sinBorrarPara = (roles) => (req, res, next) => (

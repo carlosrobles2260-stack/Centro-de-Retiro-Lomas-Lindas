@@ -254,6 +254,7 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
     representante: propietario.representante || '',
     representante_telefono: propietario.representante_telefono || '',
     representante_documento: propietario.representante_documento || '',
+    nic_edesur: propietario.nic_edesur || '',
     localizable: propietario.localizable ?? 1,
     activo: propietario.activo ?? 1,
   });
@@ -393,6 +394,10 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
         <div className="campo">
           <label>Documento del representante</label>
           <input value={datos.representante_documento} onChange={(e) => set('representante_documento', e.target.value)} placeholder="Cédula / pasaporte del representante" />
+        </div>
+        <div className="campo">
+          <label>Contrato de Edesur (NIC)</label>
+          <input inputMode="numeric" value={datos.nic_edesur} onChange={(e) => set('nic_edesur', e.target.value)} placeholder="Número de contrato de la luz (opcional)" />
         </div>
 
         <div className="campo">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
+import Energia from '../components/Energia.jsx';
 import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
@@ -451,6 +452,7 @@ function InicioResumen({ datos, ir, esInq }) {
           </button>
         ))}
       </div>
+      <Energia residente />
       <Clima />
       <DirectivaInicio directiva={datos.directiva} />
       <div className="card mc-capacitacion">

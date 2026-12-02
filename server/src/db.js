@@ -202,6 +202,15 @@ CREATE TABLE IF NOT EXISTS empleados_propietario (
 );
 
 -- ===== Registro de accesos (entrada/salida) de los empleados del propietario =====
+CREATE TABLE IF NOT EXISTS energia_historial (
+  id             ${T.id},
+  estado         TEXT NOT NULL,          -- normal | averia | mantenimiento | gestion
+  nota           TEXT,
+  horario        TEXT,
+  registrado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  fecha          ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS dependientes_empleado (
   id               ${T.id},
   empleado_id      INTEGER NOT NULL REFERENCES empleados_propietario(id) ON DELETE CASCADE,
@@ -589,6 +598,10 @@ if (!(await tieneColumna('usuarios', 'propietario_id'))) {
 if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0');
 }
+// Número de contrato (NIC) de Edesur de cada propiedad.
+if (!(await tieneColumna('propietarios', 'nic_edesur'))) {
+  await db.exec('ALTER TABLE propietarios ADD COLUMN nic_edesur TEXT');
+}
 // Con quién entró o salió el empleado (sus dependientes), como texto.
 if (!(await tieneColumna('accesos_empleado', 'acompanantes'))) {
   await db.exec('ALTER TABLE accesos_empleado ADD COLUMN acompanantes TEXT');
@@ -705,6 +718,10 @@ for (const d of DOCUMENTOS_BASE) {
 // - gps_token: clave que el proveedor de GPS usa para enviarnos las posiciones.
 const CONFIG_DEFECTO = {
   meta_rondas_turno: '6',
+  // Energía: circuito de Edesur que alimenta el proyecto (según la CDEEE,
+  // Lomas Lindas está en el CSAT101D) y su estado, que actualiza la garita.
+  energia_circuito: 'CSAT101',
+  energia_estado: 'normal',
   // Instrucciones de pago de la cuota que ve el propietario en su portal (editables).
   pago_titular: 'Asociación de Propietarios Centro de Retiro Lomas Lindas',
   pago_instrucciones: 'Después de pagar, envía la foto del comprobante a la oficina indicando tu nombre, tu número de carnet y el mes que estás pagando. La administración registrará el pago y tu saldo se actualizará.',
