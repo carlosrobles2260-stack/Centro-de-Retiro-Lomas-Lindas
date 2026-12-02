@@ -73,6 +73,7 @@ export default function Rondas() {
       </div>
 
       <CrudModule
+        sinEliminar={['seguridad']}
         titulo="Rondas de vigilancia"
         descripcion="Registro de recorridos y puntos de control del personal de seguridad."
         endpoint="/rondas"

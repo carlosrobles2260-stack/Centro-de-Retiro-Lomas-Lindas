@@ -28,12 +28,14 @@ export default function CrudModule({
   onCambio, // callback(filas) tras cada carga (crear/editar/eliminar)
   onCreado, // callback(respuesta) tras crear un registro nuevo
   modulo, // clave de permisos; por defecto se deduce del endpoint (/viajes-vertedero -> viajes_vertedero)
+  sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
-  const { puede } = useAuth();
+  const { puede, usuario } = useAuth();
   const claveModulo = modulo || String(endpoint).replace(/^\//, '').split(/[/?]/)[0].replace(/-/g, '_');
   const escribe = puede(claveModulo, 'escribir');
+  const borra = escribe && !sinEliminar.includes(usuario?.rol);
   const hayAcciones = escribe || accionesExtra.length > 0;
   const POR_PAGINA = 10;
   const [filas, setFilas] = useState([]);
@@ -163,7 +165,7 @@ export default function CrudModule({
                           <button key={a.texto} className={a.clase || 'secundario'} onClick={() => a.onClick(fila)}>{a.texto}</button>
                         ))}
                         {escribe && <button className="secundario" onClick={() => setModal(fila)}>Editar</button>}
-                        {escribe && <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>}
+                        {borra && <button className="peligro" onClick={() => eliminar(fila)}>Eliminar</button>}
                       </div>
                     </td>
                     )}
@@ -194,7 +196,7 @@ export default function CrudModule({
                       <button key={a.texto} className={`${a.clase || 'secundario'} chico`} onClick={() => a.onClick(fila)}>{a.texto}</button>
                     ))}
                     {escribe && <button className="secundario chico" onClick={() => setModal(fila)}>Editar</button>}
-                    {escribe && <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>}
+                    {borra && <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>}
                   </div>}
                 </article>
               );

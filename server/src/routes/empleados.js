@@ -3,8 +3,27 @@ import db from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { calcularPrestaciones } from '../prestaciones.js';
+import { puede } from '../permisos.js';
 
 const router = Router();
+
+// Quien no puede ver la nómina (p. ej. seguridad, que usa la lista de
+// empleados en sus formularios) recibe solo los datos básicos: sin salario,
+// cédula, cuenta bancaria, NSS ni datos personales; y sin prestaciones.
+const BASICOS = ['id', 'nombre', 'puesto', 'departamento', 'telefono', 'activo'];
+const recortar = (e) => (e && typeof e === 'object'
+  ? Object.fromEntries(BASICOS.filter((k) => k in e).map((k) => [k, e[k]])) : e);
+router.use((req, res, next) => {
+  if (puede(req.usuario?.rol, 'nomina', 'leer')) return next();
+  if (/\/prestaciones\/?$/.test(req.path)) return res.status(403).json({ error: 'No tienes permiso para ver prestaciones' });
+  if (req.method === 'GET' && !/\/turnos\/?$/.test(req.path)) {
+    const json = res.json.bind(res);
+    res.json = (d) => json(Array.isArray(d) ? d.map(recortar)
+      : (d && Array.isArray(d.datos)) ? { ...d, datos: d.datos.map(recortar)
+      } : (d && d.id != null ? recortar(d) : d));
+  }
+  next();
+});
 
 // Cálculo de prestaciones laborales (RD). Debe ir antes del CRUD /:id.
 router.get('/:id/prestaciones', ah(async (req, res) => {

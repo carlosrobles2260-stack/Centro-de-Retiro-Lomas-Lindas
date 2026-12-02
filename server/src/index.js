@@ -135,18 +135,25 @@ app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietarios
 app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
 app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);
 app.use('/api/visitantes', requiereAuth, permite('visitantes'), visitantesRoutes);
-app.use('/api/visitas', requiereAuth, permite('visitas'), visitasRoutes);
+// Seguridad registra visitas, rondas y viajes, pero no borra esos registros
+// (igual que los incidentes): la bitácora queda completa.
+const sinBorrarSeguridad = (req, res, next) => (
+  req.method === 'DELETE' && req.usuario?.rol === 'seguridad'
+    ? res.status(403).json({ error: 'Seguridad no puede eliminar registros; pídelo a la oficina.' })
+    : next()
+);
+app.use('/api/visitas', requiereAuth, permite('visitas'), sinBorrarSeguridad, visitasRoutes);
 app.use('/api/incidentes', requiereAuth, permite('incidentes'), incidentesRoutes);
 app.use('/api/tipos-incidencia', requiereAuth, permite('tipos_incidencia'), tiposIncidenciaRoutes);
 app.use('/api/configuracion', requiereAuth, configuracionRoutes);
-app.use('/api/viajes-vertedero', requiereAuth, permite('viajes_vertedero'), viajesVertederoRoutes);
+app.use('/api/viajes-vertedero', requiereAuth, permite('viajes_vertedero'), sinBorrarSeguridad, viajesVertederoRoutes);
 app.use('/api/vehiculos', requiereAuth, permite('vehiculos'), vehiculosRoutes);
 app.use('/api/geocercas', requiereAuth, permite('geocercas'), geocercasRoutes);
 // GPS: la ingesta es pública (autenticada por token); el router gestiona su propia auth.
 app.use('/api/gps', gpsRoutes);
 // Puente de la barrera (caseta): público, con token propio (modo 'local').
 app.use('/api/brazo', brazoRoutes);
-app.use('/api/rondas', requiereAuth, permite('rondas'), rondasRoutes);
+app.use('/api/rondas', requiereAuth, permite('rondas'), sinBorrarSeguridad, rondasRoutes);
 app.use('/api/facturas', requiereAuth, permite('facturas'), facturasRoutes);
 app.use('/api/cuentas-por-cobrar', requiereAuth, permite('cuentas_por_cobrar'), cuentasPorCobrarRoutes);
 app.use('/api/gastos', requiereAuth, permite('gastos'), gastosRoutes);
