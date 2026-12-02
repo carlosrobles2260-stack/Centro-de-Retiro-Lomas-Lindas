@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db.js';
 import { ah } from '../async.js';
-import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword } from '../auth.js';
+import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
 import { enviarEmail } from '../notificaciones.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
@@ -193,6 +193,7 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
       req.params.id,
     ]
   );
+  olvidarUsuario(req.params.id); // el cambio (rol, activo) aplica de inmediato
   res.json({ ok: true });
 }));
 

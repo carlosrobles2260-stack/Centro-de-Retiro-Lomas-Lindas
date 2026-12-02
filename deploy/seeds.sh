@@ -45,6 +45,7 @@ seed-rol-seguridad-a-jefe-garita.js
 seed-garita-telefono.js
 seed-proveedores-servicio.js
 seed-personal-seguridad.js
+seed-desactivar-garita-compartida.js
 restablecer-admin.js
 restablecer-admin-2.js
 seed-acceso-carlos.js

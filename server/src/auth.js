@@ -32,17 +32,40 @@ export function verificarReset(token) {
 }
 
 // Verifica el token JWT del encabezado Authorization: Bearer <token>.
-export function requiereAuth(req, res, next) {
+// Estado vigente de cada cuenta (activa, rol, nombre), guardado 30 s en memoria.
+// Así una cuenta desactivada queda fuera de inmediato aunque su sesión dure
+// 90 días, y un cambio de rol se aplica sin volver a iniciar sesión.
+const vigente = new Map();
+const VIGENCIA_MS = 30 * 1000;
+export function olvidarUsuario(id) { vigente.delete(Number(id)); }
+async function estadoCuenta(id) {
+  const c = vigente.get(Number(id));
+  if (c && Date.now() - c.t < VIGENCIA_MS) return c.u;
+  const { default: db } = await import('./db.js');
+  const u = await db.get('SELECT id, nombre, rol, activo, propietario_id FROM usuarios WHERE id = ?', [id]);
+  vigente.set(Number(id), { t: Date.now(), u: u || null });
+  return u || null;
+}
+
+export async function requiereAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) {
     return res.status(401).json({ error: 'No autenticado' });
   }
+  let datos;
   try {
-    req.usuario = jwt.verify(token, JWT_SECRET);
-    next();
+    datos = jwt.verify(token, JWT_SECRET);
   } catch {
     return res.status(401).json({ error: 'Token inválido o expirado' });
+  }
+  try {
+    const u = await estadoCuenta(datos.id);
+    if (!u || !u.activo) return res.status(401).json({ error: 'Tu cuenta está desactivada. Consulta con la oficina.' });
+    req.usuario = { ...datos, nombre: u.nombre, rol: u.rol, propietario_id: u.propietario_id ?? null };
+    next();
+  } catch (e) {
+    next(e);
   }
 }
 
