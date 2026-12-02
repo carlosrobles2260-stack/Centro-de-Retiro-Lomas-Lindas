@@ -79,7 +79,9 @@ export default function Reportes() {
   const [tipo, setTipo] = useState('financiero');
   const [desde, setDesde] = useState(inicioMes);
   const [hasta, setHasta] = useState(hoy);
-  const [datos, setDatos] = useState(null);
+  // Respuesta del servidor marcada con su tipo de reporte: al cambiar de
+  // reporte no se intenta mostrar el nuevo con los datos del anterior.
+  const [respuesta, setRespuesta] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -89,7 +91,8 @@ export default function Reportes() {
     setCargando(true);
     setError(null);
     try {
-      setDatos(await api.get(def.endpoint(desde, hasta)));
+      const r = await api.get(def.endpoint(desde, hasta));
+      setRespuesta({ tipo, r });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -99,7 +102,8 @@ export default function Reportes() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  const filas = datos ? def.filas(datos) : [];
+  const datos = respuesta?.tipo === tipo ? respuesta.r : null;
+  const filas = (datos && def.filas(datos)) || [];
   const subtitulo = def.conRango ? `Período: ${fecha(desde)} — ${fecha(hasta)}` : `Al ${fecha(hoy)}`;
   const nombreArchivo = `${tipo}_${desde}_${hasta}`;
 
