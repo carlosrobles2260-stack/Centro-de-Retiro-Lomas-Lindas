@@ -1251,3 +1251,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .mi-turno-txt strong { font-size: 17px; }
 .mi-turno-txt span { font-size: 14px; color: var(--texto-suave); }
 .mi-turno-ir { font-size: 26px; color: var(--verde); }
+
+.aviso-nomina { background: #fff8e6; border-color: #f2d07a; margin-bottom: 14px; }
+.aviso-nomina p { margin: 6px 0 0; font-size: 15px; }

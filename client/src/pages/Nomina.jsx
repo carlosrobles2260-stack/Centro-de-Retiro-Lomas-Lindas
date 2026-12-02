@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { dinero, hoyLocal } from '../lib/format.jsx';
@@ -140,6 +141,18 @@ export default function Nomina() {
 
       {data && (
         <>
+          {(() => {
+            // Empleados activos sin salario: saldrían en la nómina con RD$0.
+            const sin = (data.empleados || []).filter((e) => !Number(e.salario_mensual ?? e.salario ?? e.bruto));
+            if (!sin.length) return null;
+            return (
+              <div className="card aviso-nomina">
+                <strong>⚠️ {sin.length} {sin.length === 1 ? 'empleado no tiene' : 'empleados no tienen'} salario registrado</strong>
+                <p>Saldrían en la nómina con RD$0.00: {sin.map((e) => e.nombre).join(', ')}.</p>
+                <p>Complétalo en <Link to="/empleados">Personal → Empleados</Link> → Editar → Salario mensual.</p>
+              </div>
+            );
+          })()}
           <div className="barra">
             <div className="descripcion">Deducciones de ley: AFP {(data.tasas.afp * 100).toFixed(2)}% · SFS {(data.tasas.sfs * 100).toFixed(2)}% · ISR según escala DGII (exento hasta {dinero(data.tasas.isr_exento)}/año).</div>
             <div className="filtros">
