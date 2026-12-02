@@ -45,8 +45,8 @@ export default function Capacitacion() {
 
   if (sel) {
     return (
-      <div className="cap-visor">
-        <div className="barra">
+      <div className={`cap-visor ${sel.archivo.startsWith('guia-') ? 'guia' : ''}`}>
+        <div className="barra cap-visor-barra">
           <button className="secundario" onClick={() => setSel(null)}>← Volver a los cursos</button>
           <a className="secundario-link chico" href={`/${sel.archivo}`} target="_blank" rel="noreferrer">Abrir en pestaña nueva</a>
         </div>
