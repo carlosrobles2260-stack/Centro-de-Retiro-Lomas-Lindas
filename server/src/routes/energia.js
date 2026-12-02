@@ -34,10 +34,16 @@ router.get('/', ah(async (req, res) => {
     nota: c.energia_nota || '',
     horario: c.energia_horario || '',
     actualizado_en: c.energia_actualizado_en || null,
-    actualizado_por: c.energia_actualizado_por || null,
+    actualizado_por: c.energia_actualizado_por || null,  // se reemplaza abajo por el nombre actual
     puede_cambiar: rol === 'admin' || QUIEN_CAMBIA.includes(rol),
     puede_cambiar_circuito: ['admin', 'administracion'].includes(rol),
   };
+  // Quién actualizó: el nombre ACTUAL del usuario (con alias), según el último
+  // registro del historial; si no hay historial, el texto guardado.
+  const ultimo = await db.get(
+    `SELECT ${SQL.conAlias('u')} AS nombre FROM energia_historial h JOIN usuarios u ON u.id = h.registrado_por ORDER BY h.id DESC LIMIT 1`
+  );
+  if (ultimo?.nombre) resp.actualizado_por = ultimo.nombre;
   if ((rol === 'propietario' || rol === 'inquilino') && req.usuario.propietario_id) {
     const p = await db.get('SELECT nic_edesur FROM propietarios WHERE id = ?', [req.usuario.propietario_id]);
     resp.nic = p?.nic_edesur || '';
