@@ -885,3 +885,21 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .wa-link { display: inline-flex; align-items: center; gap: 4px; background: #25d366; color: #fff !important;
   font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; text-decoration: none; white-space: nowrap; line-height: 1.2; }
 .wa-link:active { opacity: .7; }
+
+/* ===== Tarjeta del clima (Lomas Lindas · Pedro Brand) ===== */
+.clima { margin-top: 14px; background: linear-gradient(135deg, #2b6cb0 0%, #4a90d9 100%); color: #fff; border: none; }
+.clima a { color: #fff; }
+.clima-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; opacity: .95; }
+.clima-mas { font-weight: 600; text-decoration: underline; white-space: nowrap; flex: none; }
+.clima-lugar { min-width: 0; }
+.clima-ahora { display: flex; align-items: center; gap: 14px; margin: 10px 0 6px; flex-wrap: wrap; }
+.clima-icono { font-size: 46px; line-height: 1; }
+.clima-temp { font-size: 42px; font-weight: 800; line-height: 1; }
+.clima-texto { font-size: 15px; opacity: .95; }
+.clima-datos { list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 13px; display: grid; gap: 2px; text-align: right; }
+.clima-datos strong { font-weight: 700; }
+.clima-dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); }
+.clima-dia { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 13px; }
+.clima-dia-nom { text-transform: capitalize; opacity: .9; }
+.clima-dia-ic { font-size: 22px; }
+.clima-dia-ll { font-size: 12px; opacity: .9; }

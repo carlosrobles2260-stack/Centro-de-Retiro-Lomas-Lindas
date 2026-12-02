@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { dinero, fechaHora, fecha, Badge } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import Clima from '../components/Clima.jsx';
 
 export default function Dashboard() {
   const { usuario } = useAuth();
@@ -20,6 +21,7 @@ export default function Dashboard() {
     <div>
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
+      <div style={{ marginBottom: 18 }}><Clima /></div>
 
       <div className="grupo-seccion">
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Seguridad y accesos</h3>
