@@ -46,6 +46,7 @@ export default function Usuarios() {
               {f.activo && Number(f.debe_cambiar) === 1 && (
                 <span className="badge amarillo" style={{ marginLeft: 6 }} title="Todavía no ha entrado a crear su propia contraseña">Falta su primer acceso</span>
               )}
+              {Number(f.telegram) === 1 && <span title="Puede recuperar su contraseña por Telegram" style={{ marginLeft: 6 }}>📲</span>}
             </>
           ),
         },

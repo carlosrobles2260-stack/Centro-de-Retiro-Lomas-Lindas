@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import CampoPassword from '../components/CampoPassword.jsx';
@@ -12,6 +12,9 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [tg, setTg] = useState(null); // bot de Telegram para recuperar la clave
+
+  useEffect(() => { api.get('/telegram/info').then((r) => r?.activo && setTg(r.bot)).catch(() => {}); }, []);
 
   async function enviar(e) {
     e.preventDefault();
@@ -93,6 +96,13 @@ export default function Login() {
                 <button type="submit" disabled={cargando}>{cargando ? 'Enviando...' : 'Enviar enlace'}</button>
                 {error && <p className="error">{error}</p>}
               </>
+            )}
+            {tg && (
+              <div className="tg-login">
+                <p>¿No tiene correo, o no le llega? <b>Pídala por Telegram.</b></p>
+                <a className="boton-tg" href={`https://t.me/${tg}`} target="_blank" rel="noopener noreferrer">📲 Recuperar por Telegram</a>
+                <p className="tg-login-nota">En el bot, toque «🔑 Olvidé mi contraseña». La primera vez le pedirá compartir su número.</p>
+              </div>
             )}
             <button type="button" className="enlace-texto" onClick={() => cambiarModo('login')}>
               ← Volver al inicio de sesión

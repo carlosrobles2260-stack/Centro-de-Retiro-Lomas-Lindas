@@ -119,7 +119,8 @@ router.post('/restablecer', ah(async (req, res) => {
   }
 
   const hash = bcrypt.hashSync(String(password), 10);
-  await db.run('UPDATE usuarios SET password = ? WHERE id = ?', [hash, usuario.id]);
+  // La creó la propia persona con su enlace: ya no es temporal.
+  await db.run('UPDATE usuarios SET password = ?, debe_cambiar = 0 WHERE id = ?', [hash, usuario.id]);
   res.json({ ok: true });
 }));
 
@@ -128,7 +129,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, propietario_id, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));

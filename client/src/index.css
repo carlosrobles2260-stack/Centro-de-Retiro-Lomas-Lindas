@@ -1321,3 +1321,14 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .sug-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .sug-chip { background: #fff; color: var(--verde, #2e6b4f); border: 1px solid var(--borde, #e5e2da); border-radius: 18px; padding: 7px 14px; font-weight: 600; font-size: 15px; }
 .sug-chip.sel { background: var(--verde, #2e6b4f); color: #fff; border-color: var(--verde, #2e6b4f); }
+
+/* Telegram: vincular la cuenta y recuperar la contraseña */
+.tg-vincular { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; border-left: 4px solid #2aabee; }
+.tg-vincular .tg-ico { font-size: 30px; line-height: 1; }
+.tg-vincular p { margin: 4px 0 8px; color: var(--texto-suave); font-size: 15px; }
+.tg-vincular .tg-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.tg-vincular .tg-nota { font-size: 13px; margin: 8px 0 0; }
+.tg-login { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde, #ddd); text-align: center; }
+.tg-login p { margin: 0 0 10px; font-size: 15px; }
+.tg-login .tg-login-nota { font-size: 13px; color: var(--texto-suave); margin: 10px 0 0; }
+.boton-tg { display: inline-block; background: #2aabee; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 10px; }

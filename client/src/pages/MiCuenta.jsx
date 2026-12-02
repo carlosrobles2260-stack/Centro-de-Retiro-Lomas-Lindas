@@ -6,6 +6,7 @@ import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import MisServicios from '../components/MisServicios.jsx';
+import VincularTelegram from '../components/VincularTelegram.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
@@ -491,6 +492,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
         <p className="descripcion">{esInq ? 'Te avisamos de las actividades de la asociación y del pago de tus servicios.' : 'Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.'}</p>
         <ActivarNotificaciones />
       </div>
+      <VincularTelegram />
       <div className="card mc-capacitacion">
         <div>
           <strong>Aprende a usar tu portal</strong>

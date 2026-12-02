@@ -103,6 +103,65 @@ function ConfiguracionSMTP() {
   );
 }
 
+// Bot de Telegram para recuperar contraseñas. Solo administración.
+function ConfiguracionTelegram() {
+  const [cfg, setCfg] = useState(null);
+  const [abierto, setAbierto] = useState(false);
+  const [token, setToken] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => { api.get('/telegram/config').then(setCfg).catch((e) => setError(e.message)); }, []);
+
+  async function guardar() {
+    setGuardando(true); setMsg(null); setError(null);
+    try {
+      const r = await api.put('/telegram/config', { token });
+      setCfg(r); setToken('');
+      setMsg(`✅ Bot conectado: @${r.bot}. Ya se puede usar para recuperar contraseñas.`);
+    } catch (e) { setError(e.message); }
+    finally { setGuardando(false); }
+  }
+
+  if (error && !cfg) return <p className="error">{error}</p>;
+  if (!cfg) return null;
+  const listo = cfg.token_set && cfg.bot && cfg.webhook?.url && !cfg.webhook?.error;
+
+  return (
+    <div className="card" style={{ marginBottom: 18 }}>
+      <div className="barra" style={{ cursor: 'pointer' }} onClick={() => setAbierto((v) => !v)}>
+        <h3 style={{ margin: 0 }}>Bot de Telegram (recuperar contraseña) {listo ? '🟢 activo' : '⚪ inactivo'}</h3>
+        <button type="button" className="secundario chico">{abierto ? 'Ocultar' : 'Configurar'}</button>
+      </div>
+      {abierto && (
+        <div style={{ marginTop: 12 }}>
+          {cfg.bot && (
+            <p className="descripcion" style={{ marginTop: 0 }}>
+              Bot: <a href={`https://t.me/${cfg.bot}`} target="_blank" rel="noopener noreferrer"><b>@{cfg.bot}</b></a> · Personas vinculadas: <b>{cfg.vinculados}</b>
+              {cfg.webhook?.error && <><br /><span className="error">⚠️ Telegram informa: {cfg.webhook.error}</span></>}
+            </p>
+          )}
+          <ol className="descripcion" style={{ paddingLeft: 20 }}>
+            <li>En Telegram, abra <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer"><b>@BotFather</b></a> y escriba <b>/newbot</b>.</li>
+            <li>Nombre: <b>Lomas Lindas</b>. Usuario: uno que termine en <b>bot</b> (p. ej. <b>LomasLindasBot</b>).</li>
+            <li>BotFather responde con una clave larga (números, dos puntos y letras). Cópiela y péguela aquí.</li>
+          </ol>
+          {msg && <p className="ok-msg">{msg}</p>}
+          {error && <p className="error">{error}</p>}
+          <div className="campo">
+            <label>Clave del bot {cfg.token_set && <span style={{ color: 'var(--texto-suave)', fontWeight: 400 }}>(ya guardada; pegue otra solo si quiere cambiar de bot)</span>}</label>
+            <input type="password" value={token} placeholder={cfg.token_set ? '•••••••• (sin cambios)' : '123456789:AA...'} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
+          </div>
+          <div className="pie-modal" style={{ justifyContent: 'flex-start' }}>
+            <button type="button" onClick={guardar} disabled={guardando || !token.trim()}>{guardando ? 'Conectando...' : 'Guardar y conectar'}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Notificaciones() {
   const { usuario, puede } = useAuth();
   const puedeReenviar = puede('notificaciones', 'escribir');
@@ -146,6 +205,7 @@ export default function Notificaciones() {
       </p>
 
       {esAdmin && <ConfiguracionSMTP />}
+      {esAdmin && <ConfiguracionTelegram />}
 
       <div className="barra">
         <div className="filtros">

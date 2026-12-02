@@ -4,6 +4,7 @@ import cors from 'cors';
 
 import { requiereAuth, requiereRol } from './auth.js';
 import authRoutes from './routes/auth.js';
+import telegramRoutes from './routes/telegram.js';
 import empleadosRoutes from './routes/empleados.js';
 import turnosRoutes from './routes/turnos.js';
 import propietariosRoutes from './routes/propietarios.js';
@@ -118,6 +119,8 @@ app.get('/cuenta/:token', async (req, res) => {
 
 // Autenticación (login es público; el resto protegido dentro del router)
 app.use('/api/auth', authRoutes);
+// Bot de Telegram: el webhook y /info son públicos; el resto pide sesión dentro del router.
+app.use('/api/telegram', telegramRoutes);
 
 // Todas las rutas siguientes requieren sesión iniciada. El candado permite()
 // aplica los permisos dinámicos (GET=leer, otros=escribir) por módulo y rol.

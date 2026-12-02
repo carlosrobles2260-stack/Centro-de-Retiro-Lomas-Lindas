@@ -751,6 +751,15 @@ if (!(await tieneColumna('visitantes', 'inquilino_id'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN inquilino_id INTEGER REFERENCES usuarios(id)');
 }
 // Código de acceso propio del inquilino (su pase QR no es el del propietario).
+// Chat de Telegram vinculado (para recuperar la contraseña por el bot).
+if (!(await tieneColumna('usuarios', 'telegram_chat_id'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN telegram_chat_id TEXT');
+}
+// Código de un solo uso para vincular Telegram desde la app (y su vencimiento).
+if (!(await tieneColumna('usuarios', 'telegram_codigo'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN telegram_codigo TEXT');
+  await db.exec('ALTER TABLE usuarios ADD COLUMN telegram_codigo_vence TEXT');
+}
 if (!(await tieneColumna('usuarios', 'codigo'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN codigo TEXT');
 }
