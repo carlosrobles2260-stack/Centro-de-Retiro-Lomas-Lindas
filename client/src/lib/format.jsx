@@ -54,5 +54,9 @@ export function hoyLocal() {
 // «Nombre (Alias)» si la persona tiene alias (p. ej. «Frandivel Silva Victorino (Wilson)»).
 export function nombreConAlias(o) {
   if (!o) return '';
-  return o.alias ? `${o.nombre} (${o.alias})` : o.nombre;
+  if (!o.alias) return o.nombre;
+  // No repetir el alias si ya es una palabra del nombre (p. ej. «Jhoseth» en «Jhoseth Acevedo»).
+  const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const palabras = norm(o.nombre).split(/\s+/);
+  return palabras.includes(norm(o.alias)) ? o.nombre : `${o.nombre} (${o.alias})`;
 }
