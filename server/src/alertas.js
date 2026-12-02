@@ -19,6 +19,13 @@ function isoFecha(v) {
   if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`;
   return String(v).slice(0, 10);
 }
+// Horas transcurridas desde una marca de tiempo (Date de PostgreSQL, o texto
+// UTC «yyyy-mm-dd hh:mm:ss» de SQLite). Infinity si no se puede leer.
+function horasDesde(v) {
+  const t = v instanceof Date ? v.getTime()
+    : Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(String(v)) ? String(v) : String(v).replace(' ', 'T') + 'Z');
+  return Number.isFinite(t) ? (Date.now() - t) / 3600000 : Infinity;
+}
 // Días entre dos fechas yyyy-mm-dd (b - a).
 export function dias(a, b) {
   return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
@@ -117,6 +124,9 @@ async function revisarActividades(hoy) {
   for (const a of acts) {
     const d = dias(hoy, a.fecha);
     if (d !== 0 && d !== 1) continue;
+    // Recién publicada (menos de 12 h): el aviso de «nueva» ya trae la fecha y
+    // la hora; no se manda además el recordatorio, para no avisar dos veces seguidas.
+    if (horasDesde(a.creado_en) < 12) continue;
     for (const u of await destinatariosActividad({ recordatorio: true })) {
       if (await avisar(u.id, {
         tipo: 'actividad', clave: `act:${a.id}:${d === 0 ? 'hoy' : 'manana'}`, enlace: u.enlace,
