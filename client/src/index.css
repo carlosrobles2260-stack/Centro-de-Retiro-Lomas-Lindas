@@ -1300,3 +1300,5 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 /* Solo la primera letra en mayúscula (capitalize ponía «Quema De Basura»). */
 .primera-mayus { display: inline-block; }
 .primera-mayus::first-letter { text-transform: uppercase; }
+
+.inc-nota { margin-top: 8px; background: #f3f5f3; border-left: 4px solid #6b7b72; border-radius: 8px; padding: 6px 10px; font-size: 14px; }

@@ -35,6 +35,7 @@ const etiquetaInvolucrado = (v) => INVOLUCRADOS.find((i) => i.valor === v)?.labe
 export default function Incidentes() {
   // Seguridad reporta y edita; eliminar es solo para la oficina.
   const { usuario, puede } = useAuth();
+  const puedeResponder = ['admin', 'administracion', 'supervisor', 'jefe_garita'].includes(usuario?.rol);
   const puedeEliminar = usuario?.rol === 'admin' || usuario?.rol === 'administracion';
   const escribe = puede('incidentes', 'escribir');
   const [filas, setFilas] = useState([]);
@@ -148,9 +149,10 @@ export default function Incidentes() {
                       ))}
                     </div>
                   )}
+                  {i.nota_interna && <div className="inc-nota">🛡️ <b>Nota de seguridad:</b> {i.nota_interna}</div>}
                   {i.origen === 'residente' && (i.respuesta
                     ? <div className="den-respuesta"><b>💬 Respuesta al residente</b><p>{i.respuesta}</p></div>
-                    : <div className="inc-pendiente">⏳ Falta responder al residente (toca «Editar»)</div>)}
+                    : <div className="inc-pendiente">⏳ Falta responder al residente{puedeResponder ? ' (toca «Editar»)' : ' (lo hace el supervisor, la garita o la oficina)'}</div>)}
                   <div className="inc-acc">
                     {escribe && <button className="secundario" onClick={() => setModal(i)}>Editar</button>}
                     {puedeEliminar && <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>}
@@ -190,7 +192,10 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     responsable_id: incidente.responsable_id || '',
     propietario_id: incidente.propietario_id || '',
     respuesta: incidente.respuesta || '',
+    nota_interna: incidente.nota_interna || '',
   });
+  const { usuario: yoUsuario } = useAuth();
+  const respondeResidente = ['admin', 'administracion', 'supervisor', 'jefe_garita'].includes(yoUsuario?.rol);
   const [gps, setGps] = useState(incidente.lat != null ? { lat: incidente.lat, lng: incidente.lng, precision: incidente.precision_m } : null);
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
   const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
@@ -327,6 +332,16 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
         </div>
 
         {incidente.origen === 'residente' && (
+          <div className="campo">
+            <label>🛡️ Nota interna (lo que hizo seguridad; el residente no la ve)</label>
+            <TextoDictado rows={2} value={datos.nota_interna} onChange={(v) => set('nota_interna', v)}
+              placeholder="Ej.: Llegué a las 10:40 p. m., hablé con el encargado y apagaron la música." />
+          </div>
+        )}
+        {incidente.origen === 'residente' && !respondeResidente && incidente.respuesta && (
+          <div className="den-respuesta"><b>💬 Respuesta enviada al residente</b><p>{incidente.respuesta}</p></div>
+        )}
+        {incidente.origen === 'residente' && respondeResidente && (
           <div className="campo den-resp-campo">
             <label>💬 Respuesta al residente (la verá en su portal)</label>
             <TextoDictado rows={3} value={datos.respuesta} onChange={(v) => set('respuesta', v)}

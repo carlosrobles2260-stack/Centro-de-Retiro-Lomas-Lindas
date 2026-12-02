@@ -112,7 +112,11 @@ router.put('/:id', ah(async (req, res) => {
   if (!actual) return res.status(404).json({ error: 'No encontrado' });
 
   const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
-  const respuesta = req.body?.respuesta === undefined ? actual.respuesta : (String(req.body.respuesta || '').trim().slice(0, 1500) || null);
+  // La respuesta oficial al residente la escriben el supervisor, la garita y la oficina (no la patrulla).
+  const RESPONDEN = ['admin', 'administracion', 'supervisor', 'jefe_garita'];
+  const respuesta = req.body?.respuesta === undefined || !RESPONDEN.includes(req.usuario?.rol)
+    ? actual.respuesta : (String(req.body.respuesta || '').trim().slice(0, 1500) || null);
+  const notaInterna = req.body?.nota_interna === undefined ? actual.nota_interna : (String(req.body.nota_interna || '').trim().slice(0, 1500) || null);
   let foto = foto_base64 ? guardarImagenBase64(foto_base64) : actual.foto;
   // Las fotos nuevas se agregan a las existentes (no las reemplazan).
   const nuevas = guardarVarias(fotos_base64);
@@ -131,6 +135,7 @@ router.put('/:id', ah(async (req, res) => {
       foto, extras.length ? JSON.stringify(extras) : null, req.params.id,
     ]
   );
+  if (notaInterna !== actual.nota_interna) await db.run('UPDATE incidentes SET nota_interna = ? WHERE id = ?', [notaInterna, req.params.id]);
   if (req.body?.gps !== undefined) {
     const g = leerGps(req.body.gps);
     await db.run('UPDATE incidentes SET lat = ?, lng = ?, precision_m = ? WHERE id = ?', [g?.lat ?? null, g?.lng ?? null, g?.precision ?? null, req.params.id]);
