@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
 import { fechaHora, edad } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
@@ -125,7 +126,7 @@ function ModalDependientes({ empleado, onCerrar }) {
         <div className="campo"><label>Documento (opcional)</label>
           <input value={nuevo.documento} onChange={(e) => setNuevo({ ...nuevo, documento: e.target.value })} /></div>
         <div className="campo"><label>Foto (para que el guardia lo reconozca)</label>
-          <input key={claveArchivo} type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && archivoAImagenBase64(e.target.files[0], 900).then(setFoto)} />
+          <ElegirArchivo inputKey={claveArchivo} texto="📷 Tomar o elegir foto" onChange={(e) => e.target.files?.[0] && archivoAImagenBase64(e.target.files[0], 900).then(setFoto)} />
           {foto && <img src={foto} alt="Vista previa" style={{ marginTop: 8, width: 90, height: 90, objectFit: 'cover', borderRadius: 12 }} />}
         </div>
         {error && <p className="error">{error}</p>}

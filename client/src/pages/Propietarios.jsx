@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -402,7 +403,7 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
 
         <div className="campo">
           <label>Fotos del frente de la propiedad</label>
-          <input type="file" accept="image/*" capture="environment" multiple onChange={agregarFotos} />
+          <ElegirArchivo multiple capture="environment" onChange={agregarFotos} />
           {(fotos.length > 0 || nuevas.length > 0) && (
             <div className="galeria-fotos">
               {fotos.map((f, i) => (

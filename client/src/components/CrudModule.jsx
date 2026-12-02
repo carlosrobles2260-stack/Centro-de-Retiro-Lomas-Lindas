@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ElegirArchivo from './ElegirArchivo.jsx';
 import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -289,9 +290,9 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
               />
             ) : c.type === 'file' ? (
               <div>
-                <input
-                  type="file"
+                <ElegirArchivo
                   accept={c.accept || undefined}
+                  texto={c.imagen ? '📷 Tomar o elegir foto' : '📎 Elegir archivo'}
                   onChange={(e) => leerArchivo(c.base64Campo || `${c.name}_base64`, e.target.files?.[0], c.imagen)}
                 />
                 {c.imagen && (datos[c.base64Campo || `${c.name}_base64`] || valores[c.name]) && (

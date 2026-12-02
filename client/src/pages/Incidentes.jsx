@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Badge, fechaHora, nombreConAlias } from '../lib/format.jsx';
@@ -112,11 +113,12 @@ export default function Incidentes() {
                     {i.involucrado && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
                   </div>
                   <p className="inc-desc">{i.descripcion}</p>
-                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre) && (
+                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre) && (
                     <div className="inc-meta">
                       {i.ubicacion && <span>📍 {i.ubicacion}</span>}
                       {i.propietario_nombre && <span>🏠 {i.propietario_nombre}{i.propiedad ? ` · ${i.propiedad}` : ''}</span>}
                       {i.responsable_nombre && <span>👤 Responsable: {i.responsable_nombre}</span>}
+                      {i.reportado_por_nombre && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
                     </div>
                   )}
                   {fotos.length > 0 && (
@@ -273,7 +275,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
 
         <div className="campo">
           <label>Fotos de evidencia {existentes.length + fotosNuevas.length > 0 && `(${existentes.length + fotosNuevas.length})`}</label>
-          <input type="file" accept="image/*" multiple onChange={elegirFotos} />
+          <ElegirArchivo multiple onChange={elegirFotos} />
           {(existentes.length > 0 || fotosNuevas.length > 0) && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               {existentes.map((f) => <img key={f} src={f} alt="evidencia" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />)}
