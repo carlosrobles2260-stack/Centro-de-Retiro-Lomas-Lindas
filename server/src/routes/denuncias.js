@@ -8,7 +8,7 @@ import express from 'express';
 import db from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
-import { guardarImagenBase64, guardarVideo } from '../fotos.js';
+import { guardarImagenBase64, guardarVideo, leerGps } from '../fotos.js';
 import { avisar } from '../alertas.js';
 
 const router = Router();
@@ -19,7 +19,7 @@ const videosDe = (i) => { try { return JSON.parse(i.videos || '[]'); } catch { r
 // GET /api/denuncias -> mis denuncias + los tipos para el formulario.
 router.get('/', RESIDENTE, ah(async (req, res) => {
   const lista = await db.all(
-    "SELECT id, tipo, descripcion, ubicacion, norma, gravedad, estado, respuesta, respondido_en, fecha, foto, fotos_extra, videos FROM incidentes WHERE origen = 'residente' AND reportado_por = ? ORDER BY id DESC",
+    "SELECT id, tipo, descripcion, ubicacion, norma, gravedad, estado, respuesta, respondido_en, fecha, foto, fotos_extra, videos, lat, lng FROM incidentes WHERE origen = 'residente' AND reportado_por = ? ORDER BY id DESC",
     [req.usuario.id]
   );
   const tipos = (await db.all('SELECT nombre FROM tipos_incidencia WHERE activo = 1 ORDER BY nombre')).map((t) => t.nombre);
@@ -33,20 +33,24 @@ router.post('/', RESIDENTE, ah(async (req, res) => {
   const tipo = String(b.tipo || 'Otro').trim().slice(0, 80);
   const urgente = !!b.urgente;
   const fotos = (Array.isArray(b.fotos_base64) ? b.fotos_base64 : []).slice(0, 6).map((f) => guardarImagenBase64(f)).filter(Boolean);
+  const gps = leerGps(b.gps);
   const prop = req.usuario.propietario_id ? await db.get('SELECT propiedad FROM propietarios WHERE id = ?', [req.usuario.propietario_id]) : null;
   const info = await db.run(
-    `INSERT INTO incidentes (tipo, descripcion, ubicacion, norma, gravedad, estado, reportado_por, involucrado, origen, foto, fotos_extra)
-     VALUES (?, ?, ?, ?, ?, 'abierto', ?, 'propietario', 'residente', ?, ?)`,
+    `INSERT INTO incidentes (tipo, descripcion, ubicacion, norma, gravedad, estado, reportado_por, involucrado, origen, foto, fotos_extra, lat, lng, precision_m)
+     VALUES (?, ?, ?, ?, ?, 'abierto', ?, 'propietario', 'residente', ?, ?, ?, ?, ?)`,
     [tipo, descripcion, String(b.ubicacion || '').trim().slice(0, 150) || null, String(b.norma || '').trim().slice(0, 200) || null,
-      urgente ? 'alta' : 'media', req.usuario.id, fotos[0] || null, fotos.length > 1 ? JSON.stringify(fotos.slice(1)) : null]
+      urgente ? 'alta' : 'media', req.usuario.id, fotos[0] || null, fotos.length > 1 ? JSON.stringify(fotos.slice(1)) : null,
+      gps?.lat ?? null, gps?.lng ?? null, gps?.precision ?? null]
   );
-  // Aviso al supervisor, a la garita y a la oficina (campanita y celular).
-  const destinos = await db.all("SELECT id FROM usuarios WHERE activo = 1 AND rol IN ('admin', 'administracion', 'supervisor', 'jefe_garita')");
+  // Aviso al supervisor, a la garita y a la oficina (campanita y celular). Si es
+  // urgente o trae ubicación, también a la patrulla, para que llegue al lugar.
+  const roles = ['admin', 'administracion', 'supervisor', 'jefe_garita', ...(urgente || gps ? ['patrullero'] : [])];
+  const destinos = await db.all(`SELECT id FROM usuarios WHERE activo = 1 AND rol IN (${roles.map(() => '?').join(', ')})`, roles);
   for (const u of destinos) {
     avisar(u.id, {
       tipo: 'denuncia', clave: `den-nueva:${info.lastID}`, enlace: '/incidentes',
       titulo: `${urgente ? '🚨 Denuncia urgente' : '📣 Nueva denuncia'}: ${tipo}`,
-      mensaje: `${prop?.propiedad ? `Desde ${prop.propiedad}. ` : ''}${descripcion.slice(0, 120)}`,
+      mensaje: `${gps ? '📍 Con ubicación GPS. ' : ''}${prop?.propiedad ? `Desde ${prop.propiedad}. ` : ''}${descripcion.slice(0, 120)}`,
     }).catch(() => {});
   }
   res.status(201).json({ id: info.lastID });

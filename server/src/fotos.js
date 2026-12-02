@@ -64,3 +64,10 @@ export function guardarVideo(buffer, contentType, prefijo = 'inc') {
   fs.writeFileSync(path.join(dir, nombre), buffer);
   return `/uploads/incidentes/videos/${nombre}`;
 }
+
+// Ubicación GPS enviada por el celular: { lat, lng, precision } dentro de rangos válidos, o null.
+export function leerGps(g) {
+  const lat = Number(g?.lat); const lng = Number(g?.lng); const p = Number(g?.precision);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, precision: Number.isFinite(p) && p >= 0 ? Math.round(p) : null };
+}

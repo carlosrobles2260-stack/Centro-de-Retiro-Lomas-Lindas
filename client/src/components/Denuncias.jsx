@@ -9,11 +9,12 @@ import { fechaHora } from '../lib/format.jsx';
 import TextoDictado from './TextoDictado.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import { BotonVideo, subirVideoA } from './GrabarVideo.jsx';
+import UbicacionGPS, { enlaceMapa } from './UbicacionGPS.jsx';
 
 const ESTADO = { abierto: ['📥 Recibida', 'azul'], en_proceso: ['🔎 En proceso', 'amarillo'], cerrado: ['✅ Resuelta', 'verde'] };
 
 function Formulario({ tipos, alCerrar, alGuardar, irA }) {
-  const [f, setF] = useState({ tipo: '', descripcion: '', ubicacion: '', norma: '', urgente: false });
+  const [f, setF] = useState({ tipo: '', descripcion: '', ubicacion: '', norma: '', urgente: false, gps: null });
   const [fotos, setFotos] = useState([]);
   const [videos, setVideos] = useState([]);
   const [estado, setEstado] = useState(null);
@@ -51,7 +52,13 @@ function Formulario({ tipos, alCerrar, alGuardar, irA }) {
           <TextoDictado rows={4} value={f.descripcion} onChange={(v) => pon('descripcion', v)} required
             placeholder="Qué pasó, cuándo y desde qué hora. Puedes tocar 🎤 Dictar y hablar." />
         </div>
-        <div className="campo"><label>Lugar o propiedad</label><input value={f.ubicacion} onChange={(e) => pon('ubicacion', e.target.value)} placeholder="Ej.: Solar 120, calle 3, área verde" maxLength={150} /></div>
+        <label className="ag-check den-urgente"><input type="checkbox" checked={f.urgente} onChange={(e) => pon('urgente', e.target.checked)} /> 🚨 Es urgente: está pasando ahora</label>
+        {f.urgente && <p className="dic-aviso">Si hay peligro, llama también a la garita: 📞 809-350-4505.</p>}
+        <div className="campo"><label>¿Dónde está pasando?</label>
+          <UbicacionGPS valor={f.gps} onChange={(v) => pon('gps', v)} automatico={f.urgente} />
+          <p className="descripcion" style={{ margin: '4px 0 6px' }}>Con tu ubicación, la patrulla llega directo. Solo la ven la oficina y seguridad.</p>
+          <input value={f.ubicacion} onChange={(e) => pon('ubicacion', e.target.value)} placeholder="Y/o escribe el lugar: Solar 120, calle 3, área verde…" maxLength={150} />
+        </div>
         <div className="campo"><label>Norma que se incumple (opcional)</label>
           <input value={f.norma} onChange={(e) => pon('norma', e.target.value)} placeholder="Ej.: Normas de convivencia, art. 5 (ruidos)" maxLength={200} />
           <button type="button" className="av-link" onClick={() => irA('normativas')}>📜 Ver normas de convivencia</button>
@@ -66,8 +73,6 @@ function Formulario({ tipos, alCerrar, alGuardar, irA }) {
           {videos.length < 3 && <BotonVideo onListo={(v) => setVideos((a) => [...a, v])} />}
           {videos.map((v, k) => <div key={k} className="vid-nuevos">🎬 Video {k + 1} listo ({(v.size / 1048576).toFixed(1)} MB) <button type="button" className="av-link" onClick={() => setVideos((a) => a.filter((_, i) => i !== k))}>Quitar</button></div>)}
         </div>
-        <label className="ag-check"><input type="checkbox" checked={f.urgente} onChange={(e) => pon('urgente', e.target.checked)} /> Es urgente (está pasando ahora)</label>
-        {f.urgente && <p className="dic-aviso">Si hay peligro, llama también a la garita: 📞 809-350-4505.</p>}
         {estado && <p className="ok-msg">{estado}</p>}
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
@@ -98,6 +103,7 @@ export default function Denuncias({ irA }) {
           <div key={d.id} className="card den-item">
             <div className="den-cab"><strong>{d.tipo}</strong><span className={`badge ${ESTADO[d.estado]?.[1] || 'gris'}`}>{ESTADO[d.estado]?.[0] || d.estado}</span></div>
             <small className="ag-meta">{fechaHora(d.fecha)}{d.ubicacion ? ` · 📍 ${d.ubicacion}` : ''}{d.gravedad === 'alta' ? ' · 🚨 Urgente' : ''}</small>
+            {d.lat != null && <a className="ag-meta" href={enlaceMapa(d.lat, d.lng)} target="_blank" rel="noreferrer">🗺️ Ubicación que enviaste</a>}
             <p className="ag-desc">{d.descripcion}</p>
             {d.norma && <div className="ag-meta">📜 {d.norma}</div>}
             {(d.fotos.length > 0 || d.videos.length > 0) && (

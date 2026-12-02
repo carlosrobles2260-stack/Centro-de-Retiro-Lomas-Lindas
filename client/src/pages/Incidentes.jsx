@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { BotonVideo, subirVideo } from '../components/GrabarVideo.jsx';
+import UbicacionGPS, { enlaceComoLlegar } from '../components/UbicacionGPS.jsx';
+import { Link } from 'react-router-dom';
 import TextoDictado from '../components/TextoDictado.jsx';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
@@ -123,9 +125,10 @@ export default function Incidentes() {
                     {i.involucrado && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
                   </div>
                   <p className="inc-desc">{i.descripcion}</p>
-                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre || i.norma) && (
+                  {(i.ubicacion || i.lat != null || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre || i.norma) && (
                     <div className="inc-meta">
                       {i.ubicacion && <span>📍 {i.ubicacion}</span>}
+                      {i.lat != null && <span className="inc-gps"><a href={enlaceComoLlegar(i.lat, i.lng)} target="_blank" rel="noreferrer">🧭 Cómo llegar</a> · <Link to={`/mapa?inc=${i.id}`}>🗺️ Ver en el mapa</Link>{i.precision_m != null ? ` · ±${Math.round(i.precision_m)} m` : ''}</span>}
                       {i.propietario_nombre && <span>🏠 {i.propietario_nombre}{i.propiedad ? ` · ${i.propiedad}` : ''}</span>}
                       {i.responsable_nombre && <span>👤 Responsable: {i.responsable_nombre}</span>}
                       {i.reportado_por_nombre && i.origen !== 'residente' && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
@@ -188,6 +191,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     propietario_id: incidente.propietario_id || '',
     respuesta: incidente.respuesta || '',
   });
+  const [gps, setGps] = useState(incidente.lat != null ? { lat: incidente.lat, lng: incidente.lng, precision: incidente.precision_m } : null);
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
   const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
   const [subiendo, setSubiendo] = useState(null);
@@ -214,7 +218,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     setGuardando(true);
     setError(null);
     try {
-      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null };
+      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null, gps };
       if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
       const r = esNuevo ? await api.post('/incidentes', payload) : await api.put(`/incidentes/${incidente.id}`, payload);
       const id = esNuevo ? r?.id : incidente.id;
@@ -288,6 +292,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
             <input value={datos.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Dónde ocurrió" />
           </div>
         </div>
+        <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} /></div>
 
         <div className="fila">
           <div className="campo">

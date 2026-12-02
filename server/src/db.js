@@ -604,7 +604,7 @@ for (const t of ['empleados', 'usuarios']) {
   if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
 }
 // Denuncias de residentes: origen del incidente, norma incumplida y respuesta al residente.
-for (const [col, tipo] of [['origen', "TEXT DEFAULT 'seguridad'"], ['norma', 'TEXT'], ['respuesta', 'TEXT'], ['respondido_en', 'TEXT'], ['respondido_por', 'INTEGER']]) {
+for (const [col, tipo] of [['lat', 'REAL'], ['lng', 'REAL'], ['precision_m', 'REAL'], ['origen', "TEXT DEFAULT 'seguridad'"], ['norma', 'TEXT'], ['respuesta', 'TEXT'], ['respondido_en', 'TEXT'], ['respondido_por', 'INTEGER']]) {
   if (!(await tieneColumna('incidentes', col))) await db.exec(`ALTER TABLE incidentes ADD COLUMN ${col} ${tipo}`);
 }
 // Videos de evidencia de los incidentes (arreglo JSON de rutas /uploads/...).

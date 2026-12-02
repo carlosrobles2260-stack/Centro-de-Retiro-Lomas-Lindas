@@ -21,6 +21,9 @@ export default function Mapa() {
   const mapa = useRef(null);
   const capaVehiculos = useRef(null);
   const capaGeocercas = useRef(null);
+  const capaIncidentes = useRef(null);
+  const enfocarInc = useRef(new URLSearchParams(window.location.search).get('inc'));
+  const [incidentes, setIncidentes] = useState([]);
   const ajustado = useRef(false);
 
   const [datos, setDatos] = useState({ vehiculos: [], geocercas: [] });
@@ -31,6 +34,7 @@ export default function Mapa() {
     try {
       const d = await api.get('/gps/posiciones');
       setDatos(d);
+      api.get('/incidentes/en-mapa').then(setIncidentes).catch(() => setIncidentes([]));
       setError(null);
       setActualizado(new Date());
     } catch (e) {
@@ -48,6 +52,7 @@ export default function Mapa() {
     }).addTo(m);
     capaGeocercas.current = L.layerGroup().addTo(m);
     capaVehiculos.current = L.layerGroup().addTo(m);
+    capaIncidentes.current = L.layerGroup().addTo(m);
     mapa.current = m;
     cargar();
     return () => { m.remove(); mapa.current = null; };
@@ -90,11 +95,28 @@ export default function Mapa() {
       puntos.push([v.lat, v.lng]);
     }
 
+    // Denuncias e incidentes abiertos con ubicación (para que la patrulla llegue).
+    capaIncidentes.current.clearLayers();
+    let foco = null;
+    for (const i of incidentes) {
+      const den = i.origen === 'residente';
+      const icono = L.divIcon({ className: 'veh-icono', html: `<div class="inc-pin ${i.gravedad === 'alta' || i.gravedad === 'critica' ? 'urg' : ''}">${den ? '📣' : '⚠️'}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+      const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const mk = L.marker([i.lat, i.lng], { icon: icono }).bindPopup(
+        `<b>${den ? 'Denuncia' : 'Incidente'}: ${esc(i.tipo)}</b><br>${esc((i.descripcion || '').slice(0, 140))}${i.ubicacion ? `<br>📍 ${esc(i.ubicacion)}` : ''}` +
+        `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}&travelmode=driving" target="_blank" rel="noreferrer">🧭 Cómo llegar</a>`
+      ).addTo(capaIncidentes.current);
+      if (i.precision_m) L.circle([i.lat, i.lng], { radius: Math.min(i.precision_m, 300), color: '#c0392b', weight: 1, fillOpacity: 0.08 }).addTo(capaIncidentes.current);
+      if (String(i.id) === enfocarInc.current) foco = { mk, i };
+      puntos.push([i.lat, i.lng]);
+    }
+    if (foco) { m.setView([foco.i.lat, foco.i.lng], 17); foco.mk.openPopup(); enfocarInc.current = null; ajustado.current = true; }
+
     if (!ajustado.current && puntos.length > 0) {
       m.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 });
       ajustado.current = true;
     }
-  }, [datos]);
+  }, [datos, incidentes]);
 
   const conSenal = datos.vehiculos.filter((v) => v.lat != null);
   const sinSenal = datos.vehiculos.filter((v) => v.lat == null);
@@ -105,7 +127,7 @@ export default function Mapa() {
         <div>
           <h2>Mapa en tiempo real</h2>
           <p className="descripcion">
-            Ubicación de los vehículos según su GPS. Se actualiza cada 15 segundos.
+            Vehículos según su GPS, y denuncias e incidentes abiertos con ubicación (📣 / ⚠️; toca el punto y luego «Cómo llegar»). Se actualiza cada 15 segundos.
             {actualizado && ` Última actualización: ${actualizado.toLocaleTimeString('es-SV')}.`}
           </p>
         </div>
@@ -117,6 +139,17 @@ export default function Mapa() {
       <div className="mapa-layout">
         <div ref={contenedor} className="mapa-lienzo" />
         <aside className="mapa-panel">
+          {incidentes.length > 0 && (
+            <>
+              <h3>Denuncias e incidentes abiertos</h3>
+              {incidentes.map((i) => (
+                <div key={i.id} className="veh-fila" onClick={() => { mapa.current?.setView([i.lat, i.lng], 17); }}>
+                  <span className="veh-emoji">{i.origen === 'residente' ? '📣' : '⚠️'}</span>
+                  <div><strong>{i.tipo}</strong><div className="veh-meta">{i.ubicacion || 'Con ubicación GPS'} · {horaCorta(i.fecha)}</div></div>
+                </div>
+              ))}
+            </>
+          )}
           <h3>Vehículos</h3>
           {datos.vehiculos.length === 0 && (
             <p className="descripcion">Aún no hay vehículos. {esAdmin ? 'Regístralos en «Vehículos».' : 'La oficina los registra en «Vehículos».'}</p>

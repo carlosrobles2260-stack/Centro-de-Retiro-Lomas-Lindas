@@ -2,7 +2,7 @@ import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
-import { guardarImagenBase64, guardarVideo } from '../fotos.js';
+import { guardarImagenBase64, guardarVideo, leerGps } from '../fotos.js';
 import { avisar } from '../alertas.js';
 import express from 'express';
 import { enviarEmail } from '../notificaciones.js';
@@ -67,6 +67,14 @@ router.get('/', ah(async (req, res) => {
   await responderLista(req, res, SELECT_INCIDENTE + where + ' ORDER BY i.fecha DESC', params);
 }));
 
+// GET /api/incidentes/en-mapa -> incidentes y denuncias abiertos con ubicación GPS (últimos 7 días).
+router.get('/en-mapa', ah(async (req, res) => {
+  const desde = new Date(Date.now() - 7 * 86400000).toISOString();
+  res.json(await db.all(
+    `SELECT i.id, i.tipo, i.descripcion, i.ubicacion, i.gravedad, i.estado, i.origen, i.fecha, i.lat, i.lng, i.precision_m
+       FROM incidentes i WHERE i.lat IS NOT NULL AND i.estado <> 'cerrado' AND i.fecha >= ? ORDER BY i.fecha DESC LIMIT 100`, [desde]));
+}));
+
 // GET /api/incidentes/:id
 router.get('/:id', ah(async (req, res) => {
   const fila = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id]);
@@ -83,13 +91,14 @@ router.post('/', ah(async (req, res) => {
   const extras = guardarVarias(fotos_base64);
   if (!foto && extras.length) foto = extras.shift();
   const info = await db.run(
-    `INSERT INTO incidentes (tipo, descripcion, ubicacion, gravedad, estado, reportado_por, responsable_id, propietario_id, involucrado, foto, fotos_extra)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO incidentes (tipo, descripcion, ubicacion, gravedad, estado, reportado_por, responsable_id, propietario_id, involucrado, foto, fotos_extra, lat, lng, precision_m)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       tipo ?? 'otro', descripcion, ubicacion ?? null,
       gravedad ?? 'baja', estado ?? 'abierto',
       req.usuario?.id ?? null, responsable_id || null, propietario_id || null, involucrado || null, foto,
       extras.length ? JSON.stringify(extras) : null,
+      leerGps(req.body?.gps)?.lat ?? null, leerGps(req.body?.gps)?.lng ?? null, leerGps(req.body?.gps)?.precision ?? null,
     ]
   );
   const creado = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [info.lastID]);
@@ -122,6 +131,10 @@ router.put('/:id', ah(async (req, res) => {
       foto, extras.length ? JSON.stringify(extras) : null, req.params.id,
     ]
   );
+  if (req.body?.gps !== undefined) {
+    const g = leerGps(req.body.gps);
+    await db.run('UPDATE incidentes SET lat = ?, lng = ?, precision_m = ? WHERE id = ?', [g?.lat ?? null, g?.lng ?? null, g?.precision ?? null, req.params.id]);
+  }
   // Denuncia de un residente: guardar la respuesta y avisarle si cambió el estado o la respuesta.
   if (actual.origen === 'residente') {
     const nuevoEstado = estado ?? actual.estado;

@@ -1278,3 +1278,14 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .inc-denuncia small { font-weight: 400; color: var(--texto-suave); }
 .inc-pendiente { margin-top: 8px; color: #8a5a00; background: #fff8e6; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
 .den-resp-campo { background: #f4f9f6; border: 1px solid #cfe5d7; border-radius: 10px; padding: 10px; }
+
+/* ===== Ubicación GPS ===== */
+.gps-boton { background: #eef7f1; color: var(--verde); border: 1px solid #b9d8c6; padding: 10px 16px; font-size: 15px; }
+.gps-boton:hover { background: #dbeee2; color: var(--verde); }
+.gps-ok { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; background: #eef7f1; border: 1px solid #b9d8c6; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.gps-ok > span { font-weight: 600; color: var(--verde); }
+.gps-ok small { flex-basis: 100%; color: #8a5a00; }
+.den-urgente { font-weight: 600; }
+.inc-gps a { font-weight: 600; }
+.inc-pin { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 3px solid #d98e04; display: grid; place-items: center; font-size: 17px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.inc-pin.urg { border-color: #c0392b; animation: dic-latido 1.2s infinite; }
