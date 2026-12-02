@@ -18,11 +18,15 @@ export default function Dashboard() {
   if (error) return <p className="error">{error}</p>;
   if (!d) return <div className="cargando">Cargando panel...</div>;
 
+  // La garita ve primero sus números de seguridad; energía y clima van debajo.
+  const esGarita = ['seguridad', 'supervisor', 'jefe_garita', 'patrullero'].includes(usuario?.rol);
+  const energiaYClima = <div style={{ marginBottom: 18, display: 'grid', gap: 14 }}><Energia /><Clima /></div>;
+
   return (
     <div>
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
-      <div style={{ marginBottom: 18, display: 'grid', gap: 14 }}><Energia /><Clima /></div>
+      {!esGarita && energiaYClima}
 
       <div className="grupo-seccion">
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Seguridad y accesos</h3>
@@ -35,6 +39,7 @@ export default function Dashboard() {
           <Stat etiqueta="Incidentes abiertos" valor={d.seguridad.incidentesAbiertos} color="rojo" />
         </div>
       </div>
+      {esGarita && <div style={{ marginTop: 18 }}>{energiaYClima}</div>}
 
       {d.finanzas && <div style={{ marginTop: 24 }}>
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Finanzas (mes actual)</h3>
