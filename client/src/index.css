@@ -1291,3 +1291,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .inc-pin.urg { border-color: #c0392b; animation: dic-latido 1.2s infinite; }
 
 .den-ubic { display: block; margin-top: 2px; }
+
+.mc-ver-todo { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 2px 0 16px; padding: 12px;
+  background: #fff; color: var(--verde); border: 1.5px dashed #9cc4ad; border-radius: 14px; font-size: 17px; }
+.mc-ver-todo:hover { background: var(--verde-muy-claro); color: var(--verde); }
+.mc-ver-todo small { font-weight: 400; font-size: 13px; color: var(--texto-suave); }

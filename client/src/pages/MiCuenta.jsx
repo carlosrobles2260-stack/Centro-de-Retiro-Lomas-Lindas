@@ -456,23 +456,16 @@ function ReportarGarita({ numero, propiedad, ir }) {
   );
 }
 
-function InicioResumen({ datos, ir, esInq }) {
+function InicioResumen({ datos, ir, esInq, abrirMenu }) {
+  // Solo los 6 más usados; el resto está en el menú ☰ (abrirMenu).
   const accesos = [
-    { c: 'perfil', t: 'Mi perfil', i: '👤' },
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    { c: 'familia', t: 'Núcleo familiar', i: '👪' },
     { c: 'invitados', t: 'Invitados', i: '✉️' },
-    { c: 'agenda', t: 'Agenda', i: '🗓️' },
-    { c: 'servicios', t: 'Mis servicios', i: '💡' },
-    { c: 'proveedores', t: 'Proveedores', i: '🛠️' },
+    esInq ? { c: 'familia', t: 'Núcleo familiar', i: '👪' } : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'denuncias', t: 'Denuncias', i: '📣' },
-    { c: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
-    !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
-    { c: 'normativas', t: 'Normativas', i: '📜' },
-    { c: 'historia', t: 'Nuestra historia', i: '📖' },
-    { c: 'actividades', t: 'Actividades realizadas', i: '📸' },
-    { c: 'contactos', t: 'Contactos de interés', i: '📞' },
-  ].filter(Boolean);
+    { c: 'agenda', t: 'Agenda', i: '🗓️' },
+    { c: 'proveedores', t: 'Proveedores', i: '🛠️' },
+  ];
   return (
     <>
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
@@ -489,6 +482,7 @@ function InicioResumen({ datos, ir, esInq }) {
           </button>
         ))}
       </div>
+      <button type="button" className="mc-ver-todo" onClick={abrirMenu}>☰ Ver todas las opciones <small>Perfil, familia, servicios, normativas, contactos…</small></button>
       <Energia residente />
       <Clima />
       <DirectivaInicio directiva={datos.directiva} />
@@ -850,7 +844,7 @@ export default function MiCuenta() {
         ) : (
           <>
             {vista !== 'inicio' && <h2 className="mc-vista-tit">{tituloVista}</h2>}
-            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} />}
+            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} abrirMenu={() => setMenuAbierto(true)} />}
             {vista === 'perfil' && <MiPerfil datos={datos} usuario={usuario} />}
             {vista === 'pase' && <PaseAcceso />}
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}
