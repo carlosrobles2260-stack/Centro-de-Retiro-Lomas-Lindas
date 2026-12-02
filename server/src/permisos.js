@@ -68,11 +68,12 @@ const DEFECTO = {
     r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
       'vehiculos', 'geocercas', 'notificaciones', 'directiva', 'turnos'],
   },
-  // Supervisor de seguridad: lo mismo que el guardia y además maneja los turnos.
+  // Supervisor de seguridad: todo lo del Jefe de garita y además maneja los
+  // turnos y elimina visitas registradas por error.
   supervisor: {
-    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'turnos'],
-    r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
-      'vehiculos', 'geocercas', 'notificaciones', 'directiva'],
+    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'turnos', 'visitantes', 'notificaciones'],
+    r: ['panel', 'propietarios', 'empleados', 'tipos_incidencia',
+      'vehiculos', 'geocercas', 'directiva'],
   },
   // Patrullero: recorre el proyecto. Registra rondas e incidentes y consulta
   // propietarios, visitantes (para verificar a alguien), mapa y sus turnos.
@@ -122,6 +123,9 @@ export async function inicializarPermisos() {
     { marca: 'permiso_seguridad_turnos_lectura_2026', rol: 'seguridad', modulo: 'turnos', leer: 1, escribir: 0 },
     // 2026-12: el Jefe de garita es el vigilante del portón: consulta los turnos.
     { marca: 'permiso_jefe_garita_turnos_lectura_2026', rol: 'jefe_garita', modulo: 'turnos', leer: 1, escribir: 0 },
+    // 2026-12: el Supervisor puede todo lo del Jefe de garita: visitantes y reenviar notificaciones.
+    { marca: 'permiso_supervisor_visitantes_2026', rol: 'supervisor', modulo: 'visitantes', leer: 1, escribir: 1 },
+    { marca: 'permiso_supervisor_notificaciones_2026', rol: 'supervisor', modulo: 'notificaciones', leer: 1, escribir: 1 },
   ];
   for (const a of AJUSTES) {
     const hecho = await db.get('SELECT 1 AS x FROM configuracion WHERE clave = ?', [a.marca]);

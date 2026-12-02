@@ -157,8 +157,8 @@ const sinBorrarSeguridad = sinBorrarPara(['seguridad', 'supervisor', 'patrullero
 // quede constancia de todo lo que pasó por el portón; las registradas por error
 // las elimina el Supervisor de seguridad o la oficina.
 const sinBorrarVisitas = sinBorrarPara(['seguridad', 'jefe_garita', 'patrullero'], 'al supervisor o a la oficina');
-// Crea y edita visitantes, pero no los elimina (la oficina).
-const sinBorrarVisitantes = sinBorrarPara(['jefe_garita']);
+// Crean y editan visitantes, pero no los eliminan (la oficina).
+const sinBorrarVisitantes = sinBorrarPara(['jefe_garita', 'supervisor']);
 app.use('/api/visitantes', requiereAuth, permite('visitantes'), sinBorrarVisitantes, visitantesRoutes);
 app.use('/api/visitas', requiereAuth, permite('visitas'), sinBorrarVisitas, visitasRoutes);
 app.use('/api/incidentes', requiereAuth, permite('incidentes'), incidentesRoutes);
