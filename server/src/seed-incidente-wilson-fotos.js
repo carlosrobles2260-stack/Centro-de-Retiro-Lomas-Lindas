@@ -1,5 +1,5 @@
 // Cierra el incidente del 10-nov-2026 (escombros en la zona de poda, reportado
-// por Wilson) y le pone sus 3 fotos de evidencia. Una sola vez (marca).
+// por Wilson) y le pone sus 6 fotos de evidencia. Una sola vez (marca).
 // Uso: docker compose exec -T server node src/seed-incidente-wilson-fotos.js
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,8 @@ import db from './db.js';
 import { UPLOADS_DIR } from './fotos.js';
 
 const MARCA = 'incidente_wilson_fotos_2026_12';
-const FOTOS = ['2026-11-10_1137_1.jpg', '2026-11-10_1137_2.jpg', '2026-11-10_1137_3.jpg'];
+// Las 6 fotos originales que Wilson mandó por WhatsApp (en el orden del chat).
+const FOTOS = [1, 2, 3, 4, 5, 6].map((n) => `2026-11-10_1137_${n}.jpg`);
 
 if (await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARCA])) {
   console.log('• incidente del 10-nov ya cerrado con fotos antes. No se hace nada.');
