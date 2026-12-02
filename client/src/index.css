@@ -407,6 +407,8 @@ td .acciones .acc-acceso { min-width: 104px; }
   }
   .topbar-movil img { width: 34px; height: 34px; background: #fff; border-radius: 8px; padding: 3px; }
   .topbar-movil strong { font-size: 17px; }
+  .topbar-titulo { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .topbar-titulo > span { font-size: 11px; letter-spacing: .4px; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hamburguesa { background: transparent; color: #fff; font-size: 26px; line-height: 1; padding: 4px 8px; }
   .hamburguesa:hover { background: rgba(255,255,255,.12); }
   .topbar-movil .salir-movil { margin-left: auto; background: rgba(255,255,255,.18); color: #fff; font-size: 14px; padding: 7px 14px; border-radius: 8px; }
@@ -854,3 +856,10 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 
 /* Accesos del Inicio: si queda un botón solo en la última fila, ocupa el ancho completo. */
 .mc-accesos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Celular pequeño: «Equipo de Seguridad» (sin «Portal del») para que no se corte. */
+@media (max-width: 380px) {
+  .topbar-titulo .tt-largo { display: none; }
+  .topbar-titulo > span { letter-spacing: 0; }
+  .topbar-movil { gap: 8px; }
+}

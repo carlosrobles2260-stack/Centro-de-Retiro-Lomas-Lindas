@@ -102,6 +102,8 @@ const TODOS_LOS_GRUPOS = MENU.map((s) => s.grupo);
 
 export default function Layout() {
   const { usuario, logout } = useAuth();
+  // Subtítulo del encabezado según el rol (como «Portal del propietario»).
+  const subtitulo = usuario?.rol === 'seguridad' ? 'Portal del Equipo de Seguridad' : 'Centro de Retiro · ERP';
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [colapsados, setColapsados] = useState(() => new Set(TODOS_LOS_GRUPOS));
   const [lateralOculta, setLateralOculta] = useState(() => {
@@ -131,7 +133,12 @@ export default function Layout() {
       <header className="topbar-movil">
         <button className="hamburguesa" aria-label="Abrir menú" onClick={() => setMenuAbierto(true)}>☰</button>
         <img src="/emblema.png" alt="" />
-        <strong>Lomas Lindas</strong>
+        <div className="topbar-titulo">
+          <strong>Lomas Lindas</strong>
+          {usuario?.rol === 'seguridad' && (
+            <span><span className="tt-largo">Portal del </span>Equipo de Seguridad</span>
+          )}
+        </div>
         <button className="salir-movil" onClick={logout}>Salir</button>
       </header>
 
@@ -142,7 +149,7 @@ export default function Layout() {
           <img src="/emblema.png" alt="" className="marca-logo" />
           <div>
             <strong>Lomas Lindas</strong>
-            <span>Centro de Retiro · ERP</span>
+            <span>{subtitulo}</span>
             <span className="marca-version">{VERSION}</span>
           </div>
         </div>
