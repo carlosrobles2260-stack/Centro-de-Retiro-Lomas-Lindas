@@ -43,6 +43,7 @@ export default function Incidentes() {
   const [modal, setModal] = useState(null); // null | {} nuevo | fila editar
   const [filtroEstado, setFiltroEstado] = useState('');
   const [filtroGravedad, setFiltroGravedad] = useState('');
+  const [soloDenuncias, setSoloDenuncias] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
@@ -52,6 +53,7 @@ export default function Incidentes() {
     const qs = new URLSearchParams();
     if (filtroEstado) qs.set('estado', filtroEstado);
     if (filtroGravedad) qs.set('gravedad', filtroGravedad);
+    if (soloDenuncias) qs.set('origen', 'residente');
     qs.set('pagina', String(pagina));
     qs.set('limite', '10');
     const r = await api.get('/incidentes?' + qs.toString());
@@ -60,10 +62,10 @@ export default function Incidentes() {
     setPaginas(Array.isArray(r) ? 1 : (r.paginas || 1));
     setTotal(Array.isArray(r) ? lista.length : (r.total || 0));
     setCargando(false);
-  }, [filtroEstado, filtroGravedad, pagina]);
+  }, [filtroEstado, filtroGravedad, soloDenuncias, pagina]);
 
   useEffect(() => { cargar(); }, [cargar]);
-  useEffect(() => { setPagina(1); }, [filtroEstado, filtroGravedad]);
+  useEffect(() => { setPagina(1); }, [filtroEstado, filtroGravedad, soloDenuncias]);
   useEffect(() => {
     api.get('/empleados').then(setEmpleados).catch(() => {});
     api.get('/propietarios').then(setPropietarios).catch(() => {});
@@ -96,6 +98,7 @@ export default function Incidentes() {
             <option value="">Gravedad: todas</option>
             {GRAVEDADES.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
+          <label className="ag-check" style={{ margin: 0 }}><input type="checkbox" checked={soloDenuncias} onChange={(e) => setSoloDenuncias(e.target.checked)} /> 📣 Solo denuncias de residentes</label>
         </div>
       </div>
 
@@ -114,17 +117,19 @@ export default function Incidentes() {
                     <span className="inc-fecha">{fechaHora(i.fecha)}</span>
                     <span className="inc-badges"><Badge estado={i.gravedad} /> <Badge estado={i.estado} /></span>
                   </div>
+                  {i.origen === 'residente' && <div className="inc-denuncia">📣 Denuncia de residente{i.reportado_por_nombre ? ` · ${i.reportado_por_nombre}` : ''} <small>(identidad reservada)</small></div>}
                   <div className="inc-tipo">
                     {i.tipo}
                     {i.involucrado && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
                   </div>
                   <p className="inc-desc">{i.descripcion}</p>
-                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre) && (
+                  {(i.ubicacion || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre || i.norma) && (
                     <div className="inc-meta">
                       {i.ubicacion && <span>📍 {i.ubicacion}</span>}
                       {i.propietario_nombre && <span>🏠 {i.propietario_nombre}{i.propiedad ? ` · ${i.propiedad}` : ''}</span>}
                       {i.responsable_nombre && <span>👤 Responsable: {i.responsable_nombre}</span>}
-                      {i.reportado_por_nombre && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
+                      {i.reportado_por_nombre && i.origen !== 'residente' && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
+                      {i.norma && <span>📜 {i.norma}</span>}
                     </div>
                   )}
                   {videosDe(i).length > 0 && (
@@ -140,6 +145,9 @@ export default function Incidentes() {
                       ))}
                     </div>
                   )}
+                  {i.origen === 'residente' && (i.respuesta
+                    ? <div className="den-respuesta"><b>💬 Respuesta al residente</b><p>{i.respuesta}</p></div>
+                    : <div className="inc-pendiente">⏳ Falta responder al residente (toca «Editar»)</div>)}
                   <div className="inc-acc">
                     {escribe && <button className="secundario" onClick={() => setModal(i)}>Editar</button>}
                     {puedeEliminar && <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>}
@@ -178,6 +186,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     ubicacion: incidente.ubicacion || '',
     responsable_id: incidente.responsable_id || '',
     propietario_id: incidente.propietario_id || '',
+    respuesta: incidente.respuesta || '',
   });
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
   const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
@@ -311,6 +320,15 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
             </div>
           )}
         </div>
+
+        {incidente.origen === 'residente' && (
+          <div className="campo den-resp-campo">
+            <label>💬 Respuesta al residente (la verá en su portal)</label>
+            <TextoDictado rows={3} value={datos.respuesta} onChange={(v) => set('respuesta', v)}
+              placeholder="Ej.: Se habló con el vecino del Solar 120 y se comprometió a bajar el volumen después de las 10 p. m." />
+            <p className="descripcion" style={{ margin: '4px 0 0' }}>Al guardar, al residente le llega un aviso con el estado y esta respuesta. No incluyas datos personales de otros vecinos.</p>
+          </div>
+        )}
 
         <div className="campo">
           <label>Video con voz {videosExistentes.length + videosNuevos.length > 0 && `(${videosExistentes.length + videosNuevos.length})`}</label>

@@ -24,6 +24,8 @@ import avisosRoutes from './routes/avisos.js';
 import agendaRoutes from './routes/agenda.js';
 import serviciosRoutes from './routes/servicios.js';
 import proveedoresRoutes from './routes/proveedores.js';
+import denunciasRoutes from './routes/denuncias.js';
+import avisosSeguridadRoutes from './routes/avisosSeguridad.js';
 import viajesVertederoRoutes from './routes/viajesVertedero.js';
 import vehiculosRoutes from './routes/vehiculos.js';
 import geocercasRoutes from './routes/geocercas.js';
@@ -147,6 +149,8 @@ app.use('/api/avisos', requiereAuth, avisosRoutes);
 app.use('/api/agenda', requiereAuth, agendaRoutes);
 app.use('/api/servicios', requiereAuth, serviciosRoutes);
 app.use('/api/proveedores', requiereAuth, proveedoresRoutes);
+app.use('/api/denuncias', requiereAuth, denunciasRoutes);
+app.use('/api/avisos-seguridad', requiereAuth, avisosSeguridadRoutes);
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
 const sinBorrarPara = (roles, quien = 'a la oficina') => (req, res, next) => (

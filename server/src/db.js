@@ -306,6 +306,17 @@ CREATE TABLE IF NOT EXISTS turnos_cambios (
   creado_en    ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+CREATE TABLE IF NOT EXISTS avisos_seguridad (
+  id            ${T.id},
+  titulo        TEXT NOT NULL,
+  mensaje       TEXT NOT NULL,
+  nivel         TEXT NOT NULL DEFAULT 'precaucion',  -- informativo | precaucion | urgente
+  vigente_hasta TEXT,                                 -- yyyy-mm-dd (se deja de mostrar en el Inicio)
+  publicado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  activo        INTEGER NOT NULL DEFAULT 1,
+  creado_en     ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS energia_historial (
   id             ${T.id},
   estado         TEXT NOT NULL,          -- normal | averia | mantenimiento | gestion
@@ -591,6 +602,10 @@ for (const col of ['anio_desde', 'anio_hasta']) {
 // Alias (apodo con que se conoce a la persona, p. ej. «Wilson»).
 for (const t of ['empleados', 'usuarios']) {
   if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
+}
+// Denuncias de residentes: origen del incidente, norma incumplida y respuesta al residente.
+for (const [col, tipo] of [['origen', "TEXT DEFAULT 'seguridad'"], ['norma', 'TEXT'], ['respuesta', 'TEXT'], ['respondido_en', 'TEXT'], ['respondido_por', 'INTEGER']]) {
+  if (!(await tieneColumna('incidentes', col))) await db.exec(`ALTER TABLE incidentes ADD COLUMN ${col} ${tipo}`);
 }
 // Videos de evidencia de los incidentes (arreglo JSON de rutas /uploads/...).
 if (!(await tieneColumna('incidentes', 'videos'))) await db.exec('ALTER TABLE incidentes ADD COLUMN videos TEXT');

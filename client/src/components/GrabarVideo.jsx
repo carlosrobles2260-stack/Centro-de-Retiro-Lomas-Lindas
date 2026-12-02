@@ -97,10 +97,15 @@ function Grabadora({ onCerrar, onListo }) {
 
 // Sube un video a un incidente (cuerpo = el archivo). Devuelve la lista de videos.
 export async function subirVideo(incidenteId, blob, alProgreso) {
+  return subirVideoA(`/api/incidentes/${incidenteId}/video`, blob, alProgreso);
+}
+
+// Sube un video a cualquier ruta que lo reciba como archivo (p. ej. denuncias).
+export async function subirVideoA(url, blob, alProgreso) {
   const token = localStorage.getItem('ll_token');
   return new Promise((resolver, rechazar) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `/api/incidentes/${incidenteId}/video`);
+    x.open('POST', url);
     if (token) x.setRequestHeader('Authorization', `Bearer ${token}`);
     x.setRequestHeader('Content-Type', (blob.type || 'video/webm').split(';')[0]);
     x.upload.onprogress = (e) => { if (e.lengthComputable && alProgreso) alProgreso(Math.round((e.loaded / e.total) * 100)); };

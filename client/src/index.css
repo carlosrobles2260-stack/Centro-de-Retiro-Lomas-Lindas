@@ -1254,3 +1254,27 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 
 .aviso-nomina { background: #fff8e6; border-color: #f2d07a; margin-bottom: 14px; }
 .aviso-nomina p { margin: 6px 0 0; font-size: 15px; }
+
+/* ===== Denuncias y avisos de seguridad ===== */
+.denuncias, .avisos-seg { max-width: 760px; }
+.den-nueva { margin-bottom: 12px; font-size: 16px; }
+.den-reservada { background: #eef4ff; border: 1px solid #c4d5f3; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 0 0 12px; }
+.den-item, .avs-item { padding: 14px; margin-bottom: 10px; }
+.den-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.den-fotos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.den-fotos img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; }
+.den-fotos video { width: 100%; max-width: 320px; border-radius: 8px; background: #000; }
+.den-fotos span { position: relative; }
+.den-fotos span button { position: absolute; top: 2px; right: 2px; padding: 0 7px; background: var(--rojo); font-size: 14px; }
+.den-respuesta { margin-top: 10px; background: #eef7f1; border-left: 4px solid var(--verde); border-radius: 8px; padding: 8px 12px; }
+.den-respuesta p { margin: 4px 0; white-space: pre-line; }
+.den-respuesta small { color: var(--texto-suave); }
+.avs-item.n-urgente { border-left: 5px solid var(--rojo); }
+.avs-item.n-precaucion { border-left: 5px solid var(--amarillo); }
+.avs-item.n-informativo { border-left: 5px solid var(--azul); }
+.avs-vigentes { margin-bottom: 4px; }
+.mc-garita-den { flex-basis: 100%; text-align: left; font-size: 14px; }
+.inc-denuncia { display: inline-block; background: #eef4ff; color: #2b5aa8; border-radius: 8px; padding: 3px 10px; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.inc-denuncia small { font-weight: 400; color: var(--texto-suave); }
+.inc-pendiente { margin-top: 8px; color: #8a5a00; background: #fff8e6; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.den-resp-campo { background: #f4f9f6; border: 1px solid #cfe5d7; border-radius: 10px; padding: 10px; }

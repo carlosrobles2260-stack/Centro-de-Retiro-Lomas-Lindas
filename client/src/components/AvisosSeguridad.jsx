@@ -1,0 +1,45 @@
+// Avisos de seguridad para los residentes (sin nombres) y su tarjeta en el Inicio.
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
+import { fechaHora } from '../lib/format.jsx';
+
+export const NIVEL = { informativo: ['ℹ️', 'Informativo', 'azul'], precaucion: ['⚠️', 'Precaución', 'amarillo'], urgente: ['🚨', 'Urgente', 'rojo'] };
+
+export function AvisoTarjeta({ a, acciones }) {
+  const [i, t, c] = NIVEL[a.nivel] || NIVEL.precaucion;
+  return (
+    <div className={`card avs-item n-${a.nivel}`}>
+      <div className="den-cab"><strong>{i} {a.titulo}</strong><span className={`badge ${c}`}>{t}</span></div>
+      <p className="ag-desc">{a.mensaje}</p>
+      <small className="ag-meta">{fechaHora(a.creado_en)}{a.vigente_hasta ? ` · vigente hasta el ${new Date(a.vigente_hasta + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}` : ''}{a.publicado_por_nombre ? ` · ${a.publicado_por_nombre}` : ''}</small>
+      {acciones}
+    </div>
+  );
+}
+
+// Lista completa (portal).
+export default function AvisosSeguridad() {
+  const [lista, setLista] = useState(null);
+  useEffect(() => { api.get('/avisos-seguridad').then(setLista).catch(() => setLista([])); }, []);
+  return (
+    <div className="avisos-seg">
+      <p className="descripcion">Avisos del equipo de seguridad y de la oficina sobre situaciones en Lomas Lindas. Te llegan también a la campanita 🔔.</p>
+      {!lista ? <div className="cargando">Cargando…</div> : lista.length === 0
+        ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay avisos de seguridad.</p></div>
+        : lista.map((a) => <AvisoTarjeta key={a.id} a={a} />)}
+    </div>
+  );
+}
+
+// Inicio: solo los vigentes; nada si no hay.
+export function AvisosVigentes({ alVerTodo }) {
+  const [lista, setLista] = useState([]);
+  useEffect(() => { api.get('/avisos-seguridad?vigentes=1').then(setLista).catch(() => {}); }, []);
+  if (!lista.length) return null;
+  return (
+    <div className="avs-vigentes">
+      {lista.slice(0, 2).map((a) => <AvisoTarjeta key={a.id} a={a} />)}
+      {lista.length > 2 && <button type="button" className="av-link" onClick={alVerTodo}>Ver los {lista.length} avisos →</button>}
+    </div>
+  );
+}

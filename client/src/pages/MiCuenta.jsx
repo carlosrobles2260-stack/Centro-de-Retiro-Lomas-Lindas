@@ -7,6 +7,8 @@ import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
+import Denuncias from '../components/Denuncias.jsx';
+import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
@@ -433,7 +435,7 @@ function TarjetaSaldo({ datos }) {
 // Inicio: resumen y accesos rápidos.
 // Línea de la garita para reportar un incidente: llamar o escribir por WhatsApp
 // (con un mensaje ya iniciado que dice quién reporta y de qué propiedad).
-function ReportarGarita({ numero, propiedad }) {
+function ReportarGarita({ numero, propiedad, ir }) {
   const { usuario } = useAuth();
   if (!numero) return null;
   const nombre = usuario?.nombre || '';
@@ -449,6 +451,7 @@ function ReportarGarita({ numero, propiedad }) {
         <a className="mc-garita-llamar" href={`tel:${numeroParaMarcar(numero)}`}>📞 Llamar</a>
         {wa && <a className="mc-garita-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
       </div>
+      {ir && <button type="button" className="av-link mc-garita-den" onClick={() => ir('denuncias')}>📣 ¿No es urgente? Haz una denuncia con fotos y seguimiento →</button>}
     </div>
   );
 }
@@ -462,6 +465,8 @@ function InicioResumen({ datos, ir, esInq }) {
     { c: 'agenda', t: 'Agenda', i: '🗓️' },
     { c: 'servicios', t: 'Mis servicios', i: '💡' },
     { c: 'proveedores', t: 'Proveedores', i: '🛠️' },
+    { c: 'denuncias', t: 'Denuncias', i: '📣' },
+    { c: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
     !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'normativas', t: 'Normativas', i: '📜' },
     { c: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -473,7 +478,8 @@ function InicioResumen({ datos, ir, esInq }) {
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
-      <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} />
+      <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
+      <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
         {accesos.map((a) => (
@@ -789,6 +795,8 @@ export default function MiCuenta() {
     { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
     { clave: 'proveedores', t: 'Proveedores de servicios', i: '🛠️' },
+    { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
+    { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -850,6 +858,8 @@ export default function MiCuenta() {
             {vista === 'agenda' && <Agenda />}
             {vista === 'servicios' && <MisServicios />}
             {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}
+            {vista === 'denuncias' && <Denuncias irA={ir} />}
+            {vista === 'avisos-seguridad' && <AvisosSeguridad />}
             {vista === 'invitados' && <AutorizarInvitado />}
             {vista === 'empleados' && <EmpleadosLista empleados={datos.empleados} />}
             {vista === 'normativas' && (docsNormativas.length

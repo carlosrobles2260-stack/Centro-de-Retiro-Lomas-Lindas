@@ -21,7 +21,7 @@ function useEsMovil() {
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', jefe_garita: 'Jefe de garita', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
-const VERSION = 'v2026.12.02-25';
+const VERSION = 'v2026.12.02-26';
 
 // Define qué roles ven cada enlace. 'admin' ve todo.
 const MENU = [
@@ -48,7 +48,8 @@ const MENU = [
       { a: '/porton', texto: 'Portón (escanear QR)', roles: ['seguridad', 'supervisor', 'jefe_garita'] },
       { a: '/visitas', texto: 'Registro de visitas', roles: ['seguridad', 'supervisor', 'jefe_garita'] },
       { a: '/control-acceso', texto: 'Control de acceso (QR)', roles: ['administracion'] },
-      { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad', 'supervisor', 'jefe_garita', 'patrullero'] },
+      { a: '/avisos-seguridad', texto: 'Avisos de seguridad', roles: ['administracion', 'supervisor', 'jefe_garita'] },
+      { a: '/incidentes', texto: 'Incidentes y denuncias', roles: ['seguridad', 'supervisor', 'jefe_garita', 'patrullero', 'administracion'] },
       { a: '/tipos-incidencia', texto: 'Tipos de incidencia', roles: ['administracion'] },
       { a: '/rondas', texto: 'Rondas de vigilancia', roles: ['seguridad', 'supervisor', 'jefe_garita', 'patrullero'] },
       { a: '/viajes-vertedero', texto: 'Viajes al vertedero', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion'] },
