@@ -64,6 +64,7 @@ export function paginaCredencialHTML(v) {
   <div class="dato" style="text-transform:capitalize">${escape(v.tipo || '')}${v.documento ? ' · ' + escape(v.documento) : ''}</div>
   ${v.carne ? `<div class="dato">Carné: ${escape(v.carne)}</div>` : ''}
   ${v.propietario_nombre ? `<div class="dato">Autoriza: ${escape(v.propietario_nombre)}</div>` : ''}
+  ${v.dependientes?.length ? `<div class="dato" style="margin-top:8px">Puede entrar con: ${v.dependientes.map((d) => escape(d.nombre) + (d.parentesco ? ' (' + escape(d.parentesco) + ')' : '')).join(', ')}</div>` : ''}
   <p class="dato" style="margin-top:18px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
 </div>
 <script>

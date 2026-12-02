@@ -32,3 +32,14 @@ export function Badge({ estado }) {
   if (!estado) return <span>—</span>;
   return <span className={`badge ${colorEstado(estado)}`}>{String(estado).replace('_', ' ')}</span>;
 }
+
+// Edad en años a partir de una fecha (yyyy-mm-dd). null si no hay fecha.
+export function edad(fecha) {
+  if (!fecha) return null;
+  const n = new Date(String(fecha).slice(0, 10) + 'T12:00:00');
+  if (isNaN(n)) return null;
+  const h = new Date();
+  let a = h.getFullYear() - n.getFullYear();
+  if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a -= 1;
+  return a >= 0 ? a : null;
+}

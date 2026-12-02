@@ -202,6 +202,18 @@ CREATE TABLE IF NOT EXISTS empleados_propietario (
 );
 
 -- ===== Registro de accesos (entrada/salida) de los empleados del propietario =====
+CREATE TABLE IF NOT EXISTS dependientes_empleado (
+  id               ${T.id},
+  empleado_id      INTEGER NOT NULL REFERENCES empleados_propietario(id) ON DELETE CASCADE,
+  nombre           TEXT NOT NULL,
+  parentesco       TEXT,
+  fecha_nacimiento TEXT,
+  documento        TEXT,
+  foto             TEXT,
+  activo           INTEGER NOT NULL DEFAULT 1,
+  creado_en        ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS accesos_empleado (
   id             ${T.id},
   empleado_id    INTEGER NOT NULL REFERENCES empleados_propietario(id) ON DELETE CASCADE,
@@ -576,6 +588,10 @@ if (!(await tieneColumna('usuarios', 'propietario_id'))) {
 // Obliga a cambiar la contraseña temporal en el primer ingreso.
 if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0');
+}
+// Con quién entró o salió el empleado (sus dependientes), como texto.
+if (!(await tieneColumna('accesos_empleado', 'acompanantes'))) {
+  await db.exec('ALTER TABLE accesos_empleado ADD COLUMN acompanantes TEXT');
 }
 // Foto del empleado del propietario (para identificarlo en el portón).
 if (!(await tieneColumna('empleados_propietario', 'foto'))) {

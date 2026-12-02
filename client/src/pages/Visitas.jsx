@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
-import { fechaHora, Badge } from '../lib/format.jsx';
+import { fechaHora, Badge, edad } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 
@@ -220,6 +220,9 @@ const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuida
 // Registro de entrada/salida de un empleado del propietario escaneado.
 function ModalAccesoEmpleado({ empleado, onCerrar }) {
   const [guardando, setGuardando] = useState(null); // 'entrada' | 'salida'
+  const [acompanan, setAcompanan] = useState([]); // ids de dependientes que vienen con él
+  const deps = empleado.dependientes || [];
+  const marcar = (id) => setAcompanan((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   const [resultado, setResultado] = useState(null);
   const [barrera, setBarrera] = useState(null);
   const [error, setError] = useState(null);
@@ -228,7 +231,7 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
     setGuardando(tipo);
     setError(null);
     try {
-      const r = await api.post('/empleados-propietario/acceso', { codigo: empleado.codigo, tipo });
+      const r = await api.post('/empleados-propietario/acceso', { codigo: empleado.codigo, tipo, acompanantes: acompanan });
       setResultado(r.tipo);
       setBarrera(r.barrera);
       avisarBarrera(r.barrera);
@@ -259,12 +262,30 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
 
         {resultado ? (
           <>
-            <p className="ok-msg">✓ {resultado === 'entrada' ? 'Entrada' : 'Salida'} registrada para {empleado.nombre}.</p>
+            <p className="ok-msg">✓ {resultado === 'entrada' ? 'Entrada' : 'Salida'} registrada para {empleado.nombre}{acompanan.length ? ` y ${deps.filter((d) => acompanan.includes(d.id)).map((d) => d.nombre).join(', ')}` : ''}.</p>
             {barrera === 'abierta' && <p className="ok-msg">🚧 Brazo del portón abierto.</p>}
             <div className="pie-modal"><button onClick={onCerrar}>Cerrar</button></div>
           </>
         ) : (
           <>
+            {deps.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <p className="descripcion" style={{ margin: '0 0 8px' }}>¿Viene acompañado? Marca a sus dependientes:</p>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {deps.map((d) => (
+                    <label key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, cursor: 'pointer', borderColor: acompanan.includes(d.id) ? 'var(--verde)' : undefined }}>
+                      <input type="checkbox" checked={acompanan.includes(d.id)} onChange={() => marcar(d.id)} style={{ width: 22, height: 22 }} />
+                      {d.foto ? <img src={d.foto} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: '50%' }} />
+                        : <span style={{ fontSize: 26 }}>🧒</span>}
+                      <span><strong>{d.nombre}</strong>
+                        <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>
+                          {[d.parentesco, edad(d.fecha_nacimiento) != null ? `${edad(d.fecha_nacimiento)} años` : null].filter(Boolean).join(' · ')}
+                        </span></span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="descripcion">¿Qué movimiento registras?</p>
             {error && <p className="error">{error}</p>}
             <div className="acciones" style={{ gap: 10 }}>

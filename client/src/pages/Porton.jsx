@@ -45,6 +45,7 @@ export default function Porton() {
         linea: r.direccion === 'entrada' ? '✓ ENTRADA' : '✓ SALIDA',
         extra: r.sujeto?.propiedad || '',
         foto: r.sujeto?.foto || null,
+        dependientes: r.sujeto?.dependientes || [],
       });
     } catch (e) {
       setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
@@ -123,6 +124,11 @@ export default function Porton() {
               <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
               <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
               {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}
+              {resultado.dependientes?.length > 0 && (
+                <div style={{ fontSize: 16, marginTop: 10, opacity: 0.95 }}>
+                  Puede entrar con: {resultado.dependientes.map((d) => d.nombre + (d.parentesco ? ` (${d.parentesco})` : '')).join(', ')}
+                </div>
+              )}
             </div>
           </div>
         )}

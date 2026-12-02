@@ -649,7 +649,13 @@ function EmpleadosLista({ empleados }) {
               <td>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                   {e.foto && <img src={e.foto} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: '50%' }} />}
-                  {e.nombre}
+                  <span>{e.nombre}
+                    {e.dependientes?.length > 0 && (
+                      <span style={{ display: 'block', fontSize: 13, color: 'var(--texto-suave)' }}>
+                        Con: {e.dependientes.map((d) => d.nombre).join(', ')}
+                      </span>
+                    )}
+                  </span>
                 </span>
               </td>
               <td>{e.carnet || '—'}</td>

@@ -5,7 +5,7 @@ import { crearCrud } from '../crud.js';
 import { abrirBarreraPara } from '../acceso.js';
 import { guardarImagenBase64 } from '../fotos.js';
 import { requiereRol } from '../auth.js';
-import { permite } from '../permisos.js';
+import { permite, puede } from '../permisos.js';
 
 // Solo el personal del portón y la oficina usan el escáner de empleados.
 // (Antes bastaba con tener sesión: un propietario podía registrar un acceso
@@ -32,15 +32,75 @@ async function sugerirTipo(empleadoId) {
 
 // ===== Resolver una credencial de empleado por su código (para el escáner) =====
 // (Debe ir antes del CRUD para no chocar con GET /:id.)
+// Dependientes activos del empleado (hijos u otros que pueden entrar con él).
+export async function dependientesDe(empleadoId) {
+  return db.all(
+    'SELECT id, nombre, parentesco, fecha_nacimiento, foto FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre',
+    [empleadoId]
+  );
+}
+
 router.get('/codigo/:codigo', PORTON, ah(async (req, res) => {
   const e = await db.get(SELECT_EMP + ' WHERE e.codigo = ?', [req.params.codigo]);
   if (!e) return res.status(404).json({ error: 'Credencial de empleado no encontrada' });
-  res.json({ ...e, sugerido: await sugerirTipo(e.id) });
+  res.json({ ...e, sugerido: await sugerirTipo(e.id), dependientes: await dependientesDe(e.id) });
+}));
+
+// ===== Dependientes del empleado =====
+// Los consulta el personal del portón y la oficina; los edita quien puede
+// escribir en «Empleados de propietarios» (la oficina).
+const editaEmpleados = (req, res, next) => (puede(req.usuario?.rol, 'empleados_propietario', 'escribir')
+  ? next() : res.status(403).json({ error: 'No tienes permiso para esta acción' }));
+const CAMPOS_DEP = ['nombre', 'parentesco', 'fecha_nacimiento', 'documento', 'activo'];
+function datosDependiente(body) {
+  const d = {};
+  for (const c of CAMPOS_DEP) if (body?.[c] !== undefined) d[c] = body[c] === '' ? null : body[c];
+  if (body?.foto_base64) {
+    const ruta = guardarImagenBase64(body.foto_base64, 'empleados-propietario');
+    if (!ruta) return { error: 'La foto no es válida (solo imagen, máx. 6 MB).' };
+    d.foto = ruta;
+  }
+  return { d };
+}
+
+router.get('/:id/dependientes', PORTON, ah(async (req, res) => {
+  res.json(await db.all('SELECT * FROM dependientes_empleado WHERE empleado_id = ? ORDER BY activo DESC, nombre', [req.params.id]));
+}));
+
+router.post('/:id/dependientes', editaEmpleados, ah(async (req, res) => {
+  const emp = await db.get('SELECT id FROM empleados_propietario WHERE id = ?', [req.params.id]);
+  if (!emp) return res.status(404).json({ error: 'Empleado no encontrado' });
+  const { d, error } = datosDependiente(req.body);
+  if (error) return res.status(400).json({ error });
+  if (!d.nombre || !String(d.nombre).trim()) return res.status(400).json({ error: 'El nombre del dependiente es obligatorio.' });
+  const cols = ['empleado_id', ...Object.keys(d)];
+  const info = await db.run(
+    `INSERT INTO dependientes_empleado (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+    [emp.id, ...Object.values(d)]
+  );
+  res.status(201).json(await db.get('SELECT * FROM dependientes_empleado WHERE id = ?', [info.lastID]));
+}));
+
+router.put('/dependientes/:did', editaEmpleados, ah(async (req, res) => {
+  const { d, error } = datosDependiente(req.body);
+  if (error) return res.status(400).json({ error });
+  const cols = Object.keys(d);
+  if (!cols.length) return res.status(400).json({ error: 'No se enviaron datos.' });
+  const info = await db.run(`UPDATE dependientes_empleado SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+    [...Object.values(d), req.params.did]);
+  if (!info.changes) return res.status(404).json({ error: 'Dependiente no encontrado' });
+  res.json(await db.get('SELECT * FROM dependientes_empleado WHERE id = ?', [req.params.did]));
+}));
+
+router.delete('/dependientes/:did', editaEmpleados, ah(async (req, res) => {
+  const info = await db.run('DELETE FROM dependientes_empleado WHERE id = ?', [req.params.did]);
+  if (!info.changes) return res.status(404).json({ error: 'Dependiente no encontrado' });
+  res.json({ ok: true });
 }));
 
 // ===== Registrar un acceso (entrada/salida) de un empleado del propietario =====
 router.post('/acceso', PORTON, ah(async (req, res) => {
-  const { codigo, empleado_id, tipo } = req.body || {};
+  const { codigo, empleado_id, tipo, acompanantes } = req.body || {};
   const e = codigo
     ? await db.get(SELECT_EMP + ' WHERE e.codigo = ?', [codigo])
     : await db.get(SELECT_EMP + ' WHERE e.id = ?', [empleado_id]);
@@ -48,10 +108,18 @@ router.post('/acceso', PORTON, ah(async (req, res) => {
   if (!e.activo) return res.status(403).json({ error: 'Este empleado está inactivo' });
 
   const mov = tipo === 'salida' ? 'salida' : 'entrada';
+  // Dependientes que lo acompañan: solo los suyos y activos; se guardan los nombres.
+  let conQuien = null;
+  if (Array.isArray(acompanantes) && acompanantes.length) {
+    const suyos = await dependientesDe(e.id);
+    const ids = new Set(acompanantes.map(Number));
+    const nombres = suyos.filter((d) => ids.has(d.id)).map((d) => d.nombre);
+    if (nombres.length) conQuien = nombres.join(', ');
+  }
   await db.run(
-    `INSERT INTO accesos_empleado (empleado_id, propietario_id, tipo, registrado_por)
-     VALUES (?, ?, ?, ?)`,
-    [e.id, e.propietario_id ?? null, mov, req.usuario?.id ?? null]
+    `INSERT INTO accesos_empleado (empleado_id, propietario_id, tipo, registrado_por, acompanantes)
+     VALUES (?, ?, ?, ?, ?)`,
+    [e.id, e.propietario_id ?? null, mov, req.usuario?.id ?? null, conQuien]
   );
   // Envía la señal para abrir el brazo del portón (best-effort).
   const barrera = await abrirBarreraPara(mov);

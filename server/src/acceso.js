@@ -203,9 +203,13 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor]
   );
 
+  // Empleado del propietario: también sus dependientes (pueden entrar con él).
+  const dependientes = pase.tipo === 'empleado'
+    ? await db.all('SELECT nombre, parentesco, foto FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [sujeto.id])
+    : [];
   return {
     direccion, barrera,
-    sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null },
+    sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }
 

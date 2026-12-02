@@ -35,6 +35,10 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
     [propId]
   );
 
+  for (const e of empleados) {
+    e.dependientes = await db.all('SELECT nombre, parentesco FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [e.id]);
+  }
+
   // Cómo pagar la cuota: cuentas marcadas "para pago" + instrucciones configurables.
   const cuentasPago = await db.all(
     "SELECT nombre, numero, titular, tipo_cuenta FROM cuentas_bancarias WHERE activo = 1 AND COALESCE(para_pago, 1) = 1 ORDER BY orden ASC, id ASC"
