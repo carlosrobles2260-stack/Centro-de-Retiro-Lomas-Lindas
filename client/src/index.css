@@ -1234,3 +1234,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .pv-calificar-btn:hover { background: #ffecb8; color: #8a5a00; }
 .tu-turno:hover:not(:disabled) { background: #f6f8f6; color: var(--texto); }
 .tu-chip:hover:not(:disabled) { filter: brightness(.96); color: var(--texto); }
+
+.tu-semanas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 10px; }
+.tu-semanas strong { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
+.tu-semanas small { font-weight: 400; color: var(--texto-suave); font-size: 13px; }
+.tu-semanas button { padding: 8px 12px; font-size: 14px; }

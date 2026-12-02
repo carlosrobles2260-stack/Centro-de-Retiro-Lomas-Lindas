@@ -159,6 +159,7 @@ export default function Turnos() {
   const [yo, setYo] = useState(null);
   // null = automático: quien solo consulta ve sus turnos; quien edita ve a todos.
   const [eleccion, setEleccion] = useState(null);
+  const [semana, setSemana] = useState(0); // 0 = esta semana … 3
   const [modalTurno, setModalTurno] = useState(null);
   const [modalRot, setModalRot] = useState(null);
   const [error, setError] = useState(null);
@@ -182,8 +183,16 @@ export default function Turnos() {
       if (soloMios && yo && t.empleado_id !== yo.id) continue;
       const d = (m[t.fecha] ||= { D: [], N: [] }); d[esNoche(t) ? 'N' : 'D'].push(t);
     }
-    return Array.from({ length: 28 }, (_, i) => masDias(hoyLocal(), i)).filter((f) => m[f] || (!soloMios && rotaciones.some((r) => r.activo))).map((f) => [f, m[f] || { D: [], N: [] }]);
-  }, [turnos, soloMios, yo, rotaciones]);
+    return Array.from({ length: 7 }, (_, i) => masDias(hoyLocal(), semana * 7 + i)).filter((f) => m[f] || (!soloMios && rotaciones.some((r) => r.activo))).map((f) => [f, m[f] || { D: [], N: [] }]);
+  }, [turnos, soloMios, yo, rotaciones, semana]);
+  const rango = `${new Date(masDias(hoyLocal(), semana * 7) + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'short' })} – ${new Date(masDias(hoyLocal(), semana * 7 + 6) + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'short' })}`.replace(/\./g, '');
+  const Semanas = () => (
+    <div className="tu-semanas">
+      <button type="button" className="secundario" disabled={semana === 0} onClick={() => { setSemana((s) => s - 1); window.scrollTo(0, 0); }}>‹ Anterior</button>
+      <strong>{semana === 0 ? 'Esta semana' : `Semana ${semana + 1}`}<small>{rango}</small></strong>
+      <button type="button" className="secundario" disabled={semana === 3} onClick={() => { setSemana((s) => s + 1); window.scrollTo(0, 0); }}>Siguiente ›</button>
+    </div>
+  );
   const hayRot = rotaciones.some((r) => r.activo);
   const guardado = () => { setModalTurno(null); setModalRot(null); cargar(); if (vista === 'historial') api.get('/turnos/historial').then(setHistorial); };
 
@@ -223,13 +232,15 @@ export default function Turnos() {
         <>
           {yo && <label className="ag-check"><input type="checkbox" checked={soloMios} onChange={(e) => setSoloMios(e.target.checked)} /> Ver solo mis turnos</label>}
           {!hayRot && escribe && <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay rotaciones. Ve a <b>🔁 Rotaciones</b> y define el patrón de cada persona: los turnos de las próximas 4 semanas se crearán solos.</p></div>}
-          {!turnos ? <div className="cargando">Cargando…</div> : dias.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay turnos en las próximas 4 semanas.</p></div>
+          <Semanas />
+          {!turnos ? <div className="cargando">Cargando…</div> : dias.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay turnos esta semana.</p></div>
             : dias.map(([f, d]) => (
               <div key={f} className="card tu-dia">
                 <div className="tu-fecha">{f === hoyLocal() ? 'Hoy · ' : ''}{fechaLarga(f)}</div>
                 <div className="tu-bloques"><Bloque fecha={f} cod="D" lista={d.D} /><Bloque fecha={f} cod="N" lista={d.N} /></div>
               </div>
             ))}
+          {dias.length > 2 && <Semanas />}
         </>
       )}
 

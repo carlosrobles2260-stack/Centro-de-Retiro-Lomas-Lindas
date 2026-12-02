@@ -129,7 +129,8 @@ export default function Incidentes() {
                   )}
                   {videosDe(i).length > 0 && (
                     <div className="inc-videos">
-                      {videosDe(i).map((v) => <video key={v} src={v} controls preload="metadata" playsInline />)}
+                      {/* «#t=0.1» hace que el celular muestre el primer cuadro como vista previa. */}
+                      {videosDe(i).map((v) => <video key={v} src={`${v}#t=0.1`} controls preload="metadata" playsInline />)}
                     </div>
                   )}
                   {fotos.length > 0 && (
