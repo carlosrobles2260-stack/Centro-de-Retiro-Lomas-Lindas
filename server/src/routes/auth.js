@@ -193,6 +193,12 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
       req.params.id,
     ]
   );
+  // Si la oficina le puso una contraseña nueva a otra persona (la olvidó o
+  // perdió su tarjeta), se la trata como temporal: al entrar deberá crear la
+  // suya, para que nadie más la conozca.
+  if (password && Number(req.params.id) !== Number(req.usuario.id)) {
+    await db.run('UPDATE usuarios SET debe_cambiar = 1 WHERE id = ?', [req.params.id]);
+  }
   olvidarUsuario(req.params.id); // el cambio (rol, activo) aplica de inmediato
   res.json({ ok: true });
 }));
