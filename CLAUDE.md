@@ -1,5 +1,25 @@
 # Preferencias del proyecto
 
+## ⚠️ REGLA N.º 1 — TODO EN ESPAÑOL (el usuario la ha corregido varias veces)
+
+**Cada palabra que el usuario lea debe estar en español. Sin excepciones.**
+
+Esto incluye, además de las respuestas y resúmenes:
+- Los **avisos de avance** entre una herramienta y otra ("Reviso…",
+  "Ahora compilo y publico…", "La copia local estaba apagada…").
+- Los comentarios intermedios, explicaciones de errores y preguntas.
+- Las descripciones de los comandos que ejecuto.
+- El código, nombres de variables, comentarios y mensajes de commit.
+
+**Errores que ya cometí y no debo repetir:** en conversaciones largas, después
+de reinicios de la sesión o tras muchas herramientas seguidas, empecé a
+escribir los avisos de avance en inglés ("The local copy was stopped…",
+"Building and publishing.", "Now I'm checking…"). El usuario sigue el
+desarrollo leyendo esos avisos: si salen en inglés, pierde el hilo.
+
+**Antes de enviar cualquier texto, comprobar: ¿está en español?** Si una
+frase empezó en inglés, reescribirla en español antes de enviarla.
+
 ## Idioma
 - **El idioma de este usuario es el español.** Responder y comunicarse siempre
   en español (incluyendo mensajes, explicaciones y resúmenes).
