@@ -128,7 +128,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, alias, email, rol, activo, propietario_id, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, propietario_id, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));

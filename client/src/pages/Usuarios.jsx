@@ -36,7 +36,19 @@ export default function Usuarios() {
         { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
         { key: 'email', label: 'Correo' },
         { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
-        { key: 'activo', label: 'Estado', render: (f) => <Badge estado={f.activo ? 'activo' : 'inactivo'} /> },
+        {
+          key: 'activo', label: 'Estado',
+          // «Falta su primer acceso»: todavía no ha entrado a crear su propia
+          // contraseña (sigue con la temporal de su tarjeta o correo).
+          render: (f) => (
+            <>
+              <Badge estado={f.activo ? 'activo' : 'inactivo'} />
+              {f.activo && Number(f.debe_cambiar) === 1 && (
+                <span className="badge amarillo" style={{ marginLeft: 6 }} title="Todavía no ha entrado a crear su propia contraseña">Falta su primer acceso</span>
+              )}
+            </>
+          ),
+        },
       ]}
       campos={[
         { name: 'nombre', label: 'Nombre completo', requerido: true },
