@@ -2,6 +2,7 @@ import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { veFinanzas } from '../permisos.js';
+import { calcularNomina } from './nomina.js';
 
 const router = Router();
 
@@ -62,6 +63,22 @@ router.get('/', ah(async (req, res) => {
     } : null,
     visitasRecientes,
     incidentesRecientes,
+  });
+}));
+
+// GET /api/dashboard/costo-nomina?periodicidad=mensual
+// Solo los TOTALES de la nómina (para el Panel financiero): cantidad de
+// empleados, bruto, aportes patronales y costo total. Sin nombres ni salarios,
+// para roles que ven finanzas pero no la nómina detallada (p. ej. la Directiva).
+router.get('/costo-nomina', ah(async (req, res) => {
+  if (!veFinanzas(req.usuario?.rol)) return res.status(403).json({ error: 'No tienes permiso para ver las finanzas' });
+  const n = await calcularNomina(req.query.periodicidad || 'mensual');
+  res.json({
+    periodicidad: n.periodicidad,
+    empleados: n.empleados.length,
+    bruto: n.totales.bruto,
+    aporte_patronal: n.totales.aporte_patronal,
+    costo_total: n.totales.costo_total,
   });
 }));
 

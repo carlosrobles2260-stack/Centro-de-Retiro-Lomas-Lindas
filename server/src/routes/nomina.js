@@ -63,7 +63,7 @@ async function prestamosDelPeriodo(periodicidad) {
 }
 
 // Calcula la nómina de un período para todos los empleados activos.
-async function calcularNomina(periodicidad) {
+export async function calcularNomina(periodicidad) {
   const per = FACTOR[periodicidad] ? periodicidad : 'mensual';
   const factor = FACTOR[per];
   const { afp: AFP, sfs: SFS, isr: ISR, patronal: PAT, topes: TOPE } = await leerTasas();

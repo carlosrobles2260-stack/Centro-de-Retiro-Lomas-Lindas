@@ -12,7 +12,8 @@ export default function PanelFinanciero() {
         const [cxc, dash, nom, act] = await Promise.all([
           api.get('/cuentas-por-cobrar').catch(() => null),
           api.get('/dashboard').catch(() => null),
-          api.get('/nomina?periodicidad=mensual').catch(() => null),
+          // Solo totales (sin salarios): sirve también a la Directiva.
+          api.get('/dashboard/costo-nomina?periodicidad=mensual').catch(() => null),
           api.get('/activos/resumen').catch(() => null),
         ]);
         setD({
@@ -21,7 +22,8 @@ export default function PanelFinanciero() {
           propConSaldo: cxc?.resumen?.propietarios_con_saldo || 0,
           ingresosMes: dash?.finanzas?.ingresosMes || 0,
           gastosMes: dash?.finanzas?.gastosMes || 0,
-          nominaMes: nom?.totales?.costo_total || nom?.totales?.bruto || 0,
+          nominaMes: nom ? Number(nom.costo_total || nom.bruto || 0) : null,
+          nominaEmpleados: nom?.empleados ?? null,
           activos: act?.valor_libros || 0,
         });
       } catch (e) { setError(e.message); }
@@ -31,7 +33,7 @@ export default function PanelFinanciero() {
   if (error) return <p className="error">{error}</p>;
   if (!d) return <div className="cargando">Cargando...</div>;
 
-  const egresosMes = d.gastosMes + d.nominaMes;
+  const egresosMes = d.gastosMes + (d.nominaMes || 0);
   const resultado = d.ingresosMes - egresosMes;
   const base = Math.max(d.ingresosMes, egresosMes) || 1;
 
@@ -55,7 +57,7 @@ export default function PanelFinanciero() {
       <div className="grid grid-4" style={{ marginBottom: 14 }}>
         <Stat etiqueta="Ingresos (cuotas cobradas)" valor={dinero(d.ingresosMes)} clase="verde" />
         <Stat etiqueta="Gastos" valor={dinero(d.gastosMes)} />
-        <Stat etiqueta="Nómina (costo total mensual)" valor={dinero(d.nominaMes)} />
+        <Stat etiqueta={d.nominaEmpleados != null ? `Nómina (costo total, ${d.nominaEmpleados} empleado${d.nominaEmpleados === 1 ? '' : 's'})` : 'Nómina (costo total mensual)'} valor={d.nominaMes == null ? 'No disponible' : dinero(d.nominaMes)} />
         <Stat etiqueta="Resultado" valor={dinero(resultado)} clase={resultado >= 0 ? 'verde' : 'rojo'} />
       </div>
 

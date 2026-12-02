@@ -49,7 +49,7 @@ const MENU = [
   {
     grupo: 'Administración y finanzas',
     items: [
-      { a: '/panel-financiero', texto: 'Panel financiero', roles: ['administracion', 'presidente'] },
+      { a: '/panel-financiero', texto: 'Panel financiero', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/estado-ingresos-gastos', texto: 'Estado de ingresos y gastos', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/bancos', texto: 'Cuentas bancarias', roles: ['administracion'] },
       { a: '/facturas', texto: 'Facturas y cuotas', roles: ['administracion', 'presidente', 'directiva'] },
