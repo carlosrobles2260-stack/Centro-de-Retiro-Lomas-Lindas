@@ -251,6 +251,38 @@ CREATE TABLE IF NOT EXISTS servicios_recordatorio (
   creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+CREATE TABLE IF NOT EXISTS proveedores_servicio (
+  id             ${T.id},
+  nombre         TEXT NOT NULL,                     -- nombre de la empresa o del técnico
+  contacto       TEXT,                              -- persona de contacto
+  telefono       TEXT,
+  whatsapp       TEXT,
+  categorias     TEXT,                              -- lista separada por comas (plomeria,electricidad…)
+  descripcion    TEXT,
+  horario        TEXT,
+  estado         TEXT NOT NULL DEFAULT 'aprobado',  -- aprobado | en_evaluacion | suspendido
+  recomendado_por TEXT,
+  notas_internas TEXT,                              -- solo oficina / Directiva
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+CREATE TABLE IF NOT EXISTS calificaciones_servicio (
+  id             ${T.id},
+  proveedor_id   INTEGER NOT NULL REFERENCES proveedores_servicio(id) ON DELETE CASCADE,
+  usuario_id     INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  propietario_id INTEGER REFERENCES propietarios(id) ON DELETE SET NULL,
+  fecha_servicio TEXT,                              -- yyyy-mm-dd
+  servicio       TEXT,                              -- categoría del trabajo calificado
+  puntualidad    INTEGER,                           -- 1 a 5
+  calidad        INTEGER,
+  precio         INTEGER,
+  limpieza       INTEGER,
+  general        INTEGER NOT NULL,                  -- 1 a 5
+  recomendaria   INTEGER,                           -- 1 sí, 0 no
+  comentario     TEXT,
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS energia_historial (
   id             ${T.id},
   estado         TEXT NOT NULL,          -- normal | averia | mantenimiento | gestion

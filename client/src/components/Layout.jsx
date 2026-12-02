@@ -21,7 +21,7 @@ function useEsMovil() {
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', jefe_garita: 'Jefe de garita', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
-const VERSION = 'v2026.12.02-14';
+const VERSION = 'v2026.12.02-15';
 
 // Define qué roles ven cada enlace. 'admin' ve todo.
 const MENU = [
@@ -38,6 +38,7 @@ const MENU = [
     items: [
       { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion', 'directiva', 'presidente', 'patrullero'] },
       { a: '/empleados-propietario', texto: 'Empleados de propietarios', roles: ['administracion'] },
+      { a: '/proveedores', texto: 'Proveedores de servicios', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'supervisor', 'jefe_garita', 'administracion', 'directiva', 'presidente', 'patrullero'] },
     ],
   },

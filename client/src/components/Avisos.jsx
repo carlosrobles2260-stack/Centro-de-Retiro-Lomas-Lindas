@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { pushSoportado, estadoPush, activarPush, desactivarPush, esIOS, esInstalada } from '../lib/push.js';
 
-const ICONO = { cuota: '🧾', actividad: '🗓️', servicio: '💡', general: '🔔' };
+const ICONO = { cuota: '🧾', actividad: '🗓️', servicio: '💡', calidad: '⭐', general: '🔔' };
 
 function hace(ts) {
   if (!ts) return '';

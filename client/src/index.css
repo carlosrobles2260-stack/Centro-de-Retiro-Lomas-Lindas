@@ -1081,3 +1081,69 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .mc-garita-btns a { text-decoration: none; font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 10px; white-space: nowrap; }
 .mc-garita-llamar { background: var(--rojo); color: #fff; }
 .mc-garita-wa { background: #25d366; color: #fff; }
+
+/* ===== Proveedores de servicios y calificación ===== */
+.proveedores { max-width: 760px; }
+.pv-filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.pv-cat { background: #fff; color: var(--texto); border: 1px solid var(--borde); border-radius: 14px; padding: 10px 4px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 500; }
+.pv-cat span { font-size: 26px; line-height: 1; }
+.pv-cat small { font-size: 12px; line-height: 1.2; text-align: center; }
+.pv-cat.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+.pv-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; margin-bottom: 12px; }
+.pv-iconos { flex: 0 0 56px; height: 56px; border-radius: 14px; background: var(--verde-muy-claro);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 2px; font-size: 22px; line-height: 1.1; }
+.pv-iconos span:only-child { font-size: 32px; }
+.pv-info { flex: 1; min-width: 0; }
+.pv-nombre { font-size: 18px; display: block; }
+.pv-estrellas { display: inline-flex; align-items: center; gap: 1px; margin: 4px 0 2px; font-size: 20px; }
+.pv-estrellas b { color: #d8dcd9; font-weight: 400; }
+.pv-estrellas b.on { color: #f2a900; }
+.pv-estrellas strong { margin-left: 6px; font-size: 15px; }
+.pv-estrellas small { margin-left: 4px; color: var(--texto-suave); font-size: 13px; }
+.pv-estrellas.chico { font-size: 15px; margin: 0; }
+.pv-sin { display: block; color: var(--texto-suave); font-size: 14px; margin: 2px 0; }
+.pv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.pv-chip { display: inline-flex; align-items: center; gap: 4px; background: #f3f5f3; color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: 500; }
+button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+.pv-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pv-botones a, .pv-botones button { text-decoration: none; font-weight: 700; font-size: 15px; padding: 9px 14px; border-radius: 10px; }
+.pv-llamar { background: var(--verde); color: #fff; }
+.pv-wa { background: #25d366; color: #fff; }
+.pv-calificar-btn { background: #fff4d6; color: #8a5a00; border: 1px solid #f2d07a; }
+.pv-gracias { background: #fff8e6; border-color: #f2d07a; }
+.pv-pie { margin-top: 16px; }
+/* Formulario de calificación */
+.pv-selector { display: inline-flex; gap: 2px; }
+.pv-selector button { background: none; padding: 0 2px; font-size: 34px; line-height: 1; color: #d8dcd9; }
+.pv-selector button.on { color: #f2a900; }
+.pv-selector button:hover { background: none; }
+.pv-general { text-align: center; }
+.pv-general label { text-align: left; }
+.pv-general .pv-selector button { font-size: 44px; }
+.pv-texto-gral { display: block; font-weight: 700; color: var(--verde); }
+.pv-criterio { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef1ee; font-size: 15px; }
+.pv-criterio .pv-selector button { font-size: 26px; }
+.pv-calificar .campo:first-of-type { margin-top: 0; }
+.pv-sino { display: flex; gap: 10px; }
+.pv-sino button { background: #fff; color: var(--texto); border: 1px solid var(--borde); flex: 1; }
+.pv-sino button.sel.si { background: #dff2e6; border-color: #1e7a47; color: #1e7a47; }
+.pv-sino button.sel.no { background: #fbe0dd; border-color: var(--rojo); color: var(--rojo); }
+/* Monitoreo (ERP) */
+.pv-mon { padding: 16px; margin-bottom: 12px; }
+.pv-mon.alerta { border-left: 5px solid var(--rojo); }
+.pv-mon-cab { display: flex; gap: 14px; align-items: flex-start; }
+.pv-criterios { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 18px; margin: 12px 0 4px; font-size: 14px; }
+.pv-criterios > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pv-criterios .rojo { color: var(--rojo); }
+.pv-barra { display: inline-flex; align-items: center; gap: 6px; }
+.pv-pista { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: #e6ebe7; overflow: hidden; }
+.pv-pista i { display: block; height: 100%; border-radius: 4px; }
+.pv-pista i.verde { background: #2f8f5b; } .pv-pista i.amarillo { background: #d98e04; } .pv-pista i.rojo { background: var(--rojo); }
+.pv-comentarios { margin-top: 10px; display: grid; gap: 8px; }
+.pv-comentario { background: #f8faf8; border: 1px solid #eef1ee; border-radius: 10px; padding: 10px 12px; }
+.pv-comentario.baja { background: #fdf2f0; border-color: #f0c4bf; }
+.pv-comentario p { margin: 6px 0 4px; font-size: 15px; }
+.pv-comentario small { color: var(--texto-suave); }
+.pv-com-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

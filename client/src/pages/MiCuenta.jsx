@@ -6,6 +6,7 @@ import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import MisServicios from '../components/MisServicios.jsx';
+import DirectorioProveedores from '../components/Proveedores.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 
@@ -460,6 +461,7 @@ function InicioResumen({ datos, ir, esInq }) {
     { c: 'invitados', t: 'Invitados', i: '✉️' },
     { c: 'agenda', t: 'Agenda', i: '🗓️' },
     { c: 'servicios', t: 'Mis servicios', i: '💡' },
+    { c: 'proveedores', t: 'Proveedores', i: '🛠️' },
     !esInq && { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'normativas', t: 'Normativas', i: '📜' },
     { c: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -786,6 +788,7 @@ export default function MiCuenta() {
     { clave: 'invitados', t: 'Invitados', i: '✉️' },
     { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
+    { clave: 'proveedores', t: 'Proveedores de servicios', i: '🛠️' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
@@ -846,6 +849,7 @@ export default function MiCuenta() {
             {vista === 'familia' && <NucleoFamiliar />}
             {vista === 'agenda' && <Agenda />}
             {vista === 'servicios' && <MisServicios />}
+            {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}
             {vista === 'invitados' && <AutorizarInvitado />}
             {vista === 'empleados' && <EmpleadosLista empleados={datos.empleados} />}
             {vista === 'normativas' && (docsNormativas.length
