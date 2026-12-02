@@ -45,7 +45,7 @@ router.post('/login', ah(async (req, res) => {
   if (!email || !password) {
     return res.status(400).json({ error: 'Email y contraseña son obligatorios' });
   }
-  const usuario = await db.get('SELECT * FROM usuarios WHERE email = ? AND activo = 1', [email]);
+  const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [String(email).trim().toLowerCase()]);
   if (!usuario || !bcrypt.compareSync(password, usuario.password)) {
     return res.status(401).json({ error: 'Credenciales incorrectas' });
   }
@@ -84,7 +84,7 @@ router.post('/cambiar-password', requiereAuth, ah(async (req, res) => {
 router.post('/recuperar', ah(async (req, res) => {
   const email = String(req.body?.email || '').trim();
   if (email) {
-    const usuario = await db.get('SELECT * FROM usuarios WHERE email = ? AND activo = 1', [email]);
+    const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [String(email).trim().toLowerCase()]);
     if (usuario) {
       const token = firmarReset(usuario);
       const base = String(process.env.CLIENT_ORIGIN || '').replace(/\/$/, '');
@@ -148,7 +148,7 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
   if ((rolFinal === 'propietario' || rolFinal === 'inquilino') && !propietario_id) {
     return res.status(400).json({ error: 'Para el rol propietario o inquilino, selecciona la propiedad vinculada.' });
   }
-  const existe = await db.get('SELECT id FROM usuarios WHERE email = ?', [email]);
+  const existe = await db.get('SELECT id FROM usuarios WHERE LOWER(email) = ?', [String(email).trim().toLowerCase()]);
   if (existe) return res.status(409).json({ error: 'Ya existe un usuario con ese email' });
 
   const clave = password && String(password).trim() ? String(password).trim() : generarTempPassword();
