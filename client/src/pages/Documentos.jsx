@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
+import { useAuth } from '../lib/auth.jsx';
 import { fecha } from '../lib/format.jsx';
 
 const CATEGORIAS = [
@@ -28,6 +29,9 @@ const etq = (lista, v) => lista.find((x) => String(x.valor) === String(v))?.labe
 const CAT_FUNDAMENTO = CATEGORIAS.filter((c) => !['estatutos', 'otra', 'historia', 'actividades', 'contactos', 'elecciones'].includes(c.valor));
 
 export default function Documentos() {
+  // Quien solo consulta (Directiva, Presidencia) no publica: el texto lo dice.
+  const { puede } = useAuth();
+  const escribe = puede('documentos', 'escribir');
   const [fundamentos, setFundamentos] = useState(false);
 
   return (
@@ -38,7 +42,9 @@ export default function Documentos() {
 
       <CrudModule
         titulo="Normas y reglamentos"
-        descripcion="Estatutos, reglamentos, normas y resoluciones de la Directiva y de las asambleas (ordinarias y extraordinarias) del proyecto. Lo que publiques aquí lo verá el propietario al entrar a su cuenta. Puedes subir un PDF, enlazar un documento o escribir el texto."
+        descripcion={escribe
+          ? 'Estatutos, reglamentos, normas y resoluciones de la Directiva y de las asambleas (ordinarias y extraordinarias) del proyecto. Lo que publiques aquí lo verá el propietario al entrar a su cuenta. Puedes subir un PDF, enlazar un documento o escribir el texto.'
+          : 'Estatutos, reglamentos, normas y resoluciones de la Directiva y de las asambleas (ordinarias y extraordinarias) del proyecto. Son los mismos documentos que ven los propietarios en su cuenta; los publica la oficina.'}
         endpoint="/documentos"
         filtros={[{ name: 'categoria', label: 'Categoría', opciones: CATEGORIAS }]}
         columnas={[
