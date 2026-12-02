@@ -51,8 +51,11 @@ router.get('/', ah(async (req, res) => {
 
   res.json({
     seguridad: {
-      visitasHoy: num(visitasHoy), visitasDentro: num(visitasDentro),
-      visitasPendientes: num(visitasPendientes), incidentesAbiertos: num(incidentesAbiertos),
+      // Los contadores de visitas solo para quien puede ver Visitas (null = no se muestran).
+      ...(puede(req.usuario?.rol, 'visitas', 'leer')
+        ? { visitasHoy: num(visitasHoy), visitasDentro: num(visitasDentro), visitasPendientes: num(visitasPendientes) }
+        : { visitasHoy: null, visitasDentro: null, visitasPendientes: null }),
+      incidentesAbiertos: num(incidentesAbiertos),
       rondasHoy: num(rondasHoy),
     },
     general: { propietarios: num(propietarios), empleados: num(empleados) },

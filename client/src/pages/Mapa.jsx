@@ -119,7 +119,7 @@ export default function Mapa() {
         <aside className="mapa-panel">
           <h3>Vehículos</h3>
           {datos.vehiculos.length === 0 && (
-            <p className="descripcion">Aún no hay vehículos. Regístralos en «Vehículos».</p>
+            <p className="descripcion">Aún no hay vehículos. {esAdmin ? 'Regístralos en «Vehículos».' : 'La oficina los registra en «Vehículos».'}</p>
           )}
           {conSenal.map((v) => (
             <div key={v.id} className="veh-fila" onClick={() => enfocar(mapa, v)}>

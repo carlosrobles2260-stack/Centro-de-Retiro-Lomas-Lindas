@@ -24,9 +24,11 @@ export default function Dashboard() {
       <div className="grupo-seccion">
         <h3 style={{ margin: '8px 0 12px', fontSize: 15, color: 'var(--texto-suave)' }}>Seguridad y accesos</h3>
         <div className="grid grid-4">
-          <Stat etiqueta="Visitas de hoy" valor={d.seguridad.visitasHoy} />
-          <Stat etiqueta="Visitantes dentro" valor={d.seguridad.visitasDentro} color="verde" />
-          <Stat etiqueta="Visitas pendientes" valor={d.seguridad.visitasPendientes} />
+          {d.seguridad.visitasHoy != null && <>
+            <Stat etiqueta="Visitas de hoy" valor={d.seguridad.visitasHoy} />
+            <Stat etiqueta="Visitantes dentro" valor={d.seguridad.visitasDentro} color="verde" />
+            <Stat etiqueta="Visitas pendientes" valor={d.seguridad.visitasPendientes} />
+          </>}
           <Stat etiqueta="Incidentes abiertos" valor={d.seguridad.incidentesAbiertos} color="rojo" />
         </div>
       </div>
