@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
+import { archivoAImagenBase64 } from '../lib/imagen.js';
 
 /**
  * Módulo genérico de gestión (listar / crear / editar / eliminar).
@@ -235,8 +236,13 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
   }
 
   // Lee un archivo seleccionado y lo guarda como data URL (base64) en el campo indicado.
-  function leerArchivo(campo, file) {
+  function leerArchivo(campo, file, esImagen = false) {
     if (!file) return;
+    // Las fotos se achican en el teléfono antes de enviarse (más rápido y liviano).
+    if (esImagen) {
+      archivoAImagenBase64(file, 900).then((d) => set(campo, d)).catch(() => {});
+      return;
+    }
     const lector = new FileReader();
     lector.onload = () => set(campo, lector.result);
     lector.readAsDataURL(file);
@@ -278,9 +284,13 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
                 <input
                   type="file"
                   accept={c.accept || undefined}
-                  onChange={(e) => leerArchivo(c.base64Campo || `${c.name}_base64`, e.target.files?.[0])}
+                  onChange={(e) => leerArchivo(c.base64Campo || `${c.name}_base64`, e.target.files?.[0], c.imagen)}
                 />
-                {valores[c.name] && !datos[c.base64Campo || `${c.name}_base64`] && (
+                {c.imagen && (datos[c.base64Campo || `${c.name}_base64`] || valores[c.name]) && (
+                  <img src={datos[c.base64Campo || `${c.name}_base64`] || valores[c.name]} alt="Vista previa"
+                    style={{ marginTop: 8, width: 110, height: 110, objectFit: 'cover', borderRadius: 12, border: '1px solid var(--borde)' }} />
+                )}
+                {!c.imagen && valores[c.name] && !datos[c.base64Campo || `${c.name}_base64`] && (
                   <div style={{ fontSize: 14, marginTop: 4 }}>
                     Actual: <a href={valores[c.name]} target="_blank" rel="noreferrer">ver archivo</a>
                   </div>

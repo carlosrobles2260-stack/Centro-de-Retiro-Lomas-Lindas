@@ -31,7 +31,7 @@ router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => 
   // El inquilino no ve las cuotas ni los empleados del propietario (son del dueño).
   if (esInquilino) { datos.facturas = []; datos.saldo = 0; datos.pagado = 0; datos.pendientes = 0; }
   const empleados = esInquilino ? [] : await db.all(
-    'SELECT id, nombre, puesto, carnet, telefono, codigo, activo FROM empleados_propietario WHERE propietario_id = ? ORDER BY nombre',
+    'SELECT id, nombre, puesto, carnet, telefono, codigo, activo, foto FROM empleados_propietario WHERE propietario_id = ? ORDER BY nombre',
     [propId]
   );
 

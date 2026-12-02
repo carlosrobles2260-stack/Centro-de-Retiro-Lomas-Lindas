@@ -20,7 +20,14 @@ export default function EmpleadosPropietario() {
       descripcion="Trabajadores particulares de cada propietario (empleada doméstica, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso."
       endpoint="/empleados-propietario"
       columnas={[
-        { key: 'nombre', label: 'Nombre' },
+        { key: 'nombre', label: 'Nombre', render: (f) => (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            {f.foto
+              ? <img src={f.foto} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: '50%', flex: 'none' }} />
+              : <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--verde-muy-claro)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>👷</span>}
+            <span>{f.nombre}</span>
+          </span>
+        ) },
         { key: 'carnet', label: 'Carné' },
         { key: 'puesto', label: 'Puesto', render: (f) => etiquetaPuesto(f.puesto) },
         { key: 'propietario_nombre', label: 'Propietario' },
@@ -39,6 +46,7 @@ export default function EmpleadosPropietario() {
         { name: 'carnet', label: 'Número de carné' },
         { name: 'documento', label: 'Documento de identidad' },
         { name: 'telefono', label: 'Teléfono' },
+        { name: 'foto', label: 'Foto del empleado (se ve en el portón al escanear su QR)', type: 'file', accept: 'image/*', imagen: true },
       ]}
     />
     <BitacoraAccesos />

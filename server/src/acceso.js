@@ -205,7 +205,7 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 
   return {
     direccion, barrera,
-    sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null },
+    sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null },
   };
 }
 

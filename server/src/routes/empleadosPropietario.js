@@ -3,6 +3,7 @@ import db, { generarCodigo, SQL } from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { abrirBarreraPara } from '../acceso.js';
+import { guardarImagenBase64 } from '../fotos.js';
 import { requiereRol } from '../auth.js';
 import { permite } from '../permisos.js';
 
@@ -78,9 +79,18 @@ router.get('/accesos', PORTON, ah(async (req, res) => {
 // El registro (lista, alta, edición, baja) sigue los permisos del módulo.
 router.use(permite('empleados_propietario'));
 
+// Foto del empleado: llega como imagen en base64 y se guarda en /uploads.
+router.use((req, res, next) => {
+  if (!['POST', 'PUT'].includes(req.method) || !req.body?.foto_base64) return next();
+  const ruta = guardarImagenBase64(req.body.foto_base64, 'empleados-propietario');
+  if (!ruta) return res.status(400).json({ error: 'La foto no es válida (solo imagen, máx. 6 MB).' });
+  req.body.foto = ruta;
+  next();
+});
+
 crearCrud(router, {
   tabla: 'empleados_propietario',
-  campos: ['propietario_id', 'nombre', 'puesto', 'carnet', 'documento', 'telefono', 'activo'],
+  campos: ['propietario_id', 'nombre', 'puesto', 'carnet', 'documento', 'telefono', 'activo', 'foto'],
   orden: 'nombre',
   // Al crear, genera el código de la credencial de acceso.
   alCrear: (datos) => { datos.codigo = generarCodigo(); },

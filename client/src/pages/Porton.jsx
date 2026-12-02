@@ -44,6 +44,7 @@ export default function Porton() {
         nombre: r.sujeto?.nombre || 'Acceso autorizado',
         linea: r.direccion === 'entrada' ? '✓ ENTRADA' : '✓ SALIDA',
         extra: r.sujeto?.propiedad || '',
+        foto: r.sujeto?.foto || null,
       });
     } catch (e) {
       setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
@@ -116,6 +117,9 @@ export default function Porton() {
             background: resultado.tipo === 'ok' ? 'rgba(16,122,54,0.94)' : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
           }}>
             <div>
+              {resultado.foto && (
+                <img src={resultado.foto} alt="" style={{ width: 130, height: 130, objectFit: 'cover', borderRadius: '50%', border: '4px solid #fff', marginBottom: 12 }} />
+              )}
               <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
               <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
               {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}

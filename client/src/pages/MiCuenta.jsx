@@ -646,7 +646,12 @@ function EmpleadosLista({ empleados }) {
         <tbody>
           {empleados.map((e) => (
             <tr key={e.id}>
-              <td>{e.nombre}</td>
+              <td>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  {e.foto && <img src={e.foto} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: '50%' }} />}
+                  {e.nombre}
+                </span>
+              </td>
               <td>{e.carnet || '—'}</td>
               <td>{PUESTO[e.puesto] || e.puesto || '—'}</td>
               <td>{e.telefono || '—'}</td>

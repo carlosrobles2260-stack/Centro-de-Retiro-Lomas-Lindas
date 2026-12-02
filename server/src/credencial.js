@@ -54,11 +54,12 @@ export function paginaCredencialHTML(v) {
 </style></head>
 <body><div class="carnet">
   ${logo ? `<img class="logo" src="${logo}" alt="Lomas Lindas" />` : '<h1>Centro de Retiro Lomas Lindas</h1>'}
-  <div class="sub">Credencial de visitante</div>
+  <div class="sub">${v.es_empleado ? 'Credencial de empleado' : 'Credencial de visitante'}</div>
   <div class="qrbox">
     <img class="qr" id="qr" src="/pase/${cod}.png" alt="Código QR dinámico" />
     <div class="vivo"><span></span>en vivo</div>
   </div>
+  ${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
   <div class="nombre">${escape(v.nombre)}</div>
   <div class="dato" style="text-transform:capitalize">${escape(v.tipo || '')}${v.documento ? ' · ' + escape(v.documento) : ''}</div>
   ${v.carne ? `<div class="dato">Carné: ${escape(v.carne)}</div>` : ''}

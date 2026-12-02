@@ -245,6 +245,10 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Acceso de empleado</h3>
         <div className="card" style={{ background: 'var(--verde-muy-claro)', borderColor: 'var(--verde-claro)', marginBottom: 14, padding: 12 }}>
+          {empleado.foto && (
+            <img src={empleado.foto} alt={`Foto de ${empleado.nombre}`}
+              style={{ display: 'block', width: 120, height: 120, objectFit: 'cover', borderRadius: '50%', margin: '0 auto 10px', border: '3px solid #fff' }} />
+          )}
           👷 <strong>{empleado.nombre}</strong> · {PUESTO[empleado.puesto] || empleado.puesto || 'Empleado'}
           <div style={{ fontSize: 15, color: 'var(--texto-suave)', marginTop: 4 }}>
             {empleado.propietario_nombre ? `Propietario: ${empleado.propietario_nombre}` : ''}

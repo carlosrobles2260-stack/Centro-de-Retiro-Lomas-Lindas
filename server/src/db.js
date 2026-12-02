@@ -577,6 +577,10 @@ if (!(await tieneColumna('usuarios', 'propietario_id'))) {
 if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0');
 }
+// Foto del empleado del propietario (para identificarlo en el portón).
+if (!(await tieneColumna('empleados_propietario', 'foto'))) {
+  await db.exec('ALTER TABLE empleados_propietario ADD COLUMN foto TEXT');
+}
 // Familiares e invitados registrados por un inquilino: cada quien ve su lista.
 if (!(await tieneColumna('visitantes', 'inquilino_id'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN inquilino_id INTEGER REFERENCES usuarios(id)');
