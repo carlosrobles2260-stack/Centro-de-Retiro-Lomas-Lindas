@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import { fecha, fechaHora } from '../lib/format.jsx';
 
@@ -247,6 +248,8 @@ function Detalle({ id, onVolver }) {
 
 // Listado y alta de elecciones de la Directiva.
 export default function Elecciones() {
+  const { puede } = useAuth();
+  const escribe = puede('elecciones', 'escribir');
   const [lista, setLista] = useState(null);
   const [error, setError] = useState(null);
   const [creando, setCreando] = useState(false);
@@ -271,7 +274,7 @@ export default function Elecciones() {
           <h2>Elecciones de la Directiva</h2>
           <p className="descripcion">Votación de las planchas que dirigirán la Directiva. El voto es secreto y los propietarios votan desde su app, asistan o no a la asamblea.</p>
         </div>
-        {!creando && <button onClick={() => setCreando(true)}>Nueva elección</button>}
+        {escribe && !creando && <button onClick={() => setCreando(true)}>Nueva elección</button>}
       </div>
 
       {error && <p className="error">{error}</p>}

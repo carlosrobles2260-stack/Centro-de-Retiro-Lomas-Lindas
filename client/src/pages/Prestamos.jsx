@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import { dinero, fecha, Badge, hoyLocal } from '../lib/format.jsx';
 import Paginacion from '../components/Paginacion.jsx';
@@ -11,6 +12,8 @@ const PERIODICIDAD = [
 const etiquetaPer = (v) => PERIODICIDAD.find((p) => p.valor === v)?.label || v;
 
 export default function Prestamos() {
+  const { puede } = useAuth();
+  const escribe = puede('prestamos', 'escribir');
   const [filas, setFilas] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -45,7 +48,7 @@ export default function Prestamos() {
           <h2>Préstamos a empleados</h2>
           <p className="descripcion">Adelantos y préstamos al personal, con descuento automático en la nómina según la periodicidad.</p>
         </div>
-        <button onClick={() => setNuevo(true)}>+ Nuevo préstamo</button>
+        {escribe && <button onClick={() => setNuevo(true)}>+ Nuevo préstamo</button>}
       </div>
 
       <div className="grid grid-3" style={{ marginBottom: 18 }}>
@@ -75,9 +78,9 @@ export default function Prestamos() {
                     <td><Badge estado={p.estado === 'activo' ? 'vigente' : p.estado} /></td>
                     <td>
                       <div className="acciones">
-                        {p.estado === 'activo' && <button onClick={() => setDescuento(p)}>Descontar</button>}
+                        {escribe && p.estado === 'activo' && <button onClick={() => setDescuento(p)}>Descontar</button>}
                         <button className="secundario" onClick={() => setHistorial(p)}>Historial</button>
-                        <button className="peligro" onClick={() => eliminar(p)}>Eliminar</button>
+                        {escribe && <button className="peligro" onClick={() => eliminar(p)}>Eliminar</button>}
                       </div>
                     </td>
                   </tr>

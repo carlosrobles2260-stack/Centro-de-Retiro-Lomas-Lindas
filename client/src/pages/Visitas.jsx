@@ -54,9 +54,11 @@ const ACCIONES = {
 export default function Visitas() {
   // Corregir = eliminar una visita registrada por error (y registrarla de nuevo).
   // Solo el Jefe de garita y la oficina; el guardia no borra registros.
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
   // Las visitas registradas por error las borra el supervisor o la oficina.
   const puedeEliminar = ['admin', 'administracion', 'supervisor'].includes(usuario?.rol);
+  // Solo consulta (p. ej. Presidencia): sin botones de registrar ni de cambiar estados.
+  const escribe = puede('visitas', 'escribir');
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [modal, setModal] = useState(false);
@@ -131,8 +133,8 @@ export default function Visitas() {
           <p className="descripcion">Control de acceso de invitados y familiares de los propietarios, y de empresas de servicio o instituciones (Edesur, Claro, ayuntamiento, etc.).</p>
         </div>
         <div className="filtros">
-          <button className="secundario" onClick={() => setEscaneando(true)}>📷 Escanear QR</button>
-          <button onClick={() => { setVisitantePre(null); setModal(true); }}>+ Registrar visita</button>
+          {escribe && <button className="secundario" onClick={() => setEscaneando(true)}>📷 Escanear QR</button>}
+          {escribe && <button onClick={() => { setVisitantePre(null); setModal(true); }}>+ Registrar visita</button>}
         </div>
       </div>
 
@@ -178,9 +180,9 @@ export default function Visitas() {
                     <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
                   )}
                 </div>
-                {((ACCIONES[v.estado] || []).length > 0 || puedeEliminar) && (
+                {((escribe && (ACCIONES[v.estado] || []).length > 0) || puedeEliminar) && (
                   <div className="inc-acc">
-                    {(ACCIONES[v.estado] || []).map((a) => (
+                    {escribe && (ACCIONES[v.estado] || []).map((a) => (
                       <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
                         {a.texto}
                       </button>

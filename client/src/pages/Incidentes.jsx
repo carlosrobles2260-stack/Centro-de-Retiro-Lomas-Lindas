@@ -25,8 +25,9 @@ const etiquetaInvolucrado = (v) => INVOLUCRADOS.find((i) => i.valor === v)?.labe
 
 export default function Incidentes() {
   // Seguridad reporta y edita; eliminar es solo para la oficina.
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
   const puedeEliminar = usuario?.rol === 'admin' || usuario?.rol === 'administracion';
+  const escribe = puede('incidentes', 'escribir');
   const [filas, setFilas] = useState([]);
   const [empleados, setEmpleados] = useState([]);
   const [propietarios, setPropietarios] = useState([]);
@@ -75,7 +76,7 @@ export default function Incidentes() {
           <h2>Incidentes de seguridad</h2>
           <p className="descripcion">Bitácora de novedades. Puedes adjuntar fotos de evidencia y asignar un responsable.</p>
         </div>
-        <button onClick={() => setModal({})}>+ Reportar incidente</button>
+        {escribe && <button onClick={() => setModal({})}>+ Reportar incidente</button>}
       </div>
 
       <div className="barra">
@@ -126,7 +127,7 @@ export default function Incidentes() {
                     </div>
                   )}
                   <div className="inc-acc">
-                    <button className="secundario" onClick={() => setModal(i)}>Editar</button>
+                    {escribe && <button className="secundario" onClick={() => setModal(i)}>Editar</button>}
                     {puedeEliminar && <button className="peligro" onClick={() => eliminar(i)}>Eliminar</button>}
                   </div>
                 </article>

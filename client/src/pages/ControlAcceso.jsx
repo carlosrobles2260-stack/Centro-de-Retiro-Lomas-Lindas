@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
 
@@ -14,6 +15,8 @@ const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'V
 
 // Configuración del acceso por QR y la barrera del portón + bitácora de accesos.
 export default function ControlAcceso() {
+  const { usuario } = useAuth();
+  const esOficina = ['admin', 'administracion'].includes(usuario?.rol);
   const [cfg, setCfg] = useState(null);
   const [puente, setPuente] = useState(null);
   const [bitacora, setBitacora] = useState([]);
@@ -173,7 +176,7 @@ export default function ControlAcceso() {
           </div>
         </div>
         <div className="pie-modal" style={{ justifyContent: 'flex-start' }}>
-          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+          {esOficina && <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>}
         </div>
         <div style={{ marginTop: 12 }}>
           <div style={{ color: 'var(--texto-suave)', fontSize: 14, marginBottom: 6 }}>Probar brazo (abre la barrera una vez):</div>

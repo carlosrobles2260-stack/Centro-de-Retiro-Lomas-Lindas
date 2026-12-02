@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const nf = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 });
 
 export default function Bancos() {
+  const { puede } = useAuth();
+  const escribe = puede('bancos', 'escribir');
   const [cuentas, setCuentas] = useState([]);
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [saldos, setSaldos] = useState({}); // `${cuentaId}:${YYYY-MM}` -> saldo
@@ -44,7 +47,7 @@ export default function Bancos() {
           <h2>Cuentas bancarias y saldos</h2>
           <p className="descripcion">Registra las cuentas y el <strong>saldo de cierre de cada mes</strong> (del estado del banco). Alimentan el Estado de Ingresos y Gastos.</p>
         </div>
-        <button onClick={() => setModal({})}>+ Nueva cuenta</button>
+        {escribe && <button onClick={() => setModal({})}>+ Nueva cuenta</button>}
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -71,8 +74,8 @@ export default function Bancos() {
                   <td className="col-concepto">
                     <strong>{c.nombre}</strong>{c.numero ? <div style={{ fontSize: 13, color: 'var(--texto-suave)' }}>#{c.numero}</div> : null}
                     <div className="dir-acc" style={{ justifyContent: 'flex-start', marginTop: 4 }}>
-                      <button className="secundario chico" onClick={() => setModal(c)}>Editar</button>
-                      <button className="peligro chico" onClick={() => eliminar(c)}>Eliminar</button>
+                      {escribe && <button className="secundario chico" onClick={() => setModal(c)}>Editar</button>}
+                      {escribe && <button className="peligro chico" onClick={() => eliminar(c)}>Eliminar</button>}
                     </div>
                   </td>
                   {MESES.map((m, i) => {
@@ -164,6 +167,7 @@ function ModalCuenta({ cuenta, onCerrar, onGuardado }) {
 
 // Editor de las instrucciones de pago que ve el propietario (claves de configuración).
 function InstruccionesPago() {
+  const escribe = useAuth().puede('bancos', 'escribir');
   const [cfg, setCfg] = useState(null);
   const [guardado, setGuardado] = useState(false);
   const [error, setError] = useState(null);
@@ -191,7 +195,7 @@ function InstruccionesPago() {
       </div>
       {error && <p className="error">{error}</p>}
       <div className="pie-modal" style={{ justifyContent: 'flex-start' }}>
-        <button onClick={guardar}>Guardar instrucciones</button>
+        {escribe && <button onClick={guardar}>Guardar instrucciones</button>}
         {guardado && <span style={{ color: 'var(--verde)', alignSelf: 'center' }}>✓ Guardado</span>}
       </div>
     </div>
