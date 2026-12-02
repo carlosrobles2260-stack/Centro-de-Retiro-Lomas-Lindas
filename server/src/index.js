@@ -138,7 +138,7 @@ app.use('/api/visitantes', requiereAuth, permite('visitantes'), visitantesRoutes
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
 const sinBorrarSeguridad = (req, res, next) => (
-  req.method === 'DELETE' && req.usuario?.rol === 'seguridad'
+  req.method === 'DELETE' && ['seguridad', 'supervisor'].includes(req.usuario?.rol)
     ? res.status(403).json({ error: 'Seguridad no puede eliminar registros; pídelo a la oficina.' })
     : next()
 );

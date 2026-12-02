@@ -9,7 +9,7 @@ import { permite } from '../permisos.js';
 // Solo el personal del portón y la oficina usan el escáner de empleados.
 // (Antes bastaba con tener sesión: un propietario podía registrar un acceso
 // y ABRIR EL BRAZO a distancia, y ver/editar los empleados de todos.)
-const PORTON = requiereRol('seguridad', 'administracion');
+const PORTON = requiereRol('seguridad', 'supervisor', 'administracion');
 
 const router = Router();
 

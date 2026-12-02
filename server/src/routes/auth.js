@@ -5,6 +5,9 @@ import { ah } from '../async.js';
 import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword } from '../auth.js';
 import { enviarEmail } from '../notificaciones.js';
 
+// Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
+const ROLES_VALIDOS = ['admin', 'administracion', 'presidente', 'directiva', 'seguridad', 'supervisor', 'propietario', 'inquilino'];
+
 const router = Router();
 
 // Genera una contraseña temporal legible (sin caracteres ambiguos como O/0, I/1).
@@ -137,6 +140,7 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     return res.status(400).json({ error: 'Nombre y email son obligatorios' });
   }
   const rolFinal = rol || 'administracion';
+  if (!ROLES_VALIDOS.includes(rolFinal)) return res.status(400).json({ error: 'Rol no válido.' });
   // Propietario e inquilino deben estar vinculados a una propiedad.
   if ((rolFinal === 'propietario' || rolFinal === 'inquilino') && !propietario_id) {
     return res.status(400).json({ error: 'Para el rol propietario o inquilino, selecciona la propiedad vinculada.' });
@@ -167,6 +171,7 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
   const rolFinal = rol ?? usuario.rol;
+  if (!ROLES_VALIDOS.includes(rolFinal)) return res.status(400).json({ error: 'Rol no válido.' });
   const propFinal = propietario_id === undefined ? usuario.propietario_id : (propietario_id || null);
   if ((rolFinal === 'propietario' || rolFinal === 'inquilino') && !propFinal) {
     return res.status(400).json({ error: 'Para el rol propietario o inquilino, selecciona la propiedad vinculada.' });

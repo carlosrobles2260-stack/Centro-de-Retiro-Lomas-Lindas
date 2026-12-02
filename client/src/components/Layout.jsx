@@ -3,7 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
 
-const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', administracion: 'Administración', presidente: 'Presidencia' };
+const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 // Versión visible de la app (sirve para confirmar qué build está cargado).
 const VERSION = 'v2026.11.29-1';
@@ -13,35 +13,35 @@ const MENU = [
   {
     grupo: 'General',
     items: [
-      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
-      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'administracion', 'presidente', 'directiva'] },
+      { a: '/', texto: 'Panel principal', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
+      { a: '/directiva', texto: 'Directiva', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva'] },
     ],
   },
   {
     grupo: 'Propietarios y residentes',
     items: [
-      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
+      { a: '/propietarios', texto: 'Propietarios', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
       { a: '/empleados-propietario', texto: 'Empleados de propietarios', roles: ['administracion'] },
-      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'administracion', 'directiva', 'presidente'] },
+      { a: '/visitantes', texto: 'Visitantes', roles: ['seguridad', 'supervisor', 'administracion', 'directiva', 'presidente'] },
     ],
   },
   {
     grupo: 'Seguridad y accesos',
     items: [
-      { a: '/porton', texto: 'Portón (escanear QR)', roles: ['seguridad'] },
-      { a: '/visitas', texto: 'Registro de visitas', roles: ['seguridad'] },
+      { a: '/porton', texto: 'Portón (escanear QR)', roles: ['seguridad', 'supervisor'] },
+      { a: '/visitas', texto: 'Registro de visitas', roles: ['seguridad', 'supervisor'] },
       { a: '/control-acceso', texto: 'Control de acceso (QR)', roles: ['administracion'] },
-      { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad'] },
+      { a: '/incidentes', texto: 'Incidentes', roles: ['seguridad', 'supervisor'] },
       { a: '/tipos-incidencia', texto: 'Tipos de incidencia', roles: ['administracion'] },
-      { a: '/rondas', texto: 'Rondas de vigilancia', roles: ['seguridad'] },
-      { a: '/viajes-vertedero', texto: 'Viajes al vertedero', roles: ['seguridad', 'administracion'] },
-      { a: '/notificaciones', texto: 'Notificaciones', roles: ['seguridad', 'administracion'] },
+      { a: '/rondas', texto: 'Rondas de vigilancia', roles: ['seguridad', 'supervisor'] },
+      { a: '/viajes-vertedero', texto: 'Viajes al vertedero', roles: ['seguridad', 'supervisor', 'administracion'] },
+      { a: '/notificaciones', texto: 'Notificaciones', roles: ['seguridad', 'supervisor', 'administracion'] },
     ],
   },
   {
     grupo: 'Flota y GPS',
     items: [
-      { a: '/mapa', texto: 'Mapa en tiempo real', roles: ['seguridad', 'administracion'] },
+      { a: '/mapa', texto: 'Mapa en tiempo real', roles: ['seguridad', 'supervisor', 'administracion'] },
       { a: '/vehiculos', texto: 'Vehículos', roles: ['administracion'] },
       { a: '/geocercas', texto: 'Geocercas', roles: ['administracion'] },
     ],
@@ -74,7 +74,7 @@ const MENU = [
   {
     grupo: 'Capacitación',
     items: [
-      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'administracion', 'presidente', 'directiva'] },
+      { a: '/capacitacion', texto: 'Capacitación', roles: ['seguridad', 'supervisor', 'administracion', 'presidente', 'directiva'] },
     ],
   },
   {
@@ -84,7 +84,7 @@ const MENU = [
       { a: '/nomina', texto: 'Nómina', roles: ['administracion', 'presidente', 'directiva'] },
       { a: '/prestamos', texto: 'Préstamos a empleados', roles: ['administracion'] },
       { a: '/acciones-personal', texto: 'Acciones de personal', roles: ['administracion'] },
-      { a: '/turnos', texto: 'Turnos', roles: ['seguridad', 'administracion'] },
+      { a: '/turnos', texto: 'Turnos', roles: ['seguridad', 'supervisor', 'administracion'] },
     ],
   },
   {
@@ -106,12 +106,14 @@ export default function Layout() {
   // [prefijo que se oculta en celulares pequeños, nombre corto].
   const PORTALES = {
     seguridad: ['Portal del ', 'Equipo de Seguridad'],
+    // Título largo: en la barra del celular va solo «Supervisor de Seguridad».
+    supervisor: ['Portal del ', 'Supervisor de Seguridad', 'corto'],
     administracion: ['Portal de ', 'Administración'],
     presidente: ['Portal de la ', 'Presidencia'],
     directiva: ['Portal de la ', 'Directiva'],
   };
   const portal = PORTALES[usuario?.rol];
-  const subtitulo = portal ? portal.join('') : 'Centro de Retiro · ERP';
+  const subtitulo = portal ? portal[0] + portal[1] : 'Centro de Retiro · ERP';
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [colapsados, setColapsados] = useState(() => new Set(TODOS_LOS_GRUPOS));
   const [lateralOculta, setLateralOculta] = useState(() => {
@@ -144,7 +146,7 @@ export default function Layout() {
         <div className="topbar-titulo">
           <strong>Lomas Lindas</strong>
           {portal && (
-            <span><span className="tt-largo">{portal[0]}</span>{portal[1]}</span>
+            <span><span className={portal[2] === 'corto' ? 'tt-largo tt-oculto' : 'tt-largo'}>{portal[0]}</span>{portal[1]}</span>
           )}
         </div>
         <button className="salir-movil" onClick={logout}>Salir</button>

@@ -12,7 +12,7 @@ const CURSOS = [
   {
     id: 'seguridad', icono: '🛡️', titulo: 'Seguridad',
     desc: 'Verificación en la entrada: propietarios y visitantes, control de reingreso (antipassback) y casos especiales.',
-    archivo: 'capacitacion-seguridad.html', roles: ['seguridad', 'administracion', 'presidente'],
+    archivo: 'capacitacion-seguridad.html', roles: ['seguridad', 'supervisor', 'administracion', 'presidente'],
   },
   {
     id: 'propietarios', icono: '🏠', titulo: 'Propietarios',

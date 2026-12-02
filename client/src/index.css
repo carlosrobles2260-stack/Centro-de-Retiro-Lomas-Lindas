@@ -868,3 +868,5 @@ button.chico { padding: 7px 12px; font-size: 14px; }
    línea en el celular en vez de ensanchar la página. */
 .webhook-url { white-space: pre-wrap; overflow-wrap: anywhere; }
 .card code { overflow-wrap: anywhere; word-break: break-word; }
+
+.topbar-titulo .tt-oculto { display: none; }

@@ -41,6 +41,7 @@ export const ROLES = [
   { clave: 'presidente', etiqueta: 'Presidencia' },
   { clave: 'directiva', etiqueta: 'Directiva (consulta)' },
   { clave: 'seguridad', etiqueta: 'Seguridad' },
+  { clave: 'supervisor', etiqueta: 'Supervisor de seguridad' },
 ];
 
 // Matriz inicial (semilla). rw = leer+escribir, r = solo leer. Lo no listado = sin acceso.
@@ -59,9 +60,16 @@ const DEFECTO = {
     r: ['panel', 'propietarios', 'visitantes', 'facturas', 'cuentas_por_cobrar', 'gastos',
       'reportes', 'documentos', 'elecciones', 'activos', 'directiva', 'nomina'],
   },
+  // El guardia consulta los turnos; los maneja el supervisor.
   seguridad: {
-    rw: ['visitas', 'incidentes', 'rondas', 'turnos', 'viajes_vertedero'],
+    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero'],
     // Lecturas que necesitan sus formularios (listas relacionadas).
+    r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
+      'vehiculos', 'geocercas', 'notificaciones', 'directiva', 'turnos'],
+  },
+  // Supervisor de seguridad: lo mismo que el guardia y además maneja los turnos.
+  supervisor: {
+    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'turnos'],
     r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
       'vehiculos', 'geocercas', 'notificaciones', 'directiva'],
   },
@@ -94,11 +102,14 @@ export async function inicializarPermisos() {
   const AJUSTES = [
     // 2026-12: la Directiva puede consultar el detalle de la nómina.
     { marca: 'permiso_directiva_nomina_2026', rol: 'directiva', modulo: 'nomina', leer: 1 },
+    // 2026-12: los turnos los maneja el Supervisor de seguridad; el guardia los consulta.
+    { marca: 'permiso_seguridad_turnos_lectura_2026', rol: 'seguridad', modulo: 'turnos', leer: 1, escribir: 0 },
   ];
   for (const a of AJUSTES) {
     const hecho = await db.get('SELECT 1 AS x FROM configuracion WHERE clave = ?', [a.marca]);
     if (hecho) continue;
-    await db.run('UPDATE permisos SET leer = ? WHERE rol = ? AND modulo = ?', [a.leer, a.rol, a.modulo]);
+    await db.run('UPDATE permisos SET leer = ?, escribir = COALESCE(?, escribir) WHERE rol = ? AND modulo = ?',
+      [a.leer, a.escribir ?? null, a.rol, a.modulo]);
     await db.run('INSERT INTO configuracion (clave, valor) VALUES (?, ?)', [a.marca, '1']);
   }
   await recargarPermisos();

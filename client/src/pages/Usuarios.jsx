@@ -3,9 +3,11 @@ import { Badge } from '../lib/format.jsx';
 
 const ROLES = [
   { valor: 'admin', label: 'Administrador' },
-  { valor: 'seguridad', label: 'Seguridad' },
+  { valor: 'seguridad', label: 'Seguridad (guardia)' },
+  { valor: 'supervisor', label: 'Supervisor de seguridad' },
   { valor: 'administracion', label: 'Administración' },
-  { valor: 'presidente', label: 'Presidencia (directiva)' },
+  { valor: 'presidente', label: 'Presidencia' },
+  { valor: 'directiva', label: 'Directiva (consulta)' },
   { valor: 'propietario', label: 'Propietario' },
   { valor: 'inquilino', label: 'Inquilino' },
 ];
