@@ -283,6 +283,29 @@ CREATE TABLE IF NOT EXISTS calificaciones_servicio (
   creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+CREATE TABLE IF NOT EXISTS rotaciones_turno (
+  id           ${T.id},
+  empleado_id  INTEGER NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
+  puesto       TEXT NOT NULL DEFAULT 'patrulla',  -- jefe_garita | patrulla | otro
+  patron       TEXT NOT NULL,                     -- ciclo de días: D (día), N (noche), L (libre). Ej.: D,D,N,N,L,L
+  inicio       TEXT NOT NULL,                     -- yyyy-mm-dd: día en que arranca el ciclo
+  activo       INTEGER NOT NULL DEFAULT 1,
+  notas        TEXT,
+  actualizado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  creado_en    ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+CREATE TABLE IF NOT EXISTS turnos_cambios (
+  id           ${T.id},
+  turno_id     INTEGER,
+  rotacion_id  INTEGER,
+  accion       TEXT NOT NULL,                     -- cambio | cancelado | rotacion_nueva | rotacion_cambiada | rotacion_pausada
+  detalle      TEXT,                              -- antes → después, legible
+  motivo       TEXT,
+  usuario_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  creado_en    ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 CREATE TABLE IF NOT EXISTS energia_historial (
   id             ${T.id},
   estado         TEXT NOT NULL,          -- normal | averia | mantenimiento | gestion
@@ -568,6 +591,11 @@ for (const col of ['anio_desde', 'anio_hasta']) {
 // Alias (apodo con que se conoce a la persona, p. ej. «Wilson»).
 for (const t of ['empleados', 'usuarios']) {
   if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
+}
+// Turnos automáticos: de qué rotación salió, si está cancelado y quién lo cambió.
+for (const [col, tipo] of [['origen', "TEXT DEFAULT 'manual'"], ['rotacion_id', 'INTEGER'], ['estado', "TEXT DEFAULT 'programado'"],
+  ['modificado_por', 'INTEGER'], ['motivo', 'TEXT']]) {
+  if (!(await tieneColumna('turnos', col))) await db.exec(`ALTER TABLE turnos ADD COLUMN ${col} ${tipo}`);
 }
 // Puesto del turno de seguridad: jefe_garita (portón) | patrulla | otro.
 if (!(await tieneColumna('turnos', 'puesto'))) {

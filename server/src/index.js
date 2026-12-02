@@ -197,6 +197,8 @@ await inicializarPermisos();
 
 app.listen(PORT, () => {
   console.log(`✅ API del ERP Lomas Lindas escuchando en http://localhost:${PORT}`);
+  // Turnos automáticos de 12 h (próximas 4 semanas), cada 6 horas.
+  import('./turnosAuto.js').then((m) => m.iniciarTurnosAutomaticos()).catch((e) => console.warn('No se pudieron iniciar los turnos automáticos:', e.message));
   // Recordatorios automáticos (cuota, actividades, servicios) cada 30 minutos.
   import('./alertas.js').then((m) => m.iniciarAlertasAutomaticas()).catch((e) => console.warn('No se pudieron iniciar las alertas:', e.message));
   // Inicia la sincronización periódica con el proveedor de GPS (si está activada).
