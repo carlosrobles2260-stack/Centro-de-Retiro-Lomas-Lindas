@@ -20,6 +20,11 @@ const CURSOS = [
     archivo: 'guia-supervisor.html', roles: ['supervisor', 'jefe_garita', 'administracion', 'presidente'],
   },
   {
+    id: 'jefe_garita', icono: '🚧', titulo: 'Guía del Jefe de Garita (con fotos)',
+    desc: 'Paso a paso con capturas: escanear el pase QR en el portón, registrar y autorizar visitas, reportar incidentes, contestar denuncias y avisar a los residentes.',
+    archivo: 'guia-jefe-garita.html', roles: ['jefe_garita', 'supervisor', 'administracion', 'presidente'],
+  },
+  {
     id: 'patrullero', icono: '🚶', titulo: 'Guía del Patrullero (con fotos)',
     desc: 'Paso a paso con capturas: entrar, ver tus turnos, registrar las rondas, reportar incidentes y atender denuncias.',
     archivo: 'guia-patrullero.html', roles: ['patrullero', 'supervisor', 'jefe_garita', 'administracion', 'presidente'],
