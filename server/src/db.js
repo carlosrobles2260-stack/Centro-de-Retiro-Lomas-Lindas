@@ -592,6 +592,8 @@ for (const col of ['anio_desde', 'anio_hasta']) {
 for (const t of ['empleados', 'usuarios']) {
   if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
 }
+// Videos de evidencia de los incidentes (arreglo JSON de rutas /uploads/...).
+if (!(await tieneColumna('incidentes', 'videos'))) await db.exec('ALTER TABLE incidentes ADD COLUMN videos TEXT');
 // Turnos automáticos: de qué rotación salió, si está cancelado y quién lo cambió.
 for (const [col, tipo] of [['origen', "TEXT DEFAULT 'manual'"], ['rotacion_id', 'INTEGER'], ['estado', "TEXT DEFAULT 'programado'"],
   ['modificado_por', 'INTEGER'], ['motivo', 'TEXT']]) {

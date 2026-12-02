@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import TextoDictado from './TextoDictado.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
@@ -282,11 +283,11 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
           <div className="campo" key={c.name}>
             <label>{c.label}{c.requerido && ' *'}</label>
             {c.type === 'textarea' ? (
-              <textarea
+              <TextoDictado
                 rows={3}
                 value={datos[c.name] ?? ''}
                 required={c.requerido}
-                onChange={(e) => set(c.name, e.target.value)}
+                onChange={(v) => set(c.name, v)}
               />
             ) : c.type === 'file' ? (
               <div>

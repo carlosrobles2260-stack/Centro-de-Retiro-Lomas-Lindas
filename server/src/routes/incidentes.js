@@ -2,7 +2,11 @@ import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
-import { guardarImagenBase64 } from '../fotos.js';
+import { guardarImagenBase64, UPLOADS_DIR } from '../fotos.js';
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
 import { enviarEmail } from '../notificaciones.js';
 import { responderLista } from '../paginar.js';
 
@@ -128,6 +132,27 @@ router.delete('/:id', requiereRol('admin', 'administracion'), ah(async (req, res
   const info = await db.run('DELETE FROM incidentes WHERE id = ?', [req.params.id]);
   if (info.changes === 0) return res.status(404).json({ error: 'No encontrado' });
   res.json({ ok: true });
+}));
+
+// POST /api/incidentes/:id/video  (cuerpo = el archivo de video, no JSON)
+// Video con voz grabado en el celular como evidencia. Máximo 80 MB y 3 por incidente.
+const TIPOS_VIDEO = { 'video/webm': 'webm', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/3gpp': '3gp', 'video/x-matroska': 'mkv' };
+router.post('/:id/video', express.raw({ type: () => true, limit: '80mb' }), ah(async (req, res) => {
+  const inc = await db.get('SELECT id, videos FROM incidentes WHERE id = ?', [req.params.id]);
+  if (!inc) return res.status(404).json({ error: 'Incidente no encontrado.' });
+  const tipo = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  const ext = TIPOS_VIDEO[tipo];
+  if (!ext) return res.status(400).json({ error: 'Formato de video no válido.' });
+  if (!Buffer.isBuffer(req.body) || req.body.length < 1000) return res.status(400).json({ error: 'El video llegó vacío. Inténtalo de nuevo.' });
+  let lista = []; try { lista = JSON.parse(inc.videos || '[]'); } catch { lista = []; }
+  if (lista.length >= 3) return res.status(400).json({ error: 'Este incidente ya tiene 3 videos.' });
+  const dir = path.join(UPLOADS_DIR, 'incidentes', 'videos');
+  fs.mkdirSync(dir, { recursive: true });
+  const nombre = `inc-${inc.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(dir, nombre), req.body);
+  lista.push(`/uploads/incidentes/videos/${nombre}`);
+  await db.run('UPDATE incidentes SET videos = ? WHERE id = ?', [JSON.stringify(lista), inc.id]);
+  res.status(201).json({ ok: true, videos: lista });
 }));
 
 export default router;

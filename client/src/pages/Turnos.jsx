@@ -2,6 +2,7 @@
 // rotación de cada persona. El supervisor cambia o cancela un turno indicando
 // la razón (queda en el historial) y la rotación sigue sola.
 import { useEffect, useMemo, useState } from 'react';
+import TextoDictado from '../components/TextoDictado.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal, nombreConAlias, fechaHora } from '../lib/format.jsx';
@@ -132,7 +133,7 @@ function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
         </div>
         <div className="campo"><label>Puesto</label><select value={f.puesto} onChange={(e) => pon('puesto', e.target.value)}>{Object.entries(PUESTOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <div className="campo"><label>Razón {nuevo ? '(opcional)' : '*'}</label>
-          <textarea rows={2} value={f.motivo} onChange={(e) => pon('motivo', e.target.value)} required={!nuevo} spellCheck lang="es"
+          <TextoDictado rows={2} value={f.motivo} onChange={(v) => pon('motivo', v)} required={!nuevo}
             placeholder={nuevo ? 'Ej.: refuerzo por la asamblea' : 'Ej.: Jhon está enfermo; lo cubre Elisandro'} />
         </div>
         {!nuevo && <p className="descripcion" style={{ marginTop: 0 }}>El cambio queda en el historial. Los turnos siguientes continúan según la rotación.</p>}

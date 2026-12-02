@@ -1,4 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
+import { BotonVideo, subirVideo } from '../components/GrabarVideo.jsx';
+import TextoDictado from '../components/TextoDictado.jsx';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -10,6 +12,10 @@ const GRAVEDADES = ['baja', 'media', 'alta', 'critica'];
 const ESTADOS = ['abierto', 'en_proceso', 'cerrado'];
 
 // Todas las fotos de un incidente: la principal + las adicionales.
+function videosDe(i) {
+  try { return JSON.parse(i?.videos || '[]'); } catch { return []; }
+}
+
 function fotosDe(i) {
   let extra = [];
   try { extra = JSON.parse(i?.fotos_extra || '[]'); } catch { extra = []; }
@@ -121,6 +127,11 @@ export default function Incidentes() {
                       {i.reportado_por_nombre && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
                     </div>
                   )}
+                  {videosDe(i).length > 0 && (
+                    <div className="inc-videos">
+                      {videosDe(i).map((v) => <video key={v} src={v} controls preload="metadata" playsInline />)}
+                    </div>
+                  )}
                   {fotos.length > 0 && (
                     <div className="inc-fotos">
                       {fotos.map((f) => (
@@ -168,6 +179,9 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     propietario_id: incidente.propietario_id || '',
   });
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
+  const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
+  const [subiendo, setSubiendo] = useState(null);
+  const videosExistentes = videosDe(incidente);
   const existentes = fotosDe(incidente);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -192,11 +206,18 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     try {
       const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null };
       if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
-      if (esNuevo) await api.post('/incidentes', payload);
-      else await api.put(`/incidentes/${incidente.id}`, payload);
+      const r = esNuevo ? await api.post('/incidentes', payload) : await api.put(`/incidentes/${incidente.id}`, payload);
+      const id = esNuevo ? r?.id : incidente.id;
+      // Los videos se suben después, uno por uno, mostrando el avance.
+      for (let k = 0; k < videosNuevos.length; k++) {
+        setSubiendo({ n: k + 1, total: videosNuevos.length, pct: 0 });
+        await subirVideo(id, videosNuevos[k], (pct) => setSubiendo({ n: k + 1, total: videosNuevos.length, pct }));
+      }
+      setSubiendo(null);
       onGuardado();
     } catch (err) {
       setError(err.message);
+      setSubiendo(null);
       setGuardando(false);
     }
   }
@@ -241,7 +262,8 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
 
         <div className="campo">
           <label>Descripción *</label>
-          <textarea rows={3} value={datos.descripcion} required onChange={(e) => set('descripcion', e.target.value)} />
+          <TextoDictado rows={4} value={datos.descripcion} required onChange={(v) => set('descripcion', v)}
+            placeholder="Qué pasó, dónde, quiénes estaban. Puedes tocar 🎤 Dictar y hablar." />
         </div>
         <div className="fila">
           <div className="campo">
@@ -289,10 +311,25 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
           )}
         </div>
 
+        <div className="campo">
+          <label>Video con voz {videosExistentes.length + videosNuevos.length > 0 && `(${videosExistentes.length + videosNuevos.length})`}</label>
+          {videosExistentes.length + videosNuevos.length < 3 && <BotonVideo onListo={(b) => setVideosNuevos((v) => [...v, b])} deshabilitado={guardando} />}
+          {videosNuevos.length > 0 && (
+            <div className="vid-nuevos">
+              {videosNuevos.map((v, k) => (
+                <span key={k}>🎬 Video {videosExistentes.length + k + 1} listo ({(v.size / 1048576).toFixed(1)} MB) · se sube al guardar{' '}
+                  <button type="button" className="av-link" onClick={() => setVideosNuevos((a) => a.filter((_, x) => x !== k))}>Quitar</button></span>
+              ))}
+            </div>
+          )}
+          <p className="descripcion" style={{ margin: '4px 0 0' }}>Graba lo que pasó y cuéntalo en voz alta (hasta 60 segundos).</p>
+        </div>
+
+        {subiendo && <p className="ok-msg">⏫ Subiendo video {subiendo.n} de {subiendo.total}… {subiendo.pct}%</p>}
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
-          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+          <button type="submit" disabled={guardando}>{guardando ? (subiendo ? 'Subiendo video…' : 'Guardando...') : 'Guardar'}</button>
         </div>
       </form>
     </div>

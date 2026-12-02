@@ -1199,3 +1199,38 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tu-hist-cab { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .tu-hist-cab small { color: var(--texto-suave); }
 .tu-hist-motivo { margin-top: 4px; color: #7a5a00; background: #fff8e6; border-radius: 6px; padding: 4px 8px; }
+
+/* ===== Dictado por voz ===== */
+.dictado textarea { width: 100%; }
+.dic-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.dic-boton { background: #eef4ff; color: #2b5aa8; border: 1px solid #c4d5f3; padding: 9px 16px; font-size: 15px; }
+.dic-boton.activo { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.dic-escucha { display: inline-flex; align-items: center; gap: 6px; color: var(--rojo); font-weight: 600; font-size: 14px; }
+.dic-escucha i, .vid-rec i { width: 10px; height: 10px; border-radius: 50%; background: var(--rojo); display: inline-block; animation: dic-latido 1s infinite; }
+@keyframes dic-latido { 50% { opacity: .25; } }
+.dic-parcial { margin-top: 4px; color: var(--texto-suave); font-style: italic; font-size: 15px; }
+.dic-aviso { margin: 6px 0 0; font-size: 14px; color: #8a5a00; background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
+
+/* ===== Video del incidente ===== */
+.vid-boton { background: #fdf0ef; color: #a8322a; border: 1px solid #f0c4bf; padding: 10px 16px; font-size: 15px; }
+.vid-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.vid-caja { background: #fff; border-radius: 14px; padding: 12px; width: 100%; max-width: 520px; }
+.vid-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.vid-pantalla { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
+.vid-pantalla video { width: 100%; height: 100%; object-fit: cover; }
+.vid-rec { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 14px; padding: 3px 10px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.vid-botones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.vid-grabar { background: var(--rojo); font-size: 17px; padding: 12px 28px; }
+.vid-detener { background: #333; font-size: 17px; padding: 12px 28px; }
+.inc-videos { display: grid; gap: 8px; margin-top: 8px; }
+.inc-videos video { width: 100%; max-width: 420px; border-radius: 10px; background: #000; }
+.vid-nuevos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 14px; }
+/* Colores propios también al tocar/pasar el puntero (el estilo general los pintaba de verde). */
+.dic-boton:hover { background: #dde8fb; color: #2b5aa8; }
+.dic-boton.activo:hover { background: #a93226; color: #fff; }
+.vid-boton:hover { background: #fbe0dd; color: #a8322a; }
+.vid-grabar:hover { background: #a93226; }
+.vid-detener:hover { background: #111; }
+.pv-calificar-btn:hover { background: #ffecb8; color: #8a5a00; }
+.tu-turno:hover:not(:disabled) { background: #f6f8f6; color: var(--texto); }
+.tu-chip:hover:not(:disabled) { filter: brightness(.96); color: var(--texto); }
