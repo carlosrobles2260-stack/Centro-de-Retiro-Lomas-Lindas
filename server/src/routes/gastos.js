@@ -5,7 +5,9 @@ const router = Router();
 
 crearCrud(router, {
   tabla: 'gastos',
-  campos: ['concepto', 'categoria', 'monto', 'fecha', 'proveedor', 'registrado_por'],
+  // Quién lo registró: siempre el usuario de la sesión.
+  alCrear: (datos, req) => { datos.registrado_por = req.usuario?.id ?? null; },
+  campos: ['concepto', 'categoria', 'monto', 'fecha', 'proveedor'],
   orden: 'fecha DESC',
   listSql: (req) => {
     const base = `

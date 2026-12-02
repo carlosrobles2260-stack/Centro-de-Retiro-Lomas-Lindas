@@ -6,8 +6,10 @@ const router = Router();
 
 crearCrud(router, {
   tabla: 'rondas',
-  campos: ['empleado_id', 'fecha_hora', 'punto_control', 'estado', 'observaciones', 'registrado_por'],
+  campos: ['empleado_id', 'fecha_hora', 'punto_control', 'estado', 'observaciones'],
   orden: 'fecha_hora DESC',
+  // Quién la anotó: siempre el usuario de la sesión (no se toma del formulario).
+  alCrear: (datos, req) => { datos.registrado_por = req.usuario?.id ?? null; },
   listSql: (req) => {
     const base = `
       SELECT r.*, ${SQL.conAlias('e')} AS empleado_nombre, ${SQL.conAlias('u')} AS registrado_por_nombre

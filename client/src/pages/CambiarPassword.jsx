@@ -37,7 +37,7 @@ export default function CambiarPassword() {
         </p>
         <form onSubmit={enviar}>
           <div className="campo">
-            <label>Contraseña temporal (la que te enviamos)</label>
+            <label>Contraseña temporal (la que te entregaron o te enviamos)</label>
             <CampoPassword autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} required autoFocus />
           </div>
           <div className="campo">
