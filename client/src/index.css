@@ -390,6 +390,9 @@ td .acciones .acc-acceso { min-width: 104px; }
 @keyframes modal-fondo-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @media (max-width: 560px) { .modal { max-width: 100%; border-radius: 0; } }
+/* En el celular la barra verde (z-index 90) tapaba el título del formulario:
+   el formulario va por encima y ocupa toda la pantalla (tiene su «Cancelar»). */
+@media (max-width: 720px) { .modal-fondo { z-index: 110; } }
 
 .cargando { padding: 40px; text-align: center; color: var(--texto-suave); }
 
@@ -766,8 +769,9 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .inc-meta { display: flex; flex-direction: column; gap: 3px; font-size: 15px; color: var(--texto-suave); }
 .inc-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .inc-fotos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; display: block; }
-.inc-acc { display: flex; gap: 10px; margin-top: 4px; }
-.inc-acc button { flex: 1; }
+/* Botones de las tarjetas: si no caben en una fila (celular pequeño), bajan. */
+.inc-acc { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.inc-acc button { flex: 1 1 90px; min-width: 0; }
 
 /* ===== Tarjetas: piezas compartidas (Propietarios, Facturas) ===== */
 .tarj-chip { font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--verde-muy-claro, #e8f3ec); color: var(--verde); white-space: nowrap; }
