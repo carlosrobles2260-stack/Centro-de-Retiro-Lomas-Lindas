@@ -11,12 +11,15 @@ const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patru
 const COD = { D: { t: 'Día', i: '☀️', h: '7:00 a. m. – 7:00 p. m.' }, N: { t: 'Noche', i: '🌙', h: '7:00 p. m. – 7:00 a. m.' }, L: { t: 'Libre', i: '💤' } };
 const PATRONES = [
   { p: 'D,D,N,N,L,L', t: '2 días · 2 noches · 2 libres' },
+  { p: 'D,N,L', t: '1 día · 1 noche · 1 libre' },
   { p: 'D,N,L,L', t: '1 día · 1 noche · 2 libres' },
   { p: 'D,D,D,D,L,L,L,L', t: '4 días · 4 libres' },
   { p: 'N,N,N,N,L,L,L,L', t: '4 noches · 4 libres' },
   { p: 'D,D,D,D,D,D,L', t: 'Días de lunes a sábado (empezar un lunes)' },
 ];
 const ACCION = { cambio: '✏️ Turno cambiado', cancelado: '🚫 Turno cancelado', agregado: '➕ Turno agregado', rotacion_nueva: '🔁 Rotación nueva', rotacion_cambiada: '🔁 Rotación cambiada', rotacion_pausada: '⏸️ Rotación pausada' };
+// Puesto del turno según el cargo de la ficha del empleado (se puede cambiar).
+const puestoDe = (e) => { const p = String(e?.puesto || '').toLowerCase(); return p.includes('supervisor') ? 'supervisor' : p.includes('garita') ? 'jefe_garita' : p.includes('patrull') ? 'patrulla' : 'otro'; };
 const dos = (n) => String(n).padStart(2, '0');
 const masDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; };
 const fechaLarga = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -58,7 +61,7 @@ function ModalRotacion({ inicial, empleados, alCerrar, alGuardar }) {
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
         <h3>{f.id ? 'Cambiar rotación' : 'Nueva rotación'}</h3>
         <div className="campo"><label>Persona *</label>
-          <select value={f.empleado_id} onChange={(e) => pon('empleado_id', e.target.value)} required disabled={!!f.id}>
+          <select value={f.empleado_id} onChange={(e) => { const v = e.target.value; const emp = empleados.find((x) => String(x.id) === v); setF((x) => ({ ...x, empleado_id: v, ...(emp ? { puesto: puestoDe(emp) } : {}) })); }} required disabled={!!f.id}>
             <option value="">Seleccionar…</option>
             {empleados.map((e) => <option key={e.id} value={e.id}>{nombreConAlias(e)}</option>)}
           </select>
@@ -159,7 +162,7 @@ function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
 export default function Turnos() {
   const { puede } = useAuth();
   const escribe = puede('turnos', 'escribir');
-  const [vista, setVista] = useState('calendario');
+  const [vista, setVista] = useState(() => (['rotaciones', 'historial'].includes(new URLSearchParams(window.location.search).get('vista')) ? new URLSearchParams(window.location.search).get('vista') : 'calendario'));
   const [turnos, setTurnos] = useState(null);
   const [rotaciones, setRotaciones] = useState([]);
   const [historial, setHistorial] = useState(null);
@@ -184,6 +187,8 @@ export default function Turnos() {
   useEffect(() => { if (vista === 'historial') api.get('/turnos/historial').then(setHistorial).catch((e) => setError(e.message)); }, [vista]);
 
   const soloMios = eleccion ?? (!!yo && !escribe);
+  // Personal de seguridad que todavía no tiene una rotación activa.
+  const sinRotacion = empleados.filter((e) => e.departamento === 'seguridad' && !rotaciones.some((r) => r.activo && r.empleado_id === e.id));
   const setSoloMios = setEleccion;
   const dias = useMemo(() => {
     const m = {};
@@ -240,6 +245,7 @@ export default function Turnos() {
       {vista === 'calendario' && (
         <>
           {yo && <label className="ag-check"><input type="checkbox" checked={soloMios} onChange={(e) => setSoloMios(e.target.checked)} /> Ver solo mis turnos</label>}
+          {hayRot && escribe && sinRotacion.length > 0 && <div className="card tu-falta"><p className="descripcion" style={{ margin: 0 }}>⚠️ {sinRotacion.length === 1 ? 'Falta 1 persona' : `Faltan ${sinRotacion.length} personas`} del equipo sin rotación. <button type="button" className="av-link" onClick={() => setVista('rotaciones')}>Cargarlas →</button></p></div>}
           {!hayRot && escribe && <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay rotaciones. Ve a <b>🔁 Rotaciones</b> y define el patrón de cada persona: los turnos de las próximas 4 semanas se crearán solos.</p></div>}
           <Semanas />
           {!turnos ? <div className="cargando">Cargando…</div> : dias.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay turnos esta semana.</p></div>
@@ -256,6 +262,17 @@ export default function Turnos() {
       {vista === 'rotaciones' && (
         <>
           {escribe && <button className="tu-nueva" onClick={() => setModalRot({})}>+ Nueva rotación</button>}
+          {escribe && sinRotacion.length > 0 && (
+            <div className="card tu-falta">
+              <strong>Falta su rotación ({sinRotacion.length})</strong>
+              <p className="descripcion" style={{ margin: '2px 0 8px' }}>Toca a cada persona, elige sus días de ☀️ día, 🌙 noche y 💤 libre, y guarda. Sus turnos se crean solos.</p>
+              {sinRotacion.map((e) => (
+                <button type="button" key={e.id} className="tu-falta-fila" onClick={() => setModalRot({ empleado_id: String(e.id), puesto: puestoDe(e) })}>
+                  <span>{nombreConAlias(e)}<small>{PUESTOS[puestoDe(e)]}</small></span><b>Cargar ›</b>
+                </button>
+              ))}
+            </div>
+          )}
           {rotaciones.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay rotaciones.</p></div> : rotaciones.map((r) => (
             <div key={r.id} className={`card tu-rot ${r.activo ? '' : 'pausada'}`}>
               <div className="tu-rot-cab"><strong>{r.empleado_nombre}</strong> <span className={`badge ${r.puesto === 'jefe_garita' ? 'azul' : r.puesto === 'supervisor' ? 'amarillo' : 'verde'}`}>{PUESTOS[r.puesto]}</span>{!r.activo && <span className="badge gris">Pausada</span>}</div>

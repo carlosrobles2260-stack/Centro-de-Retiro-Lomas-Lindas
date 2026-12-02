@@ -1192,6 +1192,11 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tu-vista small { font-size: 10px; color: var(--texto-suave); text-transform: capitalize; }
 .tu-vista .c-D { background: #fffbea; } .tu-vista .c-N { background: #eef1fa; } .tu-vista .c-L { background: #f3f5f3; }
 .tu-nueva { margin-bottom: 10px; }
+.tu-falta { border-left: 4px solid #d9a400; }
+.tu-falta-fila { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; background: none; color: inherit; border: 0; border-top: 1px solid var(--borde, #e5e2da); border-radius: 0; padding: 11px 2px; text-align: left; font-weight: 400; }
+.tu-falta-fila span { display: flex; flex-direction: column; }
+.tu-falta-fila small { color: var(--texto-suave, #6b6b6b); font-size: 13px; }
+.tu-falta-fila b { color: var(--verde, #2e6b4f); white-space: nowrap; }
 .tu-rot { padding: 12px 14px; margin-bottom: 10px; }
 .tu-rot.pausada { opacity: .6; }
 .tu-rot-cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
