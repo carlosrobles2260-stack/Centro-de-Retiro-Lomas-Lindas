@@ -18,7 +18,7 @@ export default function Gastos() {
       columnas={[
         { key: 'fecha', label: 'Fecha', render: (f) => fecha(f.fecha) },
         { key: 'concepto', label: 'Concepto' },
-        { key: 'categoria', label: 'Categoría', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.categoria}</span> },
+        { key: 'categoria', label: 'Categoría', render: (f) => <span className="primera-mayus">{f.categoria}</span> },
         { key: 'proveedor', label: 'Proveedor' },
         { key: 'monto', label: 'Monto', render: (f) => dinero(f.monto) },
       ]}

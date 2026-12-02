@@ -43,7 +43,7 @@ router.get('/', ah(async (req, res) => {
 
   const incidentesRecientes = await db.all(
     `SELECT id, tipo, descripcion, gravedad, estado, fecha
-     FROM incidentes ORDER BY fecha DESC LIMIT 5`
+    , origen FROM incidentes ORDER BY fecha DESC LIMIT 5`
   );
 
   // Normaliza números (Postgres puede devolver NUMERIC como texto).

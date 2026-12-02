@@ -37,7 +37,7 @@ router.post('/', RESIDENTE, ah(async (req, res) => {
   const prop = req.usuario.propietario_id ? await db.get('SELECT propiedad FROM propietarios WHERE id = ?', [req.usuario.propietario_id]) : null;
   const info = await db.run(
     `INSERT INTO incidentes (tipo, descripcion, ubicacion, norma, gravedad, estado, reportado_por, involucrado, origen, foto, fotos_extra, lat, lng, precision_m)
-     VALUES (?, ?, ?, ?, ?, 'abierto', ?, 'propietario', 'residente', ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, 'abierto', ?, NULL, 'residente', ?, ?, ?, ?, ?)`,
     [tipo, descripcion, String(b.ubicacion || '').trim().slice(0, 150) || null, String(b.norma || '').trim().slice(0, 200) || null,
       urgente ? 'alta' : 'media', req.usuario.id, fotos[0] || null, fotos.length > 1 ? JSON.stringify(fotos.slice(1)) : null,
       gps?.lat ?? null, gps?.lng ?? null, gps?.precision ?? null]

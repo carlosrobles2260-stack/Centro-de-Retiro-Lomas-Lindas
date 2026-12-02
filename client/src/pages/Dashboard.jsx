@@ -96,7 +96,7 @@ export default function Dashboard() {
             d.incidentesRecientes.map((i) => (
               <div key={i.id} className="dash-fila">
                 <div>
-                  <strong style={{ textTransform: 'capitalize' }}>{i.tipo || 'Incidente'}</strong>
+                  <strong className="primera-mayus">{i.origen === 'residente' ? '📣 ' : ''}{i.tipo || 'Incidente'}</strong>
                   <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>{i.descripcion?.length > 60 ? i.descripcion.slice(0, 60).trimEnd() + '…' : i.descripcion} · {fecha(i.fecha)}</div>
                 </div>
                 <Badge estado={i.gravedad} />

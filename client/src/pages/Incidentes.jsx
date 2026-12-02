@@ -122,7 +122,7 @@ export default function Incidentes() {
                   {i.origen === 'residente' && <div className="inc-denuncia">📣 Denuncia de residente{i.reportado_por_nombre ? ` · ${i.reportado_por_nombre}` : ''} <small>(identidad reservada)</small></div>}
                   <div className="inc-tipo">
                     {i.tipo}
-                    {i.involucrado && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
+                    {i.involucrado && i.origen !== 'residente' && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
                   </div>
                   <p className="inc-desc">{i.descripcion}</p>
                   {(i.ubicacion || i.lat != null || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre || i.norma) && (

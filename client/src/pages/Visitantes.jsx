@@ -16,7 +16,7 @@ export default function Visitantes() {
         columnas={[
           { key: 'nombre', label: 'Nombre' },
           { key: 'documento', label: 'Documento' },
-          { key: 'tipo', label: 'Tipo', render: (f) => <span style={{ textTransform: 'capitalize' }}>{f.tipo}{f.parentesco ? ` · ${f.parentesco}` : ''}</span> },
+          { key: 'tipo', label: 'Tipo', render: (f) => <span className="primera-mayus">{f.tipo}{f.parentesco ? ` · ${f.parentesco}` : ''}</span> },
           { key: 'propietario_nombre', label: 'Propietario', render: (f) => (
             <span>{f.propietario_nombre || '—'}{f.inquilino_nombre && <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>Inquilino: {f.inquilino_nombre}</span>}</span>
           ) },
