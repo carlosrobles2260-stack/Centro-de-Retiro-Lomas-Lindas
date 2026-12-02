@@ -107,7 +107,7 @@ export default function Layout() {
   const PORTALES = {
     seguridad: ['Portal del ', 'Equipo de Seguridad'],
     administracion: ['Portal de ', 'Administración'],
-    presidente: ['Portal de la ', 'Directiva'],
+    presidente: ['Portal de la ', 'Presidencia'],
     directiva: ['Portal de la ', 'Directiva'],
   };
   const portal = PORTALES[usuario?.rol];
