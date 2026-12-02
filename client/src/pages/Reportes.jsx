@@ -142,7 +142,7 @@ export default function Reportes() {
         ) : filas.length === 0 ? (
           <div className="vacio">No hay datos para este reporte en el período seleccionado.</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead>
               <tr>{def.columnas.map((c) => <th key={c.key}>{c.label}</th>)}</tr>
             </thead>

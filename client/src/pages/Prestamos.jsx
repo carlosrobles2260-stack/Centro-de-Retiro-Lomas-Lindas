@@ -197,7 +197,7 @@ function ModalHistorial({ prestamo, onCerrar }) {
           : datos.descuentos.length === 0 ? <div className="vacio">Aún no hay descuentos aplicados.</div>
           : (
             <div className="tabla-wrap">
-              <table>
+              <table className="tabla-resp">
                 <thead><tr><th>Fecha</th><th>Período</th><th>Monto</th><th>Registró</th></tr></thead>
                 <tbody>
                   {datos.descuentos.map((d) => (

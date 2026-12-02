@@ -1066,3 +1066,7 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .sv-acciones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
 .sv-pagar { padding: 6px 14px; font-size: 14px; }
 .sv-agregar { margin-top: 4px; }
+
+/* Texto que solo se ve en el celular (p. ej. «Plancha 1» como título de tarjeta). */
+.solo-celular { display: none; }
+@media (max-width: 899px) { .solo-celular { display: inline; } }

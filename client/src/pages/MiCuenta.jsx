@@ -628,7 +628,7 @@ function EstadoCuenta({ datos }) {
         {(!datos.facturas || datos.facturas.length === 0) ? (
           <div className="vacio">Aún no hay cuotas registradas.</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead>
               <tr><th>Concepto</th><th>Emisión</th><th>Vence</th><th>Monto</th><th>Estado</th></tr>
             </thead>

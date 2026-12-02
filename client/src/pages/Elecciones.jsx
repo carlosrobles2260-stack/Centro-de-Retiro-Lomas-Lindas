@@ -91,12 +91,12 @@ function Planchas({ eleccionId, planchas, bloqueado, onCambio }) {
         {planchas.length === 0 ? (
           <div className="vacio">Aún no hay planchas. Agrega al menos 2 para abrir la votación.</div>
         ) : (
-          <table>
+          <table className="tabla-resp">
             <thead><tr><th>#</th><th>Nombre</th><th>Lema</th><th>Integrantes</th>{!bloqueado && <th></th>}</tr></thead>
             <tbody>
               {planchas.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.numero ?? '—'}</td>
+                  <td><span className="solo-celular">Plancha </span>{p.numero ?? '—'}</td>
                   <td style={{ fontWeight: 600 }}>{p.nombre}</td>
                   <td>{p.lema || '—'}</td>
                   <td style={{ whiteSpace: 'pre-line' }}>{p.integrantes || '—'}</td>
