@@ -1289,3 +1289,5 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .inc-gps a { font-weight: 600; }
 .inc-pin { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 3px solid #d98e04; display: grid; place-items: center; font-size: 17px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .inc-pin.urg { border-color: #c0392b; animation: dic-latido 1.2s infinite; }
+
+.den-ubic { display: block; margin-top: 2px; }

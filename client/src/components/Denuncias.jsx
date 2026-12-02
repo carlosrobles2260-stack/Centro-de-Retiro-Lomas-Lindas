@@ -103,7 +103,7 @@ export default function Denuncias({ irA }) {
           <div key={d.id} className="card den-item">
             <div className="den-cab"><strong>{d.tipo}</strong><span className={`badge ${ESTADO[d.estado]?.[1] || 'gris'}`}>{ESTADO[d.estado]?.[0] || d.estado}</span></div>
             <small className="ag-meta">{fechaHora(d.fecha)}{d.ubicacion ? ` · 📍 ${d.ubicacion}` : ''}{d.gravedad === 'alta' ? ' · 🚨 Urgente' : ''}</small>
-            {d.lat != null && <a className="ag-meta" href={enlaceMapa(d.lat, d.lng)} target="_blank" rel="noreferrer">🗺️ Ubicación que enviaste</a>}
+            {d.lat != null && <a className="ag-meta den-ubic" href={enlaceMapa(d.lat, d.lng)} target="_blank" rel="noreferrer">🗺️ Ubicación que enviaste</a>}
             <p className="ag-desc">{d.descripcion}</p>
             {d.norma && <div className="ag-meta">📜 {d.norma}</div>}
             {(d.fotos.length > 0 || d.videos.length > 0) && (
