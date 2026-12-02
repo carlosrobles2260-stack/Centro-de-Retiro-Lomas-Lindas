@@ -18,6 +18,7 @@ router.get('/', ah(async (req, res) => {
   const visitasPendientes = (await unico("SELECT COUNT(*) AS n FROM visitas WHERE estado = 'pendiente'")).n;
 
   const incidentesAbiertos = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE estado != 'cerrado'")).n;
+  const denunciasPorResponder = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE origen = 'residente' AND (respuesta IS NULL OR respuesta = '') AND estado <> 'cerrado'")).n;
   const rondasHoy = (await unico(`SELECT COUNT(*) AS n FROM rondas WHERE ${SQL.diaRD('fecha_hora')} = ?`, [hoy])).n;
 
   const propietarios = (await unico('SELECT COUNT(*) AS n FROM propietarios WHERE activo = 1')).n;
@@ -56,6 +57,8 @@ router.get('/', ah(async (req, res) => {
         ? { visitasHoy: num(visitasHoy), visitasDentro: num(visitasDentro), visitasPendientes: num(visitasPendientes) }
         : { visitasHoy: null, visitasDentro: null, visitasPendientes: null }),
       incidentesAbiertos: num(incidentesAbiertos),
+      // Solo para quien responde a los residentes.
+      denunciasPorResponder: ['admin', 'administracion', 'supervisor', 'jefe_garita'].includes(req.usuario?.rol) ? num(denunciasPorResponder) : null,
       rondasHoy: num(rondasHoy),
     },
     general: { propietarios: num(propietarios), empleados: num(empleados) },

@@ -44,6 +44,9 @@ export default function Dashboard() {
             <Stat etiqueta="Visitas pendientes" valor={d.seguridad.visitasPendientes} />
           </>}
           <Stat etiqueta="Incidentes abiertos" valor={d.seguridad.incidentesAbiertos} color="rojo" />
+          {d.seguridad.denunciasPorResponder != null && (
+            <Link to="/incidentes" className="stat-link"><Stat etiqueta="📣 Denuncias por responder" valor={d.seguridad.denunciasPorResponder} color={d.seguridad.denunciasPorResponder ? 'rojo' : 'verde'} /></Link>
+          )}
         </div>
       </div>
       {esGarita && <div style={{ marginTop: 18 }}>{energiaYClima}{proximas}</div>}

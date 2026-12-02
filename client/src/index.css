@@ -1302,3 +1302,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .primera-mayus::first-letter { text-transform: uppercase; }
 
 .inc-nota { margin-top: 8px; background: #f3f5f3; border-left: 4px solid #6b7b72; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+
+.stat-link { text-decoration: none; color: inherit; display: block; }
+.stat-link .card { height: 100%; }
