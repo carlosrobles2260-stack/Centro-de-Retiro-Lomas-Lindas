@@ -11,6 +11,12 @@ const ESTADOS = {
   gestion: { icono: '🟠', texto: 'Gestión de energía (apagones por déficit)', clase: 'en-gestion' },
 };
 const EDESUR_TEL = '8096839393';
+// Llamada que marca sola el menú: cada coma es ~2 s de pausa. Espera el
+// saludo (~8 s), marca la opción 2 (estado del circuito), espera (~6 s) y
+// marca el NIC seguido de #. El % 23 es el «#» codificado en el enlace.
+const PAUSA_SALUDO = ',,,,';
+const PAUSA_NIC = ',,,';
+const llamadaConNic = (nic) => `tel:${EDESUR_TEL}${PAUSA_SALUDO}2${PAUSA_NIC}${String(nic).replace(/\D/g, '')}%23`;
 const EDESUR_WA = '18097479393';
 const EDESUR_CIRCUITO = 'https://www.edesur.com.do/servicios/consulta-de-estado-del-circuito/';
 const EDESUR_OV = 'https://ov.edesur.com.do/login';
@@ -150,12 +156,15 @@ function MiSuministro({ nic, circuito, onGuardado }) {
             <button type="button" className="enlace" onClick={copiar}>{copiado ? '✓ Copiado' : 'Copiar'}</button>
             <button type="button" className="enlace" onClick={() => setEditar(true)}>Cambiar</button>
           </div>
+          <a className="boton-consulta" href={llamadaConNic(nic)}>
+            📞 Consultar mi luz
+            <span>Llama a Edesur y marca solo la opción 2 y tu NIC</span>
+          </a>
           <div className="energia-botones">
             <a className="boton-wa" href={`https://wa.me/${EDESUR_WA}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer">WhatsApp Edesur</a>
-            <a className="boton-sec" href={`tel:${EDESUR_TEL}`}>📞 Llamar (opción 2)</a>
             <a className="boton-sec" href={EDESUR_OV} target="_blank" rel="noreferrer">Oficina Virtual</a>
           </div>
-          <p className="energia-ayuda">Al llamar, marca la opción 2 y escribe tu NIC: Edesur te dice si hay avería o mantenimiento y la hora estimada de regreso.</p>
+          <p className="energia-ayuda">Edesur te dice si hay avería o mantenimiento en tu circuito y la hora estimada de regreso. Si tu teléfono no marca el NIC solo, marca la opción 2 y escribe {nic} (usa «Copiar»).</p>
         </>
       )}
     </div>

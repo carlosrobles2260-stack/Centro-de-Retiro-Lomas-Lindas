@@ -936,3 +936,8 @@ button.enlace { background: none; border: none; color: var(--verde); text-decora
 .energia-hist ul { margin: 6px 0 0; padding-left: 18px; }
 .energia-opciones label { justify-content: flex-start; text-align: left; font-weight: 600; }
 .energia-opciones input[type=radio] { width: 20px; height: 20px; flex: none; margin: 0; }
+
+.boton-consulta { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 10px; padding: 14px;
+  border-radius: 12px; background: var(--verde); color: #fff !important; text-decoration: none; font-size: 18px; font-weight: 700; text-align: center; }
+.boton-consulta span { font-size: 13px; font-weight: 500; opacity: .9; }
+.boton-consulta:active { opacity: .8; }
