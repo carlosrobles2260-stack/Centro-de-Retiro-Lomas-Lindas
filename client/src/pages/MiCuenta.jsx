@@ -463,7 +463,7 @@ function InicioResumen({ datos, ir, esInq }) {
       <DirectivaInicio directiva={datos.directiva} />
       <div className="card mc-notif">
         <strong>🔔 Recordatorios en tu celular</strong>
-        <p className="descripcion">Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.</p>
+        <p className="descripcion">{esInq ? 'Te avisamos de las actividades de la asociación y del pago de tus servicios.' : 'Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.'}</p>
         <ActivarNotificaciones />
       </div>
       <div className="card mc-capacitacion">
