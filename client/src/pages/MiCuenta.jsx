@@ -642,35 +642,31 @@ function EstadoCuenta({ datos }) {
 
 // Lista de empleados del propietario.
 function EmpleadosLista({ empleados }) {
+  // Tarjetas (no tabla): se leen bien en el celular.
   return (
-    <div className="tabla-wrap">
-      <table>
-        <thead>
-          <tr><th>Nombre</th><th>Carné</th><th>Puesto</th><th>Teléfono</th><th>Credencial</th></tr>
-        </thead>
-        <tbody>
-          {empleados.map((e) => (
-            <tr key={e.id}>
-              <td>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                  {e.foto && <img src={e.foto} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: '50%' }} />}
-                  <span>{e.nombre}
-                    {e.dependientes?.length > 0 && (
-                      <span style={{ display: 'block', fontSize: 13, color: 'var(--texto-suave)' }}>
-                        Con: {e.dependientes.map((d) => d.nombre).join(', ')}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </td>
-              <td>{e.carnet || '—'}</td>
-              <td>{PUESTO[e.puesto] || e.puesto || '—'}</td>
-              <td><Telefono numero={e.telefono} /></td>
-              <td>{e.codigo ? <a href={`/credencial/${e.codigo}`} target="_blank" rel="noreferrer">Ver credencial</a> : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="mc-empleados">
+      {empleados.map((e) => (
+        <article key={e.id} className="card mc-empleado">
+          <div className="mc-empleado-cab">
+            {e.foto
+              ? <img src={e.foto} alt="" className="mc-empleado-foto" />
+              : <span className="mc-empleado-foto mc-empleado-sin">👷</span>}
+            <div>
+              <strong>{e.nombre}</strong>
+              <div className="mc-empleado-sub">
+                {[PUESTO[e.puesto] || e.puesto, e.carnet ? `Carné ${e.carnet}` : null].filter(Boolean).join(' · ') || 'Empleado'}
+              </div>
+            </div>
+          </div>
+          {e.dependientes?.length > 0 && (
+            <div className="mc-empleado-dep">Puede entrar con: {e.dependientes.map((d) => d.nombre + (d.parentesco ? ` (${d.parentesco})` : '')).join(', ')}</div>
+          )}
+          <div className="mc-empleado-acc">
+            {e.telefono && <Telefono numero={e.telefono} />}
+            {e.codigo && <a className="mc-doc-link" href={`/credencial/${e.codigo}`} target="_blank" rel="noreferrer">Ver credencial</a>}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }
@@ -691,7 +687,7 @@ function NormativasVista({ docs, fundamentos }) {
 
 // Contenido editorial (Historia / Actividades / Contactos) basado en documentos
 // de una categoría. El administrador los publica desde «Normas y reglamentos».
-function ContenidoCategoria({ docs, vacioTexto }) {
+function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
   if (!docs || docs.length === 0) return <Vacio texto={vacioTexto} />;
   const lista = [...docs].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (Number(a.orden) - Number(b.orden)));
   return (
@@ -709,7 +705,10 @@ function ContenidoCategoria({ docs, vacioTexto }) {
                 <img className="mc-articulo-img" src={d.archivo} alt={d.titulo || 'Foto'} loading="lazy" />
               </a>
             )}
-            {d.descripcion && <p className="descripcion"><TextoConTelefonos texto={d.descripcion} /></p>}
+            {d.descripcion && (lineas
+              // Contactos: cada dato («Tel. …», «WhatsApp: …», «Correo: …») en su línea.
+              ? <div className="mc-contacto-lineas">{String(d.descripcion).split(/\s+·\s+/).map((l, k) => <div key={k}><TextoConTelefonos texto={l} /></div>)}</div>
+              : <p className="descripcion"><TextoConTelefonos texto={d.descripcion} /></p>)}
             {d.contenido && <div className="mc-doc-texto"><TextoConTelefonos texto={d.contenido} /></div>}
             {destino && <a className="mc-doc-link" href={destino} target="_blank" rel="noreferrer">Ver documento</a>}
           </article>
@@ -810,7 +809,7 @@ export default function MiCuenta() {
               : <Vacio texto="Aún no hay normativas publicadas." />)}
             {vista === 'historia' && <ContenidoCategoria docs={docsCat('historia')} vacioTexto="El administrador aún no ha publicado la historia y evolución del proyecto." />}
             {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades publicadas." />}
-            {vista === 'contactos' && <ContenidoCategoria docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}
+            {vista === 'contactos' && <ContenidoCategoria lineas docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}
           </>
         )}
       </main>

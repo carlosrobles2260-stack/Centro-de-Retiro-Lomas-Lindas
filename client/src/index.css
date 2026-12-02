@@ -941,3 +941,17 @@ button.enlace { background: none; border: none; color: var(--verde); text-decora
   border-radius: 12px; background: var(--verde); color: #fff !important; text-decoration: none; font-size: 18px; font-weight: 700; text-align: center; }
 .boton-consulta span { font-size: 13px; font-weight: 500; opacity: .9; }
 .boton-consulta:active { opacity: .8; }
+
+/* Portal: Mis empleados en tarjetas */
+.mc-empleados { display: grid; gap: 12px; }
+.mc-empleado { display: flex; flex-direction: column; gap: 8px; }
+.mc-empleado-cab { display: flex; align-items: center; gap: 12px; }
+.mc-empleado-foto { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+.mc-empleado-sin { background: var(--verde-muy-claro); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; }
+.mc-empleado-sub, .mc-empleado-dep { font-size: 14px; color: var(--texto-suave); }
+.mc-empleado-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Contactos: un dato por línea */
+.mc-contacto-lineas { display: grid; gap: 6px; margin: 4px 0 8px; }
+/* Energía: NIC y sus enlaces en una línea */
+.energia-nic { gap: 10px; }
+.energia-nic button.enlace { font-size: 15px; }

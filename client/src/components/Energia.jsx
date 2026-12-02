@@ -164,7 +164,7 @@ function MiSuministro({ nic, circuito, onGuardado }) {
             <a className="boton-wa" href={`https://wa.me/${EDESUR_WA}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer">WhatsApp Edesur</a>
             <a className="boton-sec" href={EDESUR_OV} target="_blank" rel="noreferrer">Oficina Virtual</a>
           </div>
-          <p className="energia-ayuda">Edesur te dice si hay avería o mantenimiento en tu circuito y la hora estimada de regreso. Si tu teléfono no marca el NIC solo, marca la opción 2 y escribe {nic} (usa «Copiar»).</p>
+          <p className="energia-ayuda">¿Tu teléfono no marca solo? Marca la opción 2 y tu NIC.</p>
         </>
       )}
     </div>
