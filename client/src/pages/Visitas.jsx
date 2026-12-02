@@ -55,7 +55,8 @@ export default function Visitas() {
   // Corregir = eliminar una visita registrada por error (y registrarla de nuevo).
   // Solo el Jefe de garita y la oficina; el guardia no borra registros.
   const { usuario } = useAuth();
-  const puedeEliminar = ['admin', 'administracion', 'jefe_garita'].includes(usuario?.rol);
+  // Las visitas registradas por error las borra el supervisor o la oficina.
+  const puedeEliminar = ['admin', 'administracion', 'supervisor'].includes(usuario?.rol);
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [modal, setModal] = useState(false);

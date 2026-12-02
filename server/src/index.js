@@ -147,14 +147,16 @@ app.use('/api/agenda', requiereAuth, agendaRoutes);
 app.use('/api/servicios', requiereAuth, serviciosRoutes);
 // Seguridad registra visitas, rondas y viajes, pero no borra esos registros
 // (igual que los incidentes): la bitácora queda completa.
-const sinBorrarPara = (roles) => (req, res, next) => (
+const sinBorrarPara = (roles, quien = 'a la oficina') => (req, res, next) => (
   req.method === 'DELETE' && roles.includes(req.usuario?.rol)
-    ? res.status(403).json({ error: 'Tu rol no puede eliminar estos registros; pídelo a la oficina.' })
+    ? res.status(403).json({ error: `Tu rol no puede eliminar estos registros; pídelo ${quien}.` })
     : next()
 );
 const sinBorrarSeguridad = sinBorrarPara(['seguridad', 'supervisor', 'patrullero', 'jefe_garita']);
-// El Jefe de garita sí corrige (elimina) visitas registradas por error.
-const sinBorrarVisitas = sinBorrarPara(['seguridad', 'supervisor', 'patrullero']);
+// 2026-12: el vigilante del portón (Jefe de garita) no borra visitas, para que
+// quede constancia de todo lo que pasó por el portón; las registradas por error
+// las elimina el Supervisor de seguridad o la oficina.
+const sinBorrarVisitas = sinBorrarPara(['seguridad', 'jefe_garita', 'patrullero'], 'al supervisor o a la oficina');
 // Crea y edita visitantes, pero no los elimina (la oficina).
 const sinBorrarVisitantes = sinBorrarPara(['jefe_garita']);
 app.use('/api/visitantes', requiereAuth, permite('visitantes'), sinBorrarVisitantes, visitantesRoutes);

@@ -82,12 +82,12 @@ const DEFECTO = {
     r: ['panel', 'propietarios', 'visitantes', 'empleados', 'tipos_incidencia',
       'vehiculos', 'geocercas', 'turnos', 'directiva'],
   },
-  // Jefe de garita: todo lo del guardia y además corrige/elimina visitas,
-  // crea y edita visitantes (proveedores, contratistas), reenvía
-  // notificaciones y maneja los turnos de la garita.
+  // Jefe de garita (vigilante del portón): opera el portón y las visitas, crea
+  // y edita visitantes (proveedores, contratistas) y reenvía notificaciones.
+  // Consulta los turnos (los maneja el supervisor) y no elimina visitas.
   jefe_garita: {
-    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'visitantes', 'notificaciones', 'turnos'],
-    r: ['panel', 'propietarios', 'empleados', 'tipos_incidencia', 'vehiculos', 'geocercas', 'directiva'],
+    rw: ['visitas', 'incidentes', 'rondas', 'viajes_vertedero', 'visitantes', 'notificaciones'],
+    r: ['panel', 'propietarios', 'empleados', 'tipos_incidencia', 'vehiculos', 'geocercas', 'directiva', 'turnos'],
   },
 };
 
@@ -120,6 +120,8 @@ export async function inicializarPermisos() {
     { marca: 'permiso_directiva_nomina_2026', rol: 'directiva', modulo: 'nomina', leer: 1 },
     // 2026-12: los turnos los maneja el Supervisor de seguridad; el guardia los consulta.
     { marca: 'permiso_seguridad_turnos_lectura_2026', rol: 'seguridad', modulo: 'turnos', leer: 1, escribir: 0 },
+    // 2026-12: el Jefe de garita es el vigilante del portón: consulta los turnos.
+    { marca: 'permiso_jefe_garita_turnos_lectura_2026', rol: 'jefe_garita', modulo: 'turnos', leer: 1, escribir: 0 },
   ];
   for (const a of AJUSTES) {
     const hecho = await db.get('SELECT 1 AS x FROM configuracion WHERE clave = ?', [a.marca]);
