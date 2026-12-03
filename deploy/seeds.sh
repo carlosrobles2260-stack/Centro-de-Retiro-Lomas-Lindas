@@ -61,6 +61,7 @@ seed-acceso-carlos.js
 seed-acceso-roberto-tineo.js
 seed-restablecer-roberto-tineo.js
 seed-acceso-directiva.js
+seed-claves-directiva.js
 seed-energia-circuito.js
 "
 
