@@ -32,6 +32,7 @@ seed-propietarios-conflictos.js
 seed-contenido-portal.js
 seed-contactos-interes.js
 seed-contactos-oficina.js
+seed-contactos-emergencias.js
 seed-directiva-contacto.js
 seed-actividad-juramentacion.js
 seed-actividades.js
