@@ -1381,3 +1381,10 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 
 /* Dato que falta en la tarjeta (p. ej. «✉ Sin correo»). */
 .sin-dato { color: var(--texto-suave); opacity: .8; }
+
+/* Instalar la app: pie del menú del portal y aviso para iPhone. */
+.mc-drawer-pie { padding: 0 6px 8px; }
+.mc-drawer-pie:empty { display: none; }
+.mc-drawer-pie > button { width: 100%; }
+.instalar-ios { font-size: 13px; line-height: 1.45; color: var(--texto-suave); background: var(--arena, #f5f2eb); border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; }
+.pie .instalar-ios { color: inherit; background: rgba(255,255,255,.12); }

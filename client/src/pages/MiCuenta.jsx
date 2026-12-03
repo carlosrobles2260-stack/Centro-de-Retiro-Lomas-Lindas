@@ -7,6 +7,7 @@ import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
+import InstalarApp from '../components/InstalarApp.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
@@ -832,6 +833,9 @@ export default function MiCuenta() {
 
       {menuAbierto && <div className="mc-overlay" onClick={() => setMenuAbierto(false)} />}
       <aside className={`mc-drawer ${menuAbierto ? 'abierto' : ''}`}>
+        {/* Instalar la app en el celular (icono en la pantalla de inicio).
+            Solo aparece mientras no está instalada. */}
+        <div className="mc-drawer-pie"><InstalarApp /></div>
         <nav>
           {menu.map((m) => (
             <button key={m.clave} className={vista === m.clave ? 'activo' : ''} onClick={() => ir(m.clave)}>

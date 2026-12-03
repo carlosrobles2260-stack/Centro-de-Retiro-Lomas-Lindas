@@ -13,7 +13,20 @@ export default function InstalarApp() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  if (!prompt) return null;
+  // En iPhone (Safari) no existe el botón de instalar: se explica cómo
+  // agregarla a la pantalla de inicio. Si ya está instalada, no se muestra nada.
+  if (!prompt) {
+    const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const instalada = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+    if (esIOS && !instalada) {
+      return (
+        <p className="instalar-ios">
+          📲 <b>Para tener la app en tu iPhone:</b> en Safari toca <b>Compartir</b> (el cuadro con la flecha ⬆️) y luego <b>«Agregar a inicio»</b>.
+        </p>
+      );
+    }
+    return null;
+  }
 
   async function instalar() {
     prompt.prompt();
