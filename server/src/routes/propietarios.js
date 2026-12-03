@@ -197,6 +197,12 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
     if (dup) return res.status(409).json({ error: 'Ya existe un usuario con ese correo' });
     await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
   }
+  // Si la ficha no tenía correo y la oficina lo escribió al crear el acceso,
+  // se guarda también en la ficha.
+  if (!String(prop.email || '').trim() && req.body?.email) {
+    await db.run('UPDATE propietarios SET email = ? WHERE id = ?', [email, prop.id]);
+  }
+
   // Enlace de primer acceso: el propietario lo abre, crea su contraseña y entra
   // sin escribir la clave temporal (que queda como plan B).
   const cuenta = await db.get("SELECT id, password FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND email = ? LIMIT 1", [prop.id, email]);

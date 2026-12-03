@@ -85,10 +85,20 @@ export default function Propietarios() {
   }
 
   async function crearAcceso(p) {
-    const verbo = p.acceso_email ? 'restablecer la contraseña del' : 'crear el';
-    if (!confirm(`¿Deseas ${verbo} acceso con contraseña para ${p.nombre}?`)) return;
+    // Sin correo en la ficha ni cuenta previa: se pide aquí (será su usuario y
+    // queda guardado en la ficha), en lugar de dar un error.
+    let email = '';
+    if (!p.email && !p.acceso_email) {
+      const escrito = prompt(`${p.nombre} no tiene correo registrado.\n\nEscribe su correo electrónico (será su usuario para entrar):`, '');
+      if (escrito === null) return;
+      email = escrito.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Ese correo no parece válido. Revísalo e inténtalo de nuevo.'); return; }
+    } else {
+      const verbo = p.acceso_email ? 'restablecer la contraseña del' : 'crear el';
+      if (!confirm(`¿Deseas ${verbo} acceso con contraseña para ${p.nombre}?`)) return;
+    }
     try {
-      const r = await api.post(`/propietarios/${p.id}/acceso`, {});
+      const r = await api.post(`/propietarios/${p.id}/acceso`, email ? { email } : {});
       setAcceso({ nombre: p.nombre, telefono: p.movil || p.telefono, ...r });
       cargar();
     } catch (e) { alert('Error: ' + e.message); }
@@ -183,7 +193,7 @@ export default function Propietarios() {
                       {p.telefono && <span><Telefono numero={p.telefono} sinWhatsApp={!!p.movil && soloCifras(p.movil) !== soloCifras(p.telefono)} /></span>}
                       {p.movil && soloCifras(p.movil) !== soloCifras(p.telefono) && <span>Móvil: <Telefono numero={p.movil} /></span>}
                     </> : <span>📞 Sin teléfono</span>}
-                    {p.email && <span>✉ {p.email}</span>}
+                    {p.email ? <span>✉ {p.email}</span> : <span className="sin-dato">✉ Sin correo</span>}
                     {p.documento && <span>🪪 Céd. {p.documento}</span>}
                     {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}
                   </div>

@@ -1378,3 +1378,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .da-dato > code { flex: 1 1 140px; font-size: 15px; word-break: break-all; user-select: all; }
 .da-planb { margin-bottom: 8px; }
 .da-planb summary { cursor: pointer; color: var(--verde); font-weight: 600; font-size: 14px; padding: 6px 0; }
+
+/* Dato que falta en la tarjeta (p. ej. «✉ Sin correo»). */
+.sin-dato { color: var(--texto-suave); opacity: .8; }
