@@ -64,6 +64,7 @@ seed-acceso-directiva.js
 seed-claves-directiva.js
 seed-cuentas-cargo-directiva.js
 seed-convertir-joel.js
+seed-convertir-frank.js
 seed-energia-circuito.js
 "
 
