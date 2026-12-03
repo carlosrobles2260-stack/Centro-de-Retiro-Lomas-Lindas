@@ -7,6 +7,7 @@ import { avisar } from '../alertas.js';
 import express from 'express';
 import { enviarEmail } from '../notificaciones.js';
 import { responderLista } from '../paginar.js';
+import { ocultarDenunciante } from '../denunciante.js';
 
 const router = Router();
 
@@ -64,7 +65,8 @@ router.get('/', ah(async (req, res) => {
   if (req.query.gravedad) { cond.push('i.gravedad = ?'); params.push(req.query.gravedad); }
   if (req.query.origen === 'residente') cond.push("i.origen = 'residente'");
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
-  await responderLista(req, res, SELECT_INCIDENTE + where + ' ORDER BY i.fecha DESC', params);
+  await responderLista(req, res, SELECT_INCIDENTE + where + ' ORDER BY i.fecha DESC', params,
+    (filas) => ocultarDenunciante(req.usuario?.rol, filas));
 }));
 
 // GET /api/incidentes/en-mapa -> incidentes y denuncias abiertos con ubicación GPS (últimos 7 días).
@@ -79,7 +81,7 @@ router.get('/en-mapa', ah(async (req, res) => {
 router.get('/:id', ah(async (req, res) => {
   const fila = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id]);
   if (!fila) return res.status(404).json({ error: 'No encontrado' });
-  res.json(fila);
+  res.json(ocultarDenunciante(req.usuario?.rol, fila));
 }));
 
 // POST /api/incidentes
@@ -156,7 +158,7 @@ router.put('/:id', ah(async (req, res) => {
       }
     }
   }
-  res.json(await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id]));
+  res.json(ocultarDenunciante(req.usuario?.rol, await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id])));
 }));
 
 // DELETE /api/incidentes/:id

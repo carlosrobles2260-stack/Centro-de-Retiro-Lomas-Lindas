@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
+import { ocultarDenunciante } from '../denunciante.js';
 
 const router = Router();
 
@@ -44,7 +45,7 @@ router.get('/visitas', ah(async (req, res) => {
 router.get('/incidentes', ah(async (req, res) => {
   const { desde, hasta } = rango(req);
   const filas = await db.all(
-    `SELECT i.id, i.fecha, i.tipo, i.descripcion, i.ubicacion, i.gravedad, i.estado,
+    `SELECT i.id, i.fecha, i.tipo, i.descripcion, i.ubicacion, i.gravedad, i.estado, i.origen,
             ${SQL.conAlias('u')} AS reportado_por
      FROM incidentes i
      LEFT JOIN usuarios u ON u.id = i.reportado_por
@@ -52,7 +53,9 @@ router.get('/incidentes', ah(async (req, res) => {
      ORDER BY i.fecha DESC`,
     [desde, hasta]
   );
-  res.json({ desde, hasta, total: filas.length, filas });
+  // Denuncias de residentes: el nombre del denunciante solo lo ven la oficina y seguridad.
+  res.json({ desde, hasta, total: filas.length, filas: ocultarDenunciante(req.usuario?.rol, filas, ['reportado_por'])
+    .map((f) => (f.origen === 'residente' && f.reportado_por == null ? { ...f, reportado_por: 'Residente (identidad reservada)' } : f)) });
 }));
 
 // GET /api/reportes/financiero?desde&hasta
