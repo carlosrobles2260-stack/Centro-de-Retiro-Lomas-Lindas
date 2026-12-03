@@ -235,6 +235,9 @@ export default function Turnos() {
     <div className="turnos">
       <h2>Turnos</h2>
       <p className="descripcion">Turnos de 12 horas (día y noche) que se generan solos según la rotación de cada persona. Cada cambio pide la razón y queda en el historial.</p>
+      {escribe && (
+        <p className="tu-regla">🔒 <b>Acceso solo en turno:</b> los patrulleros y jefes de garita pueden usar la app desde 30 min antes de su turno hasta 1 h después. Si alguien cubre un turno o trabaja un día extra, regístrelo aquí y la app se le abre en ese horario. Si alguien entra fuera de turno, le llega un aviso.</p>
+      )}
       <div className="tu-tabs">
         <button type="button" className={vista === 'calendario' ? 'sel' : ''} onClick={() => setVista('calendario')}>📅 Calendario</button>
         <button type="button" className={vista === 'rotaciones' ? 'sel' : ''} onClick={() => setVista('rotaciones')}>🔁 Rotaciones</button>

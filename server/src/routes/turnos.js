@@ -5,9 +5,17 @@
 import { Router } from 'express';
 import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
+import { olvidarServicio } from '../servicio.js';
 import { generarTurnos, limpiarFuturos, codigos, HORARIO } from '../turnosAuto.js';
 
 const router = Router();
+
+// Cualquier cambio en turnos o rotaciones actualiza al instante quién está de
+// servicio (acceso solo en turno, ver servicio.js).
+router.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => olvidarServicio());
+  next();
+});
 const PUESTOS = ['supervisor', 'jefe_garita', 'patrulla', 'otro'];
 const NOMBRE_PUESTO = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
 const FECHA = /^\d{4}-\d{2}-\d{2}$/; const HORA = /^\d{2}:\d{2}$/;

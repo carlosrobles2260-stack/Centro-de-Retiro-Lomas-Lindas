@@ -30,6 +30,11 @@ async function request(metodo, ruta, cuerpo) {
 
   const texto = await res.text();
   const datos = texto ? JSON.parse(texto) : null;
+  // Patrullero o jefe de garita fuera de su turno: la app pasa a la pantalla
+  // «No está de servicio» (ver FueraDeTurno.jsx).
+  if (res.status === 403 && datos?.codigo === 'fuera_de_turno') {
+    window.dispatchEvent(new CustomEvent('fuera-de-turno', { detail: datos.fuera_de_turno || {} }));
+  }
   if (!res.ok) {
     throw new Error(datos?.error || 'Error en la solicitud');
   }

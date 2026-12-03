@@ -4,6 +4,8 @@ import db from '../db.js';
 import { ah } from '../async.js';
 import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
 import { urlPublica } from '../urlPublica.js';
+import { estadoServicio, resumenFueraDeTurno } from '../servicio.js';
+import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
@@ -51,16 +53,37 @@ router.post('/login', ah(async (req, res) => {
     return res.status(401).json({ error: 'Credenciales incorrectas' });
   }
   const token = firmarToken(usuario, { recordar: !!req.body.recordar });
+  const fuera = resumenFueraDeTurno(await estadoServicio(usuario));
+  if (fuera) avisarIntentoFueraDeTurno(usuario).catch(() => {});
   res.json({
     token,
-    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, propietario_id: usuario.propietario_id ?? null, debe_cambiar: usuario.debe_cambiar ? 1 : 0 },
+    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, propietario_id: usuario.propietario_id ?? null, debe_cambiar: usuario.debe_cambiar ? 1 : 0, fuera_de_turno: fuera },
   });
 }));
+
+// Aviso al supervisor (y a la administración) cuando alguien entra con su
+// usuario y contraseña fuera de su turno. Uno por persona y día.
+async function avisarIntentoFueraDeTurno(u) {
+  const ahora = new Date(Date.now() - 4 * 3600 * 1000);
+  const fecha = ahora.toISOString().slice(0, 10);
+  const h = ahora.getUTCHours(); const m = String(ahora.getUTCMinutes()).padStart(2, '0');
+  const hora = `${h % 12 || 12}:${m} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  const nombre = u.alias ? `${u.nombre} «${u.alias}»` : u.nombre;
+  const jefes = await db.all("SELECT id FROM usuarios WHERE activo = 1 AND rol IN ('supervisor', 'admin')");
+  for (const j of jefes) {
+    await avisar(j.id, {
+      tipo: 'seguridad', clave: `fuera_turno:${u.id}:${fecha}`, enlace: '/turnos',
+      titulo: `Ingreso fuera de turno: ${nombre}`,
+      mensaje: `Entró a la app a las ${hora} sin estar de servicio. Solo pudo ver su próximo turno.`,
+    });
+  }
+}
 
 // GET /api/auth/me
 router.get('/me', requiereAuth, ah(async (req, res) => {
   const u = await db.get('SELECT debe_cambiar FROM usuarios WHERE id = ?', [req.usuario.id]);
-  res.json({ usuario: { ...req.usuario, debe_cambiar: u?.debe_cambiar ? 1 : 0 } });
+  const fuera = resumenFueraDeTurno(await estadoServicio(req.usuario));
+  res.json({ usuario: { ...req.usuario, debe_cambiar: u?.debe_cambiar ? 1 : 0, fuera_de_turno: fuera } });
 }));
 
 // POST /api/auth/cambiar-password  { actual, nueva } -> el usuario cambia su propia contraseña.

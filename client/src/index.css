@@ -1332,3 +1332,17 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tg-login p { margin: 0 0 10px; font-size: 15px; }
 .tg-login .tg-login-nota { font-size: 13px; color: var(--texto-suave); margin: 10px 0 0; }
 .boton-tg { display: inline-block; background: #2aabee; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 10px; }
+
+/* Fuera de turno (patrulleros y jefes de garita) */
+.fuera-turno { text-align: center; }
+.fuera-turno h2 { margin: 6px 0 4px; color: var(--verde, #2f6e4f); }
+.fuera-turno .ft-sub { color: var(--texto-suave); font-size: 15px; margin: 0 0 14px; }
+.fuera-turno .ft-turno { display: flex; gap: 12px; align-items: center; text-align: left; background: #fff8e1; border: 1px solid #f1dfa6; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+.fuera-turno .ft-turno.noche { background: #eef0fb; border-color: #cfd4f2; }
+.fuera-turno .ft-ic { font-size: 30px; }
+.fuera-turno .ft-turno small { display: block; color: var(--texto-suave); font-size: 13px; }
+.fuera-turno .ft-turno strong { display: block; font-size: 17px; }
+.fuera-turno .ft-turno span { font-size: 14px; }
+.fuera-turno .ft-nota { font-size: 13.5px; color: var(--texto-suave); margin: 8px 0 12px; }
+.fuera-turno .enlace-texto { display: block; margin: 10px auto 0; }
+.tu-regla { background: #eef6f0; border-left: 4px solid var(--verde, #2f6e4f); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 0 0 12px; }

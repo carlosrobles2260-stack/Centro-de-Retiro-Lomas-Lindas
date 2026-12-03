@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Restablecer from './pages/Restablecer.jsx';
 import CambiarPassword from './pages/CambiarPassword.jsx';
+import FueraDeTurno from './pages/FueraDeTurno.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Visitas from './pages/Visitas.jsx';
 import Propietarios from './pages/Propietarios.jsx';
@@ -54,6 +55,9 @@ export default function App() {
 
   // Primer ingreso con contraseña temporal: obliga a crear una propia.
   if (usuario.debe_cambiar) return <CambiarPassword />;
+
+  // Patrullero o jefe de garita fuera de su turno: solo ve su próximo turno.
+  if (usuario.fuera_de_turno) return <FueraDeTurno />;
 
   // El residente (propietario o inquilino) ve su portal.
   if (usuario.rol === 'propietario' || usuario.rol === 'inquilino') return <MiCuenta />;

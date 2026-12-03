@@ -10,11 +10,12 @@ export function AuthProvider({ children }) {
   const [permisos, setPermisos] = useState(null);
 
   // Carga los permisos cada vez que cambia el usuario (login, sesión guardada).
+  const fueraDeTurno = !!usuario?.fuera_de_turno;
   useEffect(() => {
-    if (!usuario) { setPermisos(null); return; }
+    if (!usuario || fueraDeTurno) { setPermisos(null); return; }
     if (usuario.rol === 'admin') { setPermisos({}); return; }
     api.get('/permisos/mios').then((r) => setPermisos(r.permisos || {})).catch(() => setPermisos({}));
-  }, [usuario?.id, usuario?.rol]);
+  }, [usuario?.id, usuario?.rol, fueraDeTurno]);
 
   // ¿Puede el usuario 'leer' o 'escribir' en el módulo? El admin siempre puede.
   // Un módulo que no está en el catálogo de permisos no se restringe aquí
@@ -27,6 +28,14 @@ export function AuthProvider({ children }) {
     return p ? !!p[accion] : true;
   }
   const veFinanzas = () => puede('facturas') || puede('cuentas_por_cobrar');
+
+  // El servidor avisa que la persona salió de su horario (patrulleros y jefes
+  // de garita): la app pasa a la pantalla «No está de servicio».
+  useEffect(() => {
+    const alSalir = (e) => setUsuario((u) => (u ? { ...u, fuera_de_turno: e.detail || {} } : u));
+    window.addEventListener('fuera-de-turno', alSalir);
+    return () => window.removeEventListener('fuera-de-turno', alSalir);
+  }, []);
 
   useEffect(() => {
     const token = getToken();

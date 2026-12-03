@@ -63,6 +63,15 @@ export async function requiereAuth(req, res, next) {
     const u = await estadoCuenta(datos.id);
     if (!u || !u.activo) return res.status(401).json({ error: 'Tu cuenta está desactivada. Consulta con la oficina.' });
     req.usuario = { ...datos, nombre: u.nombre, rol: u.rol, propietario_id: u.propietario_id ?? null };
+    // Acceso solo en turno (patrulleros y jefes de garita): fuera de su horario
+    // solo pueden ver su próximo turno. Ver servicio.js.
+    const sv = await import('./servicio.js');
+    if (sv.ROLES_CON_TURNO.includes(u.rol) && !sv.rutaPermitidaFueraDeTurno(req.originalUrl)) {
+      const e = await sv.estadoServicio({ id: u.id, rol: u.rol });
+      if (e.controlado && !e.deServicio) {
+        return res.status(403).json({ error: 'No está de servicio. La app se abre durante su turno.', codigo: 'fuera_de_turno', fuera_de_turno: sv.resumenFueraDeTurno(e) });
+      }
+    }
     next();
   } catch (e) {
     next(e);
