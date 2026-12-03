@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { dinero, fecha, fechaHora, hoyLocal } from '../lib/format.jsx';
 import { exportarExcel, exportarPDF } from '../lib/exportar.js';
+import { Telefono } from '../lib/telefonos.jsx';
 
 // Definición de los reportes disponibles.
 const REPORTES = {
@@ -32,7 +33,8 @@ const REPORTES = {
     columnas: [
       { key: 'nombre', label: 'Propietario', ancho: 26 },
       { key: 'propiedad', label: 'Propiedad' },
-      { key: 'telefono', label: 'Teléfono' },
+      // «ver»: solo en pantalla (enlace para llamar); el Excel y el PDF llevan el texto.
+      { key: 'telefono', label: 'Teléfono', ver: (v) => (v ? <Telefono numero={v} /> : '—') },
       { key: 'facturas_pendientes', label: 'Facturas pendientes' },
       { key: 'saldo', label: 'Saldo', fmt: (v) => dinero(v) },
     ],
@@ -155,7 +157,7 @@ export default function Reportes() {
                 <tr key={f.id ?? i}>
                   {def.columnas.map((c) => {
                     const valor = c.key.split('.').reduce((o, k) => (o ? o[k] : undefined), f);
-                    return <td key={c.key}>{c.fmt ? c.fmt(valor, f) : (valor ?? '—')}</td>;
+                    return <td key={c.key}>{c.ver ? c.ver(valor, f) : c.fmt ? c.fmt(valor, f) : (valor ?? '—')}</td>;
                   })}
                 </tr>
               ))}

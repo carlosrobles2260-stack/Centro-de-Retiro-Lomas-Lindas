@@ -12,6 +12,22 @@ const ESTADOS = { aprobado: ['Aprobado', 'verde'], en_evaluacion: ['En evaluaci�
 const servicio = (c) => SERVICIOS_HOGAR[c] || SERVICIOS_HOGAR.otro;
 const CRIT = [['puntualidad', '⏰ Puntualidad'], ['calidad', '🔧 Calidad'], ['precio', '💵 Precio'], ['limpieza', '🧹 Limpieza']];
 
+// Teléfono y WhatsApp del proveedor. Si son el mismo número se muestra una sola
+// vez; si son distintos, los dos (el fijo sin botón de WhatsApp).
+const soloCifras = (t) => String(t || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+function ContactoProveedor({ p }) {
+  if (!p.telefono && !p.whatsapp) return <div className="ag-meta">📞 Sin teléfono</div>;
+  if (!p.telefono || !p.whatsapp || soloCifras(p.telefono) === soloCifras(p.whatsapp)) {
+    return <div className="ag-meta"><Telefono numero={p.whatsapp || p.telefono} /></div>;
+  }
+  return (
+    <div className="ag-meta pv-telefonos">
+      <span>Tel.: <Telefono numero={p.telefono} sinWhatsApp /></span>
+      <span>WhatsApp: <Telefono numero={p.whatsapp} /></span>
+    </div>
+  );
+}
+
 function Barra({ valor }) {
   if (valor == null) return <span className="pv-sin">—</span>;
   const c = valor >= 4 ? 'verde' : valor >= 3 ? 'amarillo' : 'rojo';
@@ -145,7 +161,7 @@ export default function ProveedoresPagina() {
               <strong className="pv-nombre" style={{ display: 'inline' }}>{p.nombre}</strong> <span className={`badge ${ESTADOS[p.estado]?.[1] || 'gris'}`}>{ESTADOS[p.estado]?.[0] || p.estado}</span>
               {alerta(p) && <span className="badge rojo" style={{ marginLeft: 6 }}>⚠️ Revisar</span>}
               <div className="ag-meta">{p.contacto ? `${p.contacto} · ` : ''}{p.categorias.map((c) => servicio(c).t).join(', ')}</div>
-              <div className="ag-meta"><Telefono numero={p.whatsapp || p.telefono} /></div>
+              <ContactoProveedor p={p} />
               <Estrellas valor={p.stats.promedio} total={p.stats.total} />
             </div>
           </div>

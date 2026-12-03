@@ -1140,6 +1140,7 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .pv-mon { padding: 16px; margin-bottom: 12px; }
 .pv-mon.alerta { border-left: 5px solid var(--rojo); }
 .pv-mon-cab { display: flex; gap: 14px; align-items: flex-start; }
+.pv-telefonos { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .pv-criterios { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 18px; margin: 12px 0 4px; font-size: 14px; }
 .pv-criterios > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pv-criterios .rojo { color: var(--rojo); }

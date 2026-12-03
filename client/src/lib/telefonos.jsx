@@ -1,25 +1,39 @@
 // Convierte los números de teléfono de un texto en enlaces «tel:» para que,
 // al tocarlos en el celular, se abra la llamada (y los correos en «mailto:»).
-// Reconoce: números dominicanos (809/829/849, con o sin guiones, espacios o
-// +1) y códigos cortos (911, 212…) cuando van después de «Tel.», «Teléfono»
-// o «Llamar», para no confundirlos con años, montos o direcciones.
+// Reconoce:
+// - números dominicanos (809/829/849, con o sin guiones, espacios o +1);
+// - números gratuitos (1-800, 1-888, 1-877…);
+// - códigos con asterisco (*462…);
+// - los números de emergencia y servicio público (911, 9-1-1, 311, 212)
+//   aunque vayan solos o después de «Policía:», «Llame al»…;
+// - otros códigos cortos (3 o 4 cifras) cuando van después de «Tel.»,
+//   «Teléfono», «Llamar», «Llame», «Marque» o «Línea», para no confundirlos con
+//   años, montos o direcciones.
 
-const LARGO = /(?:\+?1[\s.-]?)?\(?(?:809|829|849)\)?[\s.-]?\d{3}[\s.-]?\d{4}/g;
+const LARGO = /(?:\+?1[\s.-]?)?\(?(?:809|829|849|800|888|877|866|855|844|833)\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g;
 const CORREO = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-const CORTO = /((?:Tel(?:éfono)?\.?|Llamar(?: al)?)\s*:?\s*)(\d{3,4})(?!\d)/gi;
+const ASTERISCO = /(?<![\w*])\*\d{2,4}(?![\d*])/g;
+// Números de emergencia y servicio público conocidos. No se toman si forman
+// parte de un monto (RD$911), una dirección (Calle 212, No. 212, #212) o
+// una cifra más larga.
+const PUBLICOS = /(?<![\w$#.,/*-])(?<!\$\s)(?<!(?:Calle|calle|No\.|no\.|Núm\.|Casa|casa|Km|km)\s)(911|9-1-1|311|212)(?!\w|[.,/-]\d)/g;
+const CORTO = /((?:Tel(?:éfono)?\.?|Llam(?:ar|e)(?: al)?|Marque(?: el)?|L[ií]nea)\s*:?\s*)(\d{3,4})(?!\d)/gi;
 
-// Número limpio para marcar (sin guiones ni espacios).
+// Número limpio para marcar (sin guiones ni espacios; se conserva el «*»).
 export function numeroParaMarcar(texto) {
-  return String(texto || '').replace(/[^\d+]/g, '');
+  return String(texto || '').replace(/[^\d+*]/g, '');
 }
 
 // Número para WhatsApp (wa.me): con código de país. Los de 10 dígitos son
-// dominicanos y llevan el 1 delante. null si no sirve (p. ej. 911).
+// dominicanos y llevan el 1 delante. null si no sirve (911, *462 o un número
+// gratuito 1-800, que no tiene WhatsApp).
 export function numeroWhatsApp(texto) {
-  const d = String(texto || '').replace(/\D/g, '');
-  if (d.length === 10) return '1' + d;
-  if (d.length === 11 && d.startsWith('1')) return d;
-  return null;
+  if (String(texto || '').includes('*')) return null;
+  let d = String(texto || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
+  if (d.length !== 10) return null;
+  if (/^8(00|88|77|66|55|44|33)/.test(d)) return null; // gratuitos
+  return '1' + d;
 }
 
 // Botón verde de WhatsApp para un número (abre el chat en la app).
@@ -54,12 +68,16 @@ export function TextoConTelefonos({ texto }) {
   if (!texto) return null;
   const s = String(texto);
   const marcas = [];
-  for (const m of s.matchAll(LARGO)) marcas.push({ ini: m.index, fin: m.index + m[0].length, num: m[0] });
-  for (const m of s.matchAll(CORREO)) marcas.push({ ini: m.index, fin: m.index + m[0].length, correo: m[0] });
-  for (const m of s.matchAll(CORTO)) {
-    const ini = m.index + m[1].length;
-    if (!marcas.some((x) => ini < x.fin && ini + m[2].length > x.ini)) marcas.push({ ini, fin: ini + m[2].length, num: m[2] });
-  }
+  // Se agrega una marca solo si no se cruza con otra ya encontrada.
+  const agregar = (ini, texto, extra) => {
+    const fin = ini + texto.length;
+    if (!marcas.some((x) => ini < x.fin && fin > x.ini)) marcas.push({ ini, fin, ...extra });
+  };
+  for (const m of s.matchAll(CORREO)) agregar(m.index, m[0], { correo: m[0] });
+  for (const m of s.matchAll(LARGO)) agregar(m.index, m[0], { num: m[0] });
+  for (const m of s.matchAll(ASTERISCO)) agregar(m.index, m[0], { num: m[0] });
+  for (const m of s.matchAll(PUBLICOS)) agregar(m.index, m[1], { num: m[1] });
+  for (const m of s.matchAll(CORTO)) agregar(m.index + m[1].length, m[2], { num: m[2] });
   if (!marcas.length) return s;
   marcas.sort((a, b) => a.ini - b.ini);
   const partes = [];

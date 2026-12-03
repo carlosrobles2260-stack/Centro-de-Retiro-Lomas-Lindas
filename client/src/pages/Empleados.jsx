@@ -132,7 +132,7 @@ function FichaEmpleado({ empleado: e, onCerrar }) {
           <Dato k="Banco" v={e.banco} />
           <Dato k="Cuenta bancaria" v={e.cuenta_banco} />
           <Dato k="Contacto de emergencia" v={e.contacto_emergencia} />
-          <Dato k="Tel. de emergencia" v={e.telefono_emergencia} />
+          <Dato k="Tel. de emergencia" v={e.telefono_emergencia && <Telefono numero={e.telefono_emergencia} />} />
           {e.notas && <Dato k="Notas" v={e.notas} ancho />}
         </div>
 
