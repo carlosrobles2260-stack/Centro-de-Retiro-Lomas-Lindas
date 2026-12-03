@@ -66,6 +66,7 @@ seed-cuentas-cargo-directiva.js
 seed-convertir-joel.js
 seed-convertir-frank.js
 seed-clave-meneses.js
+seed-clave-orlando.js
 seed-energia-circuito.js
 "
 
