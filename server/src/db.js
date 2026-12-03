@@ -590,6 +590,18 @@ CREATE TABLE IF NOT EXISTS cuotas_eliminadas (
   eliminado_por_nombre TEXT,
   eliminado_en         ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
+
+-- Historial de traspasos de las cuentas institucionales de la Directiva.
+CREATE TABLE IF NOT EXISTS traspasos_cargo (
+  id                ${T.id},
+  usuario_id        INTEGER,
+  cargo             TEXT NOT NULL,
+  titular_anterior  TEXT,
+  titular_nuevo     TEXT NOT NULL,
+  hecho_por         INTEGER,
+  hecho_por_nombre  TEXT,
+  hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
 `;
 
 // Crea el esquema (idempotente).
@@ -784,6 +796,15 @@ if (!(await tieneColumna('usuarios', 'telegram_codigo'))) {
 }
 if (!(await tieneColumna('usuarios', 'codigo'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN codigo TEXT');
+}
+// Cuenta institucional de un cargo de la Directiva («presidencia», «tesoreria»…).
+// Ver cargosDirectiva.js.
+if (!(await tieneColumna('usuarios', 'cargo_directiva'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN cargo_directiva TEXT');
+}
+// Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
+if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');
 }
 // Carné del empleado del propietario.
 if (!(await tieneColumna('empleados_propietario', 'carnet'))) {

@@ -1397,3 +1397,11 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .nota-chica { font-size: .82rem; color: var(--texto-suave); align-self: center; }
 .cuotas-eliminadas { margin-top: 18px; }
 .cuotas-eliminadas summary { cursor: pointer; font-weight: 600; color: var(--texto-suave); padding: 8px 0; }
+
+/* Usuarios → Cuentas de la Directiva (por cargo) */
+.cuentas-directiva { margin-bottom: 18px; }
+.cuentas-directiva h3 { margin: 0 0 6px; }
+.cuentas-directiva .nota-chica { display: block; margin: 0 0 12px; }
+.acciones-cargo { white-space: nowrap; text-align: right; }
+.acciones-cargo button + button { margin-left: 6px; }
+@media (max-width: 700px) { .acciones-cargo { text-align: left; white-space: normal; } }

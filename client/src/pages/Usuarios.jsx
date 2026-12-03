@@ -1,8 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import DatosAcceso from '../components/DatosAcceso.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { Badge, nombreConAlias } from '../lib/format.jsx';
+
+// Cuentas institucionales de la Directiva (una por cargo, rol fijo). El
+// usuario es el del cargo, no un correo personal. Ver server/src/cargosDirectiva.js.
+const CARGOS = [
+  { clave: 'presidencia', titulo: 'Presidencia' },
+  { clave: 'vicepresidencia', titulo: 'Vicepresidencia' },
+  { clave: 'secretaria', titulo: 'Secretaría' },
+  { clave: 'tesoreria', titulo: 'Tesorería' },
+  { clave: 'vocal1', titulo: 'Vocal 1' },
+  { clave: 'vocal2', titulo: 'Vocal 2' },
+  { clave: 'vocal3', titulo: 'Vocal 3' },
+];
+const tituloCargo = (clave) => CARGOS.find((c) => c.clave === clave)?.titulo || clave;
 
 const ROLES = [
   { valor: 'admin', label: 'Administrador' },
@@ -19,9 +32,21 @@ const ROLES = [
 export default function Usuarios() {
   // Ventana con el enlace de primer acceso (al crear o a pedido).
   const [acceso, setAcceso] = useState(null);
+  // Cambia tras un traspaso para recargar el listado general.
+  const [version, setVersion] = useState(0);
 
   // Datos de la tarjeta según la cuenta: su rol (y carnet si es residente).
   function conTarjeta(r) {
+    if (r.cargo_directiva) {
+      // El usuario que escribe es el corto del cargo («presidencia»).
+      return {
+        ...r,
+        email: r.cargo_directiva,
+        subtitulo: `${tituloCargo(r.cargo_directiva)} · Cuenta de la Directiva`,
+        esPropietario: false,
+        cabecera: 'Cuenta de la Directiva',
+      };
+    }
     const residente = r.rol === 'propietario' || r.rol === 'inquilino';
     const rol = ROLES.find((x) => x.valor === r.rol)?.label.replace(/ \(.*\)$/, '') || '';
     return {
@@ -56,14 +81,21 @@ export default function Usuarios() {
 
   return (
     <>
+    <CuentasDirectiva version={version} onTarjeta={(r) => setAcceso(conTarjeta(r))} onCambio={() => setVersion((v) => v + 1)} />
     <CrudModule
+      key={version}
       titulo="Usuarios del sistema"
       descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le da un enlace de primer acceso (por correo, WhatsApp o QR): al abrirlo crea su contraseña y entra. «Enlace de acceso» genera uno nuevo para quien no ha entrado o la olvidó."
       endpoint="/auth/usuarios"
       onCreado={avisarCreado}
       accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}
       columnas={[
-        { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
+        {
+          key: 'nombre', label: 'Nombre',
+          render: (f) => (f.cargo_directiva
+            ? <>{nombreConAlias(f)} <span className="badge azul" title="Cuenta del cargo: usuario y rol fijos">{tituloCargo(f.cargo_directiva)}</span></>
+            : nombreConAlias(f)),
+        },
         { key: 'email', label: 'Correo' },
         { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
         {
@@ -106,5 +138,92 @@ export default function Usuarios() {
       />
     )}
     </>
+  );
+}
+
+// Cuentas de la Directiva por cargo: titular actual, tarjeta de acceso y
+// traspaso al nuevo titular (nueva Directiva o cambio de un miembro).
+function CuentasDirectiva({ version, onTarjeta, onCambio }) {
+  const [cuentas, setCuentas] = useState([]);
+  const [traspasos, setTraspasos] = useState([]);
+
+  useEffect(() => {
+    api.get('/auth/usuarios')
+      .then((lista) => setCuentas(lista
+        .filter((u) => u.cargo_directiva)
+        .sort((a, b) => CARGOS.findIndex((c) => c.clave === a.cargo_directiva) - CARGOS.findIndex((c) => c.clave === b.cargo_directiva))))
+      .catch(() => setCuentas([]));
+    api.get('/auth/traspasos').then(setTraspasos).catch(() => setTraspasos([]));
+  }, [version]);
+
+  if (!cuentas.length) return null;
+
+  async function tarjeta(u) {
+    try { onTarjeta(await api.post(`/auth/usuarios/${u.id}/enlace`, {})); } catch (e) { alert('Error: ' + e.message); }
+  }
+
+  async function traspasar(u) {
+    const cargo = tituloCargo(u.cargo_directiva);
+    const titular = prompt(`Traspaso de la cuenta de ${cargo}.\n\nTitular actual: ${u.nombre}\n\nEscribe el nombre completo del NUEVO titular:`);
+    if (titular === null) return;
+    if (titular.trim().length < 3) { alert('Escribe el nombre completo del nuevo titular.'); return; }
+    if (!confirm(`¿Pasar la cuenta de ${cargo} a ${titular.trim()}?\n\n• La clave de ${u.nombre} deja de servir y se cierran sus sesiones abiertas.\n• Se desvincula su Telegram.\n• El usuario («${u.cargo_directiva}») y el rol no cambian.\n• Se genera la tarjeta para que ${titular.trim()} cree su propia clave.`)) return;
+    try {
+      const r = await api.post(`/auth/usuarios/${u.id}/traspaso`, { titular: titular.trim() });
+      onTarjeta({ ...r, clave: r.temporal, aviso: `✓ La cuenta de ${cargo} ahora es de ${r.nombre}. Entrégale esta tarjeta: al entrar creará su propia clave.` });
+      onCambio();
+    } catch (e) { alert('Error: ' + e.message); }
+  }
+
+  return (
+    <section className="card cuentas-directiva">
+      <h3>🏛️ Cuentas de la Directiva (por cargo)</h3>
+      <p className="nota-chica">
+        Cada cargo tiene su cuenta propia, con usuario y rol fijos (no se usa el correo personal). Cuando entra
+        una Directiva nueva, usa «Traspaso» en cada cargo: la clave anterior deja de servir y el nuevo titular
+        crea la suya con su tarjeta. La cuenta personal de propietario de cada miembro sigue aparte.
+      </p>
+      <table className="tabla-resp">
+        <thead><tr><th>Cargo</th><th>Usuario</th><th>Titular</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {cuentas.map((u) => (
+            <tr key={u.id}>
+              <td data-label="Cargo"><strong>{tituloCargo(u.cargo_directiva)}</strong></td>
+              <td data-label="Usuario"><code>{u.cargo_directiva}</code></td>
+              <td data-label="Titular">{u.nombre}</td>
+              <td data-label="Estado">
+                {!u.activo ? <Badge estado="inactivo" />
+                  : Number(u.debe_cambiar) === 1
+                    ? <span className="badge amarillo" title="El titular todavía no ha creado su clave">Falta su primer acceso</span>
+                    : <Badge estado="activo" />}
+              </td>
+              <td className="acciones-cargo">
+                <button className="secundario chico" onClick={() => tarjeta(u)}>🎫 Tarjeta</button>
+                <button className="secundario chico" onClick={() => traspasar(u)}>🔁 Traspaso</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {traspasos.length > 0 && (
+        <details className="cuotas-eliminadas">
+          <summary>Historial de traspasos ({traspasos.length})</summary>
+          <table className="tabla-resp">
+            <thead><tr><th>Fecha</th><th>Cargo</th><th>Antes</th><th>Ahora</th><th>Hecho por</th></tr></thead>
+            <tbody>
+              {traspasos.map((t) => (
+                <tr key={t.id}>
+                  <td data-label="Fecha">{String(t.hecho_en || '').slice(0, 10)}</td>
+                  <td data-label="Cargo">{t.cargo}</td>
+                  <td data-label="Antes">{t.titular_anterior || '—'}</td>
+                  <td data-label="Ahora">{t.titular_nuevo}</td>
+                  <td data-label="Hecho por">{t.hecho_por_nombre || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+    </section>
   );
 }

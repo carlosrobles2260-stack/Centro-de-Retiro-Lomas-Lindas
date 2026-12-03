@@ -7,6 +7,7 @@ import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
+import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
 // El rol genérico «seguridad» se retiró (2026-12): el vigilante del portón es el
@@ -50,7 +51,8 @@ router.post('/login', ah(async (req, res) => {
   if (!email || !password) {
     return res.status(400).json({ error: 'Email y contraseña son obligatorios' });
   }
-  const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [String(email).trim().toLowerCase()]);
+  // Las cuentas de la Directiva entran con su usuario corto («presidencia»).
+  const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [normalizarUsuario(email)]);
   if (!usuario || !bcrypt.compareSync(password, usuario.password)) {
     return res.status(401).json({ error: 'Credenciales incorrectas' });
   }
@@ -110,8 +112,10 @@ router.post('/cambiar-password', requiereAuth, ah(async (req, res) => {
 router.post('/recuperar', ah(async (req, res) => {
   const email = String(req.body?.email || '').trim();
   if (email) {
-    const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [String(email).trim().toLowerCase()]);
-    if (usuario) {
+    const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [normalizarUsuario(email)]);
+    // Las cuentas de cargo no tienen buzón: se recuperan por Telegram (si el
+    // titular lo vinculó) o con un enlace nuevo de la oficina.
+    if (usuario && !esCorreoDeCargo(usuario.email)) {
       const token = firmarReset(usuario);
       const enlace = `${urlPublica(req)}/restablecer?token=${encodeURIComponent(token)}`;
       const texto = `Hola ${usuario.nombre}:\n\nRecibimos una solicitud para restablecer la contraseña de tu cuenta en el sistema del Centro de Retiro Lomas Lindas.\n\nAbre este enlace para crear una nueva contraseña (válido por 1 hora):\n${enlace}\n\nSi no solicitaste esto, ignora este correo; tu contraseña no cambiará.`;
@@ -171,7 +175,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, cargo_directiva, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));
@@ -181,7 +185,7 @@ router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) 
 // de su ficha de empleado o, si es propietario, el de su ficha).
 async function datosTarjeta(id) {
   const r = await db.get(
-    `SELECT u.rol, p.carnet,
+    `SELECT u.rol, u.cargo_directiva, p.carnet,
             COALESCE(NULLIF(e.telefono, ''), CASE WHEN u.rol = 'propietario' THEN COALESCE(NULLIF(p.movil, ''), NULLIF(p.telefono, '')) END) AS telefono
        FROM usuarios u
        LEFT JOIN propietarios p ON p.id = u.propietario_id
@@ -190,7 +194,7 @@ async function datosTarjeta(id) {
       LIMIT 1`,
     [id],
   );
-  return { rol: r?.rol || null, carnet: r?.carnet || null, telefono: r?.telefono || null };
+  return { rol: r?.rol || null, carnet: r?.carnet || null, telefono: r?.telefono || null, cargo_directiva: r?.cargo_directiva || null };
 }
 
 // POST /api/auth/usuarios
@@ -207,6 +211,9 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
   // Propietario e inquilino deben estar vinculados a una propiedad.
   if ((rolFinal === 'propietario' || rolFinal === 'inquilino') && !propietario_id) {
     return res.status(400).json({ error: 'Para el rol propietario o inquilino, selecciona la propiedad vinculada.' });
+  }
+  if (esCorreoDeCargo(email)) {
+    return res.status(400).json({ error: 'Ese usuario está reservado para las cuentas de cargo de la Directiva (ya existen; usa «Traspaso de cargo»).' });
   }
   const existe = await db.get('SELECT id FROM usuarios WHERE LOWER(email) = ?', [String(email).trim().toLowerCase()]);
   if (existe) return res.status(409).json({ error: 'Ya existe un usuario con ese email' });
@@ -244,12 +251,69 @@ router.post('/usuarios/:id/enlace', requiereAuth, requiereRol('admin'), ah(async
   res.json({ nombre: usuario.nombre, email: usuario.email, ...(await datosTarjeta(usuario.id)), enlace: enlaceDeAcceso(req, firmarInvitacion(usuario)) });
 }));
 
+// ===== Cuentas de cargo de la Directiva =====
+
+// GET /api/auth/traspasos  -> historial de traspasos de cargo (los últimos 200).
+router.get('/traspasos', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
+  res.json(await db.all('SELECT * FROM traspasos_cargo ORDER BY hecho_en DESC, id DESC LIMIT 200'));
+}));
+
+// POST /api/auth/usuarios/:id/traspaso  { titular }
+// Nueva Directiva (o cambio de un miembro): la cuenta del cargo pasa al nuevo
+// titular. La clave anterior deja de servir, se cierran las sesiones abiertas,
+// se desvincula el Telegram del titular anterior y se entrega una tarjeta
+// nueva (enlace + clave temporal) para que el nuevo titular cree la suya.
+router.post('/usuarios/:id/traspaso', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
+  const usuario = await db.get('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
+  if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+  const cargo = cargoPorClave(usuario.cargo_directiva);
+  if (!cargo) return res.status(400).json({ error: 'Solo las cuentas de cargo de la Directiva se traspasan.' });
+  const titular = String(req.body?.titular || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (titular.length < 3) return res.status(400).json({ error: 'Escribe el nombre completo del nuevo titular.' });
+
+  const clave = generarTempPassword();
+  const hash = bcrypt.hashSync(clave, 10);
+  await db.run(
+    `UPDATE usuarios SET nombre = ?, alias = NULL, password = ?, rol = ?, propietario_id = NULL, activo = 1, debe_cambiar = 1,
+            telegram_chat_id = NULL, telegram_codigo = NULL, telegram_codigo_vence = NULL, sesiones_desde = ?
+      WHERE id = ?`,
+    [titular, hash, cargo.rol, new Date().toISOString(), usuario.id],
+  );
+  await db.run(
+    'INSERT INTO traspasos_cargo (usuario_id, cargo, titular_anterior, titular_nuevo, hecho_por, hecho_por_nombre) VALUES (?, ?, ?, ?, ?, ?)',
+    [usuario.id, cargo.titulo, usuario.nombre, titular, req.usuario.id, req.usuario.nombre || null],
+  );
+  olvidarUsuario(usuario.id);
+  res.json({
+    nombre: titular,
+    email: usuario.email,
+    ...(await datosTarjeta(usuario.id)),
+    enlace: enlaceDeAcceso(req, firmarInvitacion({ id: usuario.id, password: hash })),
+    temporal: clave,
+  });
+}));
+
 // PUT /api/auth/usuarios/:id
 router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const { nombre, email, rol, activo, password, propietario_id } = req.body || {};
   const usuario = await db.get('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
+  // Cuenta institucional de un cargo de la Directiva: usuario y rol fijos.
+  const cargo = cargoPorClave(usuario.cargo_directiva);
+  if (cargo) {
+    if (rol !== undefined && rol !== cargo.rol) {
+      return res.status(400).json({ error: `El rol de la cuenta de ${cargo.titulo} es fijo. Para un nuevo titular usa «Traspaso de cargo».` });
+    }
+    if (email !== undefined && String(email).trim().toLowerCase() !== String(usuario.email).toLowerCase()) {
+      return res.status(400).json({ error: `El usuario de la cuenta de ${cargo.titulo} es fijo (no lleva correo personal).` });
+    }
+    if (propietario_id) {
+      return res.status(400).json({ error: 'La cuenta de un cargo no se liga a una propiedad: cada miembro usa su cuenta personal de propietario.' });
+    }
+  } else if (email !== undefined && esCorreoDeCargo(email) && String(email).trim().toLowerCase() !== String(usuario.email).toLowerCase()) {
+    return res.status(400).json({ error: 'Ese usuario está reservado para las cuentas de cargo de la Directiva.' });
+  }
   const rolFinal = rol ?? usuario.rol;
   if (!ROLES_VALIDOS.includes(rolFinal)) return res.status(400).json({ error: 'Rol no válido.' });
   const propFinal = propietario_id === undefined ? usuario.propietario_id : (propietario_id || null);

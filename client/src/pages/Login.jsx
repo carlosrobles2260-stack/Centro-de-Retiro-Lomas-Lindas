@@ -60,8 +60,10 @@ export default function Login() {
           <form onSubmit={enviar}>
             <p className="sub" style={{ textAlign: 'center' }}>Sistema de gestión del centro de retiro</p>
             <div className="campo">
-              <label htmlFor="login-email">Correo electrónico</label>
-              <input id="login-email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!emailInicial} />
+              {/* Texto libre: las cuentas de la Directiva entran con su usuario
+                  del cargo («presidencia», «tesoreria»…), que no es un correo. */}
+              <label htmlFor="login-email">Correo electrónico o usuario</label>
+              <input id="login-email" name="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!emailInicial} />
             </div>
             <div className="campo">
               <label htmlFor="login-password">Contraseña</label>
