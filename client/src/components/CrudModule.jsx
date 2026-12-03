@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import TextoDictado from './TextoDictado.jsx';
+import UbicacionGPS from './UbicacionGPS.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import Paginacion from './Paginacion.jsx';
 import { api } from '../lib/api.js';
@@ -268,6 +269,14 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
       const payload = { ...datos };
       for (const c of campos) {
         if ((c.type === 'number' || c.fuente) && payload[c.name] === '') payload[c.name] = null;
+        // Ubicación GPS: obligatoria si así se pide; al editar no se envía.
+        if (c.type === 'gps') {
+          if (c.soloCrear && valores.id) { delete payload[c.name]; continue; }
+          if (!payload[c.name]) {
+            if (c.requerido) throw new Error('Falta su ubicación: toque «📍 Adjuntar mi ubicación».');
+            delete payload[c.name];
+          }
+        }
       }
       await onGuardar(payload);
     } catch (e) {
@@ -280,10 +289,18 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
         <h3>{titulo}</h3>
-        {campos.map((c) => (
+        {campos.filter((c) => !(c.soloCrear && valores.id)).map((c) => (
           <div className="campo" key={c.name}>
             <label>{c.label}{c.requerido && ' *'}</label>
-            {c.type === 'textarea' ? (
+            {c.type === 'gps' ? (
+              // Ubicación del celular (se pide sola al abrir). c.revisar(v) puede
+              // devolver { ok, texto } para avisar antes de guardar.
+              <div>
+                <UbicacionGPS valor={datos[c.name] || null} onChange={(v) => set(c.name, v)} automatico />
+                {datos[c.name] && c.revisar && (() => { const r = c.revisar(datos[c.name]); return r ? <p className={r.ok ? 'gps-dentro' : 'gps-fuera'}>{r.texto}</p> : null; })()}
+                {c.ayuda && <p className="descripcion" style={{ margin: '4px 0 0', fontSize: 13 }}>{c.ayuda}</p>}
+              </div>
+            ) : c.type === 'textarea' ? (
               <TextoDictado
                 rows={3}
                 value={datos[c.name] ?? ''}

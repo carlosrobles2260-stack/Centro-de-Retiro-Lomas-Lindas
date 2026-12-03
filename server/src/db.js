@@ -676,6 +676,10 @@ if (!(await tieneColumna('rondas', 'geocerca_id'))) {
 if (!(await tieneColumna('rondas', 'origen'))) {
   await db.exec("ALTER TABLE rondas ADD COLUMN origen TEXT DEFAULT 'manual'");
 }
+// Ubicación del celular al registrar la ronda (debe estar dentro del residencial).
+for (const [col, tipo] of [['lat', 'REAL'], ['lng', 'REAL'], ['precision_m', 'REAL']]) {
+  if (!(await tieneColumna('rondas', col))) await db.exec(`ALTER TABLE rondas ADD COLUMN ${col} ${tipo}`);
+}
 // Datos adicionales del propietario: número de carnet, tipo de propiedad
 // (solar / residencia) y fotos del frente de la propiedad (JSON de rutas).
 if (!(await tieneColumna('propietarios', 'carnet'))) {

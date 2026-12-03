@@ -3,11 +3,30 @@ import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
 import { Badge, fechaHora, hoyLocal, nombreConAlias } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import PerimetroResidencial from '../components/PerimetroResidencial.jsx';
+import { ubicarEnPerimetro } from '../lib/perimetro.js';
+import { enlaceMapa } from '../components/UbicacionGPS.jsx';
+
+// El personal de seguridad registra cada ronda con la ubicación de su celular,
+// dentro del perímetro del residencial (el servidor lo valida).
+const CON_UBICACION = ['seguridad', 'supervisor', 'jefe_garita', 'patrullero'];
+const DIBUJAN = ['admin', 'administracion', 'supervisor'];
 
 
 export default function Rondas() {
   const { usuario } = useAuth();
   const puedeConfig = usuario.rol === 'admin' || usuario.rol === 'administracion';
+  const pideUbicacion = CON_UBICACION.includes(usuario.rol);
+  const [perimetro, setPerimetro] = useState([]);
+  useEffect(() => { api.get('/rondas/perimetro').then((r) => setPerimetro(r.puntos || [])).catch(() => {}); }, []);
+  function revisarUbicacion(v) {
+    if (perimetro.length < 3 || !v) return null;
+    const r = ubicarEnPerimetro(perimetro, v.lat, v.lng);
+    const tolerancia = Math.min(30, v.precision ?? 30);
+    return r.dentro || r.distancia_m <= tolerancia
+      ? { ok: true, texto: '✅ Está dentro del residencial.' }
+      : { ok: false, texto: `⚠️ Está fuera del residencial (a unos ${r.distancia_m} m del límite). La ronda no se podrá guardar.` };
+  }
 
   const [meta, setMeta] = useState('0');
   const [editandoMeta, setEditandoMeta] = useState(false);
@@ -86,7 +105,10 @@ export default function Rondas() {
   return (
     <div>
       <CrudModule
-        encabezado={resumen}
+        encabezado={<>
+          <PerimetroResidencial puntos={perimetro} onCambio={setPerimetro} puedeDibujar={DIBUJAN.includes(usuario.rol)} />
+          {resumen}
+        </>}
         sinEliminar={['seguridad', 'supervisor', 'patrullero', 'jefe_garita']}
         titulo="Rondas de vigilancia"
         descripcion="Registro de recorridos y puntos de control del personal de seguridad."
@@ -98,6 +120,9 @@ export default function Rondas() {
           { key: 'empleado_nombre', label: 'Guardia' },
           { key: 'estado', label: 'Estado', render: (f) => <Badge estado={f.estado} /> },
           { key: 'observaciones', label: 'Observaciones' },
+          { key: 'lat', label: 'Ubicación', render: (f) => (f.lat != null
+            ? <a href={enlaceMapa(f.lat, f.lng)} target="_blank" rel="noreferrer">📍 Ver{f.precision_m != null ? ` (±${Math.round(f.precision_m)} m)` : ''}</a>
+            : (f.origen === 'gps' ? 'GPS del vehículo' : '—')) },
         ]}
         campos={[
           { name: 'punto_control', label: 'Punto de control', requerido: true, sugerencias: puntos },
@@ -110,6 +135,11 @@ export default function Rondas() {
             ],
           },
           { name: 'observaciones', label: 'Observaciones', type: 'textarea' },
+          {
+            name: 'ubicacion', label: 'Su ubicación', type: 'gps', soloCrear: true, requerido: pideUbicacion,
+            revisar: revisarUbicacion,
+            ayuda: pideUbicacion ? 'Se toma sola al abrir el formulario. Debe estar dentro del residencial.' : 'Opcional para la oficina.',
+          },
         ]}
       />
     </div>

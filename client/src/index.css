@@ -1346,3 +1346,19 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .fuera-turno .ft-nota { font-size: 13.5px; color: var(--texto-suave); margin: 8px 0 12px; }
 .fuera-turno .enlace-texto { display: block; margin: 10px auto 0; }
 .tu-regla { background: #eef6f0; border-left: 4px solid var(--verde, #2f6e4f); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 0 0 12px; }
+
+/* Rondas: ubicación dentro del residencial */
+.gps-dentro { color: #1e7a45; font-weight: 600; margin: 6px 0 0; font-size: 14px; }
+.gps-fuera { color: #b3261e; font-weight: 600; margin: 6px 0 0; font-size: 14px; }
+.per-card { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px; border-left: 4px solid var(--verde, #2f6e4f); }
+.per-card.falta { border-left-color: #c99a2e; background: #fffaf0; }
+.per-card p { margin: 4px 0 0; color: var(--texto-suave); font-size: 14px; max-width: 640px; }
+.per-nota { background: #eef6f0; border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 0 0 14px; }
+.per-modal { max-width: 900px; width: calc(100vw - 24px); }
+.per-mapa { position: relative; z-index: 0; height: min(62vh, 560px); border-radius: 10px; overflow: hidden; border: 1px solid var(--borde, #ddd); }
+.modal-fondo.per-fondo { z-index: 120; justify-content: center; align-items: center; }
+.per-barra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
+.per-barra span { margin-right: auto; color: var(--texto-suave); }
+.per-guia { font-size: 13.5px; background: #eaf7ee; border-radius: 8px; padding: 6px 10px; margin: 0 0 8px; }
+.per-vertice { background: #ffd400; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); }
+.per-vertice.primero { background: #e53935; }

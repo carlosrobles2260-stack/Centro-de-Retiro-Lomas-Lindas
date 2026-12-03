@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 // Clima de Lomas Lindas (Pedro Brand, Santo Domingo Oeste) con Open-Meteo:
 // servicio gratuito, sin clave. El navegador del usuario lo consulta
 // directamente; se guarda 15 minutos para no repetir la consulta.
-const LAT = 18.567;
-const LON = -70.092;
+const LAT = 18.566;
+const LON = -70.123;
 const URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}`
   + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day'
   + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'

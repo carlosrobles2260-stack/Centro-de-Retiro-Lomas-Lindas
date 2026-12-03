@@ -49,6 +49,7 @@ seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
 seed-prestamos-seguridad.js
 seed-rotacion-wilson.js
+seed-perimetro-residencial.js
 seed-aviso-cargar-rotaciones.js
 restablecer-admin.js
 restablecer-admin-2.js
