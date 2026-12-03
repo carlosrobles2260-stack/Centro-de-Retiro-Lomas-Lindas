@@ -1,8 +1,9 @@
 // Enriquece/crea el padrón de propietarios con los datos del contador
 // (DATOS_PROPIETARIOS.xlsx): cédula, teléfono y correo, cruzando por CARNET.
 //
-// - Si el carnet ya existe: actualiza el nombre y rellena cédula/teléfono/correo
-//   SOLO cuando el archivo trae ese dato (no borra lo que ya haya).
+// - Si el carnet ya existe: SOLO completa los datos que la ficha tenga vacíos
+//   (nombre, cédula, teléfono, correo). Nunca pisa lo que haya: las
+//   correcciones que la oficina haga desde la app se conservan.
 // - Si el carnet no existe: crea la ficha (con carnet, nombre y los datos que haya,
 //   más su código QR y enlace de estado de cuenta).
 //
@@ -18,14 +19,20 @@ for (const p of PROPIETARIOS) {
   const fila = await db.get('SELECT id FROM propietarios WHERE carnet = ?', [carnet]);
 
   if (fila) {
-    // Actualiza nombre siempre; los demás solo si el archivo los trae.
-    const sets = ['nombre = ?'];
-    const vals = [p.nombre];
-    if (p.cedula) { sets.push('documento = ?', "tipo_documento = 'cedula'"); vals.push(p.cedula); }
-    if (p.telefono) { sets.push('telefono = ?'); vals.push(p.telefono); }
-    if (p.email) { sets.push('email = ?'); vals.push(p.email); }
-    vals.push(fila.id);
-    await db.run(`UPDATE propietarios SET ${sets.join(', ')} WHERE id = ?`, vals);
+    // Solo completa lo vacío (no pisa las correcciones hechas en la app).
+    const vacio = (c) => `(${c} IS NULL OR ${c} = '')`;
+    const sets = []; const vals = [];
+    if (p.nombre) { sets.push(`nombre = CASE WHEN ${vacio('nombre')} THEN ? ELSE nombre END`); vals.push(p.nombre); }
+    if (p.cedula) {
+      sets.push(`tipo_documento = CASE WHEN ${vacio('documento')} THEN 'cedula' ELSE tipo_documento END`);
+      sets.push(`documento = CASE WHEN ${vacio('documento')} THEN ? ELSE documento END`); vals.push(p.cedula);
+    }
+    if (p.telefono) { sets.push(`telefono = CASE WHEN ${vacio('telefono')} THEN ? ELSE telefono END`); vals.push(p.telefono); }
+    if (p.email) { sets.push(`email = CASE WHEN ${vacio('email')} THEN ? ELSE email END`); vals.push(p.email); }
+    if (sets.length) {
+      vals.push(fila.id);
+      await db.run(`UPDATE propietarios SET ${sets.join(', ')} WHERE id = ?`, vals);
+    }
     actualizados++;
   } else {
     await db.run(
@@ -37,9 +44,19 @@ for (const p of PROPIETARIOS) {
   }
 }
 
+// Correcciones puntuales pedidas por la administración: se aplican solo si la
+// ficha todavía tiene el dato anterior (así no pisan otra corrección posterior).
+const CORRECCIONES = [
+  { carnet: '113', campo: 'email', antes: 'rtineo@universal.com.do', ahora: 'rtineo@asistenciart.com' },
+];
+for (const c of CORRECCIONES) {
+  const r = await db.run(`UPDATE propietarios SET ${c.campo} = ? WHERE carnet = ? AND LOWER(${c.campo}) = LOWER(?)`, [c.ahora, c.carnet, c.antes]);
+  if (r.changes) console.log(`✓ corrección aplicada: carnet ${c.carnet}, ${c.campo}`);
+}
+
 const conCed = PROPIETARIOS.filter((p) => p.cedula).length;
 const conTel = PROPIETARIOS.filter((p) => p.telefono).length;
 const conMail = PROPIETARIOS.filter((p) => p.email).length;
-console.log(`\nListo. Propietarios: ${creados} nuevos, ${actualizados} actualizados.`);
+console.log(`\nListo. Propietarios: ${creados} nuevos, ${actualizados} ya existían (solo se completó lo vacío).`);
 console.log(`Datos en el archivo: cédula ${conCed}, teléfono ${conTel}, correo ${conMail} (de ${PROPIETARIOS.length}).`);
 process.exit(0);

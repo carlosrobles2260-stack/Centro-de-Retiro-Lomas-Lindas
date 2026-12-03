@@ -5,11 +5,15 @@
 //   2) Registra el balance adeudado como UNA factura 'vencida' por propietario,
 //      con concepto fijo, para que se vea en Cuentas por cobrar / Estado de cuenta.
 //
-// Es IDEMPOTENTE:
-//   - El propietario se identifica por carnet: si ya existe, se actualiza; si no,
-//     se crea. No duplica.
-//   - La factura del balance usa un concepto único por período; si ya existe para
-//     ese propietario, se actualiza su monto en vez de crear otra.
+// Es IDEMPOTENTE y NO PISA lo que la oficina haga en la app:
+//   - El propietario se identifica por carnet: si no existe, se crea; si ya
+//     existe, solo se completa el nombre si está vacío (no cambia «activo» ni
+//     «localizable»).
+//   - La factura del balance (concepto único por período) se crea solo si falta.
+//     Si ya existe NO se toca: su monto y su estado los manejan los pagos.
+//   - Reparación: las facturas de este balance que ya tienen pagos por el total
+//     y quedaron como pendientes/vencidas (una versión anterior de este seed las
+//     reponía en cada despliegue) vuelven a quedar «pagada».
 //
 // Uso: docker compose exec server node src/seed-propietarios-morosos.js
 import db, { generarCodigo } from './db.js';
@@ -26,10 +30,8 @@ for (const m of MOROSOS) {
   let prop = await db.get('SELECT id FROM propietarios WHERE carnet = ?', [carnet]);
 
   if (prop) {
-    await db.run(
-      'UPDATE propietarios SET nombre = ?, localizable = ?, activo = 1 WHERE id = ?',
-      [m.nombre, m.localizable, prop.id],
-    );
+    // Solo completa el nombre si la ficha no lo tiene (no pisa la app).
+    await db.run("UPDATE propietarios SET nombre = ? WHERE id = ? AND (nombre IS NULL OR nombre = '')", [m.nombre, prop.id]);
     actualizados++;
   } else {
     const r = await db.run(
@@ -47,8 +49,7 @@ for (const m of MOROSOS) {
     [prop.id, CONCEPTO],
   );
   if (fac) {
-    await db.run('UPDATE facturas SET monto = ?, estado = ? WHERE id = ?', [m.balance, 'vencida', fac.id]);
-    facturasActualizadas++;
+    facturasActualizadas++; // ya existe: no se toca (monto y estado los manejan los pagos)
   } else {
     await db.run(
       `INSERT INTO facturas (propietario_id, concepto, monto, fecha_emision, estado)
@@ -59,9 +60,19 @@ for (const m of MOROSOS) {
   }
 }
 
+// Reparación: facturas de este balance pagadas por completo que quedaron abiertas.
+const reparar = await db.all(
+  `SELECT f.id FROM facturas f
+    WHERE f.concepto = ? AND f.estado IN ('pendiente', 'vencida')
+      AND COALESCE((SELECT SUM(p.monto) FROM pagos p WHERE p.factura_id = f.id), 0) >= f.monto - 0.001`,
+  [CONCEPTO],
+);
+for (const f of reparar) await db.run("UPDATE facturas SET estado = 'pagada' WHERE id = ?", [f.id]);
+if (reparar.length) console.log(`✓ facturas de balance ya pagadas que se habían reabierto: ${reparar.length} (vuelven a «pagada»)`);
+
 const total = MOROSOS.reduce((a, b) => a + b.balance, 0);
 const noLoc = MOROSOS.filter((m) => !m.localizable).length;
-console.log(`\nListo. Propietarios: ${creados} nuevos, ${actualizados} actualizados.`);
-console.log(`Facturas de balance: ${facturasNuevas} nuevas, ${facturasActualizadas} actualizadas.`);
+console.log(`\nListo. Propietarios: ${creados} nuevos, ${actualizados} ya existían (solo se completó lo vacío).`);
+console.log(`Facturas de balance: ${facturasNuevas} nuevas, ${facturasActualizadas} ya existían (sin cambios).`);
 console.log(`Total adeudado: RD$${total.toLocaleString('es-DO')} · no localizables: ${noLoc}.`);
 process.exit(0);
