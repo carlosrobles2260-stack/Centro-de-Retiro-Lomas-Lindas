@@ -193,8 +193,16 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
     // Clave temporal: al entrar, el propietario debe crear la suya.
     await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
   } else {
-    const dup = await db.get('SELECT id FROM usuarios WHERE email = ?', [email]);
-    if (dup) return res.status(409).json({ error: 'Ya existe un usuario con ese correo' });
+    const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ?', [email]);
+    // Cuenta vieja con ese correo, sin ligar a la ficha: se explica qué hacer
+    // en lugar de solo rechazar (la cuenta se maneja desde «Usuarios»).
+    if (dup) {
+      return res.status(409).json({
+        error: `El correo ${email} ya tiene una cuenta${dup.activo ? '' : ' desactivada'} (rol: ${dup.rol}) que no está ligada a esta ficha. `
+          + 'Para enviarle el acceso, ve a «Usuarios», búscalo por ese correo'
+          + (dup.activo ? '' : ', actívalo con «Editar» (Activo = 1)') + ' y usa «🔗 Enlace de acceso».',
+      });
+    }
     await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
   }
   // Si la ficha no tenía correo y la oficina lo escribió al crear el acceso,
