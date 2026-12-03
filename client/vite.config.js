@@ -26,7 +26,10 @@ export default defineConfig({
       },
       workbox: {
         // No cachear las llamadas a la API (siempre datos frescos / autenticación).
-        navigateFallbackDenylist: [/^\/api/],
+        // Tampoco las páginas que arma el servidor: si la app instalada las
+        // atrapa, muestra la página principal en lugar del estado de cuenta, la
+        // credencial con QR o la foto/documento abierto en otra pestaña.
+        navigateFallbackDenylist: [/^\/api/, /^\/cuenta\//, /^\/credencial\//, /^\/pase\//, /^\/uploads\//],
         // Notificaciones al celular (eventos push y clic en la notificación).
         importScripts: ['/sw-push.js'],
         runtimeCaching: [

@@ -226,8 +226,14 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
   const hash = bcrypt.hashSync(password, 10);
 
   if (existente) {
-    const dup = await db.get('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [email, existente.id]);
-    if (dup) return res.status(409).json({ error: 'Ya existe otro usuario con ese correo' });
+    const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ? AND id <> ?', [email, existente.id]);
+    if (dup) {
+      return res.status(409).json({
+        error: `El correo ${email} ya lo usa otra cuenta${dup.activo ? '' : ' desactivada'} (rol: ${dup.rol}). `
+          + 'Para enviarle el acceso, ve a «Usuarios», búscalo por ese correo'
+          + (dup.activo ? '' : ', actívalo con «Editar» (Activo = 1)') + ' y usa «🔗 Enlace de acceso».',
+      });
+    }
     // Clave temporal: al entrar, el propietario debe crear la suya.
     await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
   } else {
