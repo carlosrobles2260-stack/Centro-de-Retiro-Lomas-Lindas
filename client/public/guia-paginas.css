@@ -66,3 +66,8 @@
     .pg-pie { padding-left: max(12px, calc(50% - 488px)); padding-right: max(12px, calc(50% - 488px)); }
   }
 }
+
+/* Al imprimir (o guardar en PDF) se usa solo el diseño continuo de la guía. */
+@media print {
+  #paginas { display: none !important; }
+}
