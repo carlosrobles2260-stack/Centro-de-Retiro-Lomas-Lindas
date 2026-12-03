@@ -68,12 +68,6 @@ export default function Propietarios() {
     return () => clearTimeout(t);
   }, [q]);
 
-  async function eliminar(f) {
-    if (!confirm('¿Eliminar este propietario? Esta acción no se puede deshacer.')) return;
-    await api.del(`/propietarios/${f.id}`);
-    cargar();
-  }
-
   function verCuenta(p) {
     window.open(`/cuenta/${p.token_cuenta}`, '_blank');
   }
@@ -204,8 +198,8 @@ export default function Propietarios() {
                     {finanzas && <button className="secundario chico" onClick={() => verCuenta(p)} title="Abrir el estado de cuenta">Cuenta</button>}
                     {finanzas && <button className="secundario chico" onClick={() => copiarEnlace(p)} title="Copiar el enlace privado">Enlace</button>}
                     {escribe && <button className="secundario chico acc-acceso" onClick={() => crearAcceso(p)} title="Crear o restablecer el acceso con contraseña">{p.acceso_email ? 'Restablecer' : 'Acceso'}</button>}
+                    {/* «Eliminar» está dentro de Editar, al final: solo para fichas creadas por error. */}
                     {escribe && <button className="secundario chico" onClick={() => setModal(p)}>Editar</button>}
-                    {escribe && <button className="peligro chico" onClick={() => eliminar(p)}>Eliminar</button>}
                   </div>}
                 </article>
               );
@@ -301,6 +295,22 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
       const payload = { ...datos, activo: Number(datos.activo) ? 1 : 0, localizable: Number(datos.localizable) ? 1 : 0, fotos, fotos_base64: nuevas };
       if (esNuevo) await api.post('/propietarios', payload);
       else await api.put(`/propietarios/${propietario.id}`, payload);
+      onGuardado();
+    } catch (err) {
+      setError(err.message);
+      setGuardando(false);
+    }
+  }
+
+  // Solo fichas sin datos: el servidor lo comprueba y explica qué tiene si no se puede.
+  async function eliminarFicha() {
+    if (!confirm(`¿Eliminar la ficha de ${propietario.nombre}?\n\n`
+      + 'Solo se puede eliminar una ficha creada por error y sin datos (facturas, pagos, cuenta de acceso, empleados, visitas). '
+      + 'No se puede deshacer.')) return;
+    setError(null);
+    setGuardando(true);
+    try {
+      await api.del(`/propietarios/${propietario.id}`);
       onGuardado();
     } catch (err) {
       setError(err.message);
@@ -457,6 +467,15 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
           <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
         </div>
+
+        {!esNuevo && (
+          <div className="prop-eliminar">
+            <p>Para quien ya no es propietario, desmarca <strong>«Propietario activo»</strong> y guarda: se conserva su historial.</p>
+            <button type="button" className="peligro chico" onClick={eliminarFicha} disabled={guardando}>
+              🗑️ Eliminar ficha (solo si se creó por error)
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

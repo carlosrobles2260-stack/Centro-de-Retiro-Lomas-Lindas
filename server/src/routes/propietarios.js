@@ -167,9 +167,47 @@ router.put('/:id', ah(async (req, res) => {
   res.json(conFotos(await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id])));
 }));
 
-// Eliminar
+// Datos que impiden borrar una ficha. Al borrarla, la base de datos se lleva
+// en cascada sus facturas (y los pagos de esas facturas) y sus empleados, y deja
+// sin dueño visitas, visitantes e incidentes. Por eso solo se borra una ficha
+// vacía (creada por error); para quien deja de ser propietario está «activo».
+const LIGADOS_A_FICHA = [
+  ['usuarios', 'cuenta de acceso al portal', 'cuentas de acceso al portal'],
+  ['facturas', 'factura (con sus pagos)', 'facturas (con sus pagos)'],
+  ['empleados_propietario', 'empleado registrado', 'empleados registrados'],
+  ['votantes', 'registro en el padrón de votación', 'registros en el padrón de votación'],
+  ['visitantes', 'visitante autorizado', 'visitantes autorizados'],
+  ['visitas', 'visita registrada', 'visitas registradas'],
+  ['incidentes', 'incidente', 'incidentes'],
+  ['accesos_empleado', 'entrada de empleado', 'entradas de empleados'],
+  ['calificaciones_servicio', 'calificación de servicio', 'calificaciones de servicio'],
+];
+
+async function datosDeLaFicha(id) {
+  const res = [];
+  for (const [tabla, uno, varios] of LIGADOS_A_FICHA) {
+    try {
+      const { n } = await db.get(`SELECT COUNT(*) AS n FROM ${tabla} WHERE propietario_id = ?`, [id]);
+      if (Number(n) > 0) res.push(`${n} ${Number(n) === 1 ? uno : varios}`);
+    } catch { /* tabla o columna aún no creada en esta base */ }
+  }
+  return res;
+}
+
+// Eliminar (solo fichas sin datos: creadas por error).
 router.delete('/:id', ah(async (req, res) => {
-  const info = await db.run('DELETE FROM propietarios WHERE id = ?', [req.params.id]);
+  const prop = await db.get('SELECT id, nombre FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!prop) return res.status(404).json({ error: 'No encontrado' });
+  const ligados = await datosDeLaFicha(prop.id);
+  if (ligados.length) {
+    return res.status(409).json({
+      error: `No se puede eliminar la ficha de ${prop.nombre}: tiene ${ligados.join(', ')}. `
+        + 'Eliminar solo sirve para fichas creadas por error y sin datos. '
+        + 'Si ya no es propietario, desmarca «Propietario activo» y guarda: así se conserva su historial.',
+      ligados,
+    });
+  }
+  const info = await db.run('DELETE FROM propietarios WHERE id = ?', [prop.id]);
   if (info.changes === 0) return res.status(404).json({ error: 'No encontrado' });
   res.json({ ok: true });
 }));

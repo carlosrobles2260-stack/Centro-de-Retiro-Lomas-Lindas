@@ -1388,3 +1388,7 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .mc-drawer-pie > button { width: 100%; }
 .instalar-ios { font-size: 13px; line-height: 1.45; color: var(--texto-suave); background: var(--arena, #f5f2eb); border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; }
 .pie .instalar-ios { color: inherit; background: rgba(255,255,255,.12); }
+
+/* Propietarios: eliminar la ficha va aparte, al final de Editar (solo fichas creadas por error). */
+.prop-eliminar { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--borde, #ddd); }
+.prop-eliminar p { margin: 0 0 8px; font-size: .85rem; color: var(--texto-suave); }
