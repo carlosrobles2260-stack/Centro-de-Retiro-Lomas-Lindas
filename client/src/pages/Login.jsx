@@ -6,7 +6,10 @@ import CampoPassword from '../components/CampoPassword.jsx';
 export default function Login() {
   const { login } = useAuth();
   const [modo, setModo] = useState('login'); // 'login' | 'recuperar'
-  const [email, setEmail] = useState('');
+  // Un enlace o QR puede traer el correo ya puesto (/?email=...): así la
+  // persona solo escribe su contraseña en el celular.
+  const [emailInicial] = useState(() => new URLSearchParams(window.location.search).get('email') || '');
+  const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState('');
   const [recordar, setRecordar] = useState(true);
   const [error, setError] = useState(null);
@@ -58,11 +61,11 @@ export default function Login() {
             <p className="sub" style={{ textAlign: 'center' }}>Sistema de gestión del centro de retiro</p>
             <div className="campo">
               <label htmlFor="login-email">Correo electrónico</label>
-              <input id="login-email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+              <input id="login-email" name="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!emailInicial} />
             </div>
             <div className="campo">
               <label htmlFor="login-password">Contraseña</label>
-              <CampoPassword id="login-password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <CampoPassword id="login-password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus={!!emailInicial} />
             </div>
             <label className="recordar">
               <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />
