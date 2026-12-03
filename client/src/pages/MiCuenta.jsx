@@ -236,7 +236,7 @@ function VotacionDirectiva() {
 // y la comparte (p. ej. por WhatsApp). El invitado la presenta en el portón.
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
-  const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '' });
+  const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
   const [nuevo, setNuevo] = useState(null);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -253,8 +253,8 @@ function AutorizarInvitado() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo });
-      setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '' });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0 });
+      setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
       cargar();
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
@@ -263,8 +263,10 @@ function AutorizarInvitado() {
     if (!confirm('¿Eliminar esta autorización? El invitado ya no podrá entrar con esa credencial.')) return;
     try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
-  function compartir(nombre, codigo) {
-    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas. Preséntala en la entrada: ${credUrl(codigo)}`;
+  function compartir(nombre, codigo, acompanantes = 0) {
+    const n = Number(acompanantes) || 0;
+    const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
+    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con} Preséntala en la entrada: ${credUrl(codigo)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
   }
   function copiar(codigo) {
@@ -283,16 +285,20 @@ function AutorizarInvitado() {
           <div className="campo"><label>Teléfono (opcional)</label><input value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Teléfono" /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
+        <div className="campo">
+          <label>¿Cuántas personas vienen con él o ella? (sin contarlo)</label>
+          <input type="number" inputMode="numeric" min="0" max="30" value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
+        </div>
         {error && <p className="error">{error}</p>}
         <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
       </form>
 
       {nuevo && (
         <div className="mc-inv-ok">
-          <strong>✓ Credencial lista para {nuevo.nombre}</strong>
+          <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
             <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
           </div>
@@ -306,10 +312,11 @@ function AutorizarInvitado() {
             <div key={v.id} className="mc-inv-item">
               <div>
                 <strong>{v.nombre}</strong>
+                {Number(v.acompanantes) > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
                 <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo)}>WhatsApp</button>
+                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes)}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
               </div>

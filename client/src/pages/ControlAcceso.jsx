@@ -205,7 +205,7 @@ export default function ControlAcceso() {
             <tbody>
               {bitacora.map((a) => (
                 <tr key={a.id}>
-                  <td><strong>{a.sujeto_nombre || '—'}</strong></td>
+                  <td><strong>{a.sujeto_nombre || '—'}</strong>{a.acompanantes > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{a.acompanantes}</span>}</td>
                   <td>{fechaHora(a.fecha)}</td>
                   <td>{TIPO[a.tipo_sujeto] || a.tipo_sujeto}</td>
                   <td><span className={`badge ${a.direccion === 'entrada' ? 'verde' : 'gris'}`}>{a.direccion}</span></td>

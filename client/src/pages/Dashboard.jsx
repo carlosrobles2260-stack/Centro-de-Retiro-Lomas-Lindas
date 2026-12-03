@@ -32,6 +32,13 @@ export default function Dashboard() {
     <div>
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
+      {/* Lo que la garita usa todo el día, a un toque (antes: ☰ → Seguridad → Portón). */}
+      {['seguridad', 'supervisor', 'jefe_garita'].includes(usuario?.rol) && (
+        <Link to="/porton" className="boton-escanear">
+          <span className="boton-escanear-icono">📷</span>
+          <span><strong>Escanear QR</strong><small>Portón · entrada y salida de invitados, residentes y empleados</small></span>
+        </Link>
+      )}
       <VincularTelegram />
       {esGarita && <MiProximoTurno />}
       {!esGarita && energiaYClima}

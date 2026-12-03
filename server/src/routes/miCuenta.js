@@ -6,6 +6,9 @@ import { datosCuenta } from '../cuenta.js';
 
 const router = Router();
 
+// Máximo de acompañantes por invitación.
+const MAX_ACOMPANANTES = 30;
+
 // GET /api/mi-cuenta  -> portal del residente (propietario o inquilino).
 router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
@@ -87,7 +90,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, codigo, creado_en
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
@@ -104,13 +107,15 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (!nombre || !String(nombre).trim()) {
     return res.status(400).json({ error: 'El nombre del invitado es obligatorio.' });
   }
+  // Personas que vienen con el invitado (sin contarlo a él). Tope razonable.
+  const acompanantes = Math.max(0, Math.min(MAX_ACOMPANANTES, Math.trunc(Number(req.body?.acompanantes) || 0)));
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?)`,
-    [String(nombre).trim(), documento || null, telefono || null, propId, placa_vehiculo || null, notas || null, codigo, deQuien(req).valor]
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?)`,
+    [String(nombre).trim(), documento || null, telefono || null, propId, placa_vehiculo || null, notas || null, codigo, deQuien(req).valor, acompanantes]
   );
-  res.status(201).json({ id: info.lastID, codigo });
+  res.status(201).json({ id: info.lastID, codigo, acompanantes });
 }));
 
 // DELETE /api/mi-cuenta/invitados/:id -> el propietario revoca una credencial suya.

@@ -802,6 +802,14 @@ if (!(await tieneColumna('usuarios', 'codigo'))) {
 if (!(await tieneColumna('usuarios', 'cargo_directiva'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN cargo_directiva TEXT');
 }
+// Acompañantes: cuántas personas puede traer el invitado (lo fija quien invita)
+// y cuántas entraron con él según la garita.
+if (!(await tieneColumna('visitantes', 'acompanantes'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN acompanantes INTEGER NOT NULL DEFAULT 0');
+}
+if (!(await tieneColumna('accesos', 'acompanantes'))) {
+  await db.exec('ALTER TABLE accesos ADD COLUMN acompanantes INTEGER');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

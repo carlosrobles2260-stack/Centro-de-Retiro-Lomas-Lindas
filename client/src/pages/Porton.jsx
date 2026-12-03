@@ -28,6 +28,22 @@ export default function Porton() {
   const scannerRef = useRef(null);
   const contId = useRef('porton-qr-' + Math.random().toString(36).slice(2));
 
+  // Acompañantes que el guardia cuenta al entrar un invitado.
+  const [entraron, setEntraron] = useState(0);
+  const [guardando, setGuardando] = useState(false);
+  async function confirmarAcompanantes() {
+    if (!resultado?.acomp) return;
+    setGuardando(true);
+    try {
+      await api.patch(`/acceso/${resultado.acomp.id}/acompanantes`, { cantidad: entraron });
+      const total = entraron + 1;
+      setResultado((r) => ({ ...r, acomp: null, extra: `Entraron ${total} persona${total === 1 ? '' : 's'} (${r.nombre}${entraron ? ` + ${entraron}` : ''})` }));
+      setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, 2500);
+    } catch (e) {
+      alert(e.message);
+    } finally { setGuardando(false); }
+  }
+
   useEffect(() => { carrilRef.current = carril; try { localStorage.setItem('porton_carril', carril); } catch {} }, [carril]);
   useEffect(() => { activoRef.current = activo; }, [activo]);
 
@@ -39,6 +55,7 @@ export default function Porton() {
       const esProp = carrilRef.current === 'propietarios';
       const r = await api.post('/acceso/registrar', { token: texto, punto: carrilRef.current, solo_residentes: esProp });
       espera = COOLDOWN_OK;
+      const max = Number(r.acompanantes_autorizados) || 0;
       setResultado({
         tipo: 'ok',
         nombre: r.sujeto?.nombre || 'Acceso autorizado',
@@ -46,7 +63,11 @@ export default function Porton() {
         extra: r.sujeto?.propiedad || '',
         foto: r.sujeto?.foto || null,
         dependientes: r.sujeto?.dependientes || [],
+        // Invitado con acompañantes: el guardia cuenta y confirma cuántos entran.
+        acomp: max > 0 ? { id: r.acceso_id, max } : null,
       });
+      setEntraron(max);
+      if (max > 0) return; // la pantalla queda abierta hasta que confirme
     } catch (e) {
       setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
     }
@@ -114,7 +135,7 @@ export default function Porton() {
 
         {resultado && (
           <div style={{
-            position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center',
+            position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', overflowY: 'auto',
             background: resultado.tipo === 'ok' ? 'rgba(16,122,54,0.94)' : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
           }}>
             <div>
@@ -124,6 +145,21 @@ export default function Porton() {
               <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
               <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
               {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}
+              {resultado.acomp && (
+                <div className="porton-acomp">
+                  <div className="porton-acomp-titulo">+ {resultado.acomp.max} acompañante{resultado.acomp.max === 1 ? '' : 's'} autorizado{resultado.acomp.max === 1 ? '' : 's'}</div>
+                  <div className="porton-acomp-pregunta">¿Cuántos entran con él/ella?</div>
+                  <div className="porton-acomp-contador">
+                    <button type="button" aria-label="Uno menos" onClick={() => setEntraron((n) => Math.max(0, n - 1))} disabled={entraron <= 0}>−</button>
+                    <span>{entraron}</span>
+                    <button type="button" aria-label="Uno más" onClick={() => setEntraron((n) => Math.min(resultado.acomp.max, n + 1))} disabled={entraron >= resultado.acomp.max}>+</button>
+                  </div>
+                  <button type="button" className="porton-acomp-ok" onClick={confirmarAcompanantes} disabled={guardando}>
+                    {guardando ? 'Guardando…' : `Confirmar: entran ${entraron + 1} persona${entraron + 1 === 1 ? '' : 's'}`}
+                  </button>
+                  {entraron >= resultado.acomp.max && <div className="porton-acomp-nota">Es el máximo que autorizó el propietario.</div>}
+                </div>
+              )}
               {resultado.dependientes?.length > 0 && (
                 <div style={{ fontSize: 16, marginTop: 10, opacity: 0.95 }}>
                   Puede entrar con: {resultado.dependientes.map((d) => d.nombre + (d.parentesco ? ` (${d.parentesco})` : '')).join(', ')}

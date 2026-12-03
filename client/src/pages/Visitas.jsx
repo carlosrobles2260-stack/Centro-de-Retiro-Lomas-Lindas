@@ -91,8 +91,21 @@ export default function Visitas() {
   useEffect(() => { cargar(); }, [cargar]);
   useEffect(() => { setPagina(1); }, [filtroEstado, filtroTipo, buscar]);
 
-  async function alEscanear(codigo) {
+  async function alEscanear(leido) {
     setEscaneando(false);
+    // El QR en vivo trae un pase firmado (no el código fijo): el servidor
+    // comprueba que sea auténtico y vigente y dice de quién es (sin gastarlo).
+    let codigo = leido;
+    if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(String(leido || '').trim())) {
+      try {
+        const r = await api.post('/acceso/resolver', { token: String(leido).trim() });
+        if (r.tipo === 'propietario' || r.tipo === 'inquilino') {
+          alert('Es el pase de un residente: su entrada se registra en «Portón (escanear QR)».');
+          return;
+        }
+        codigo = r.codigo;
+      } catch (e) { alert(e.message); return; }
+    }
     // 1) ¿Es un visitante?
     try {
       const visitante = await api.get(`/visitantes/codigo/${encodeURIComponent(codigo)}`);
@@ -379,6 +392,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
         {visitantePre && (
           <div className="card" style={{ background: 'var(--verde-muy-claro)', borderColor: 'var(--verde-claro)', marginBottom: 14, padding: 12 }}>
             ✅ Credencial escaneada: <strong>{visitantePre.nombre}</strong> ({visitantePre.codigo})
+            {Number(visitantePre.acompanantes) > 0 && <> · <strong>+ {visitantePre.acompanantes} acompañante{Number(visitantePre.acompanantes) === 1 ? '' : 's'} autorizado{Number(visitantePre.acompanantes) === 1 ? '' : 's'}</strong></>}
           </div>
         )}
 

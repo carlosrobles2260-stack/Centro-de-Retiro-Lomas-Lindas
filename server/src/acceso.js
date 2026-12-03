@@ -197,10 +197,14 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   const abrirSalida = (await config('acceso_abrir_en_salida', '1')) === '1';
   const barrera = (direccion === 'entrada' || abrirSalida) ? await abrirBarrera('acceso', puntoFinal) : 'omitida';
 
-  await db.run(
-    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor]
+  // Invitado con acompañantes: al entrar se registran los autorizados; el
+  // guardia confirma después cuántos entraron de verdad (nunca más).
+  const acompanantes = pase.tipo === 'visitante' && direccion === 'entrada' && Number(sujeto.acompanantes) > 0
+    ? Number(sujeto.acompanantes) : null;
+  const ins = await db.run(
+    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por, acompanantes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes]
   );
 
   // Empleado del propietario: también sus dependientes (pueden entrar con él).
@@ -208,7 +212,8 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     ? await db.all('SELECT nombre, parentesco, foto FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [sujeto.id])
     : [];
   return {
-    direccion, barrera,
+    acceso_id: ins.lastID, direccion, barrera,
+    acompanantes_autorizados: acompanantes || 0,
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }

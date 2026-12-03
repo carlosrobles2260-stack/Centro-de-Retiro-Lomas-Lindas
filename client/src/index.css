@@ -1407,3 +1407,21 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .acciones-cargo { white-space: nowrap; text-align: right; }
 .acciones-cargo button + button { margin-left: 6px; }
 @media (max-width: 700px) { .acciones-cargo { text-align: left; white-space: normal; } }
+
+/* Portón: conteo de acompañantes del invitado */
+.porton-acomp { margin-top: 14px; background: rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; }
+.porton-acomp-titulo { font-size: 24px; font-weight: 800; }
+.porton-acomp-pregunta { font-size: 16px; margin: 6px 0 8px; }
+.porton-acomp-contador { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.porton-acomp-contador button { width: 56px; height: 56px; border-radius: 50%; font-size: 32px; font-weight: 800; line-height: 1; background: #fff; color: #107a36; border: 0; padding: 0; }
+.porton-acomp-contador button:disabled { opacity: .45; }
+.porton-acomp-contador span { font-size: 44px; font-weight: 800; min-width: 56px; }
+.porton-acomp-ok { margin-top: 12px; width: 100%; background: #fff; color: #107a36; font-weight: 800; font-size: 18px; padding: 14px; border: 0; border-radius: 10px; }
+.porton-acomp-nota { font-size: 13px; margin-top: 6px; opacity: .9; }
+
+/* Inicio de la garita: botón grande para escanear */
+.boton-escanear { display: flex; align-items: center; gap: 14px; background: var(--verde); color: #fff; border-radius: 14px; padding: 16px 18px; margin: 4px 0 16px; text-decoration: none; box-shadow: 0 4px 14px rgba(47,110,79,.25); }
+.boton-escanear:hover { filter: brightness(1.05); }
+.boton-escanear-icono { font-size: 34px; line-height: 1; }
+.boton-escanear strong { display: block; font-size: 20px; }
+.boton-escanear small { display: block; font-size: 13px; opacity: .9; margin-top: 2px; }

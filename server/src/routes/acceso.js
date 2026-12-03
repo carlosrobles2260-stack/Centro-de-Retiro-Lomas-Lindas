@@ -4,7 +4,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase } from '../acceso.js';
 
 const router = Router();
 
@@ -84,6 +84,38 @@ router.get('/estado', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'adm
   const r = await estadoSujeto(tipo, codigo);
   if (!r) return res.status(404).json({ error: 'Credencial no encontrada' });
   res.json(r);
+}));
+
+// PATCH /api/acceso/:id/acompanantes  { cantidad }
+// La garita confirma cuántos acompañantes entraron con el invitado (0 al
+// máximo que autorizó quien invitó).
+router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const a = await db.get(
+    `SELECT a.id, a.direccion, v.acompanantes AS autorizados FROM accesos a
+       JOIN visitantes v ON a.tipo_sujeto = 'visitante' AND v.id = a.sujeto_id
+      WHERE a.id = ?`,
+    [req.params.id],
+  );
+  if (!a || a.direccion !== 'entrada') return res.status(404).json({ error: 'Entrada no encontrada.' });
+  const n = Math.trunc(Number(req.body?.cantidad));
+  if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
+  if (n > Number(a.autorizados || 0)) {
+    return res.status(400).json({ error: `Solo están autorizados ${a.autorizados || 0} acompañantes.` });
+  }
+  await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
+  res.json({ ok: true, acompanantes: n });
+}));
+
+// POST /api/acceso/resolver  { token }
+// Para «Registro de visitas»: dice de quién es un pase QR en vivo (firma y
+// vigencia comprobadas) SIN gastarlo ni registrar entrada.
+router.post('/resolver', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  try {
+    const { tipo, codigo } = verificarPase(String(req.body?.token || ''));
+    res.json({ tipo, codigo });
+  } catch {
+    res.status(400).json({ error: 'El QR no es válido o ya venció. Pide al visitante que abra su credencial de nuevo.' });
+  }
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).
