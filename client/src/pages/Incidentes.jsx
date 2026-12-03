@@ -78,8 +78,7 @@ export default function Incidentes() {
 
   async function eliminar(f) {
     if (!confirm('¿Eliminar este incidente?')) return;
-    await api.del(`/incidentes/${f.id}`);
-    cargar();
+    try { await api.del(`/incidentes/${f.id}`); cargar(); } catch (err) { alert(err.message); }
   }
 
   return (

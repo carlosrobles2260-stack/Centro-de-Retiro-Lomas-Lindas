@@ -142,6 +142,16 @@ router.delete('/:id', ah(async (req, res) => {
   if (saldo > 0.001) {
     return res.status(403).json({ error: 'No se puede eliminar una cuota con saldo pendiente (no se permite condonar deudas).' });
   }
+  // Con pagos registrados tampoco: al borrarla, la base de datos se llevaría sus
+  // pagos (ON DELETE CASCADE) y se perdería el historial de cobros.
+  const pagos = await db.get('SELECT COUNT(*) AS n, COALESCE(SUM(monto),0) AS total FROM pagos WHERE factura_id = ?', [factura.id]);
+  if (Number(pagos.n) > 0) {
+    const total = Number(pagos.total).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return res.status(403).json({
+      error: `No se puede eliminar esta cuota: tiene ${pagos.n} ${Number(pagos.n) === 1 ? 'pago registrado' : 'pagos registrados'} (RD$ ${total}). `
+        + 'Se conserva para no perder el historial de cobros del propietario.',
+    });
+  }
   await db.run('DELETE FROM facturas WHERE id = ?', [req.params.id]);
   res.json({ ok: true });
 }));

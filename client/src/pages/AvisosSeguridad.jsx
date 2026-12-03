@@ -24,7 +24,7 @@ export default function AvisosSeguridadPagina() {
   }
   async function retirar(a) {
     if (!window.confirm(`¿Retirar el aviso «${a.titulo}»? Dejará de verse en el portal.`)) return;
-    await api.del(`/avisos-seguridad/${a.id}`); cargar();
+    try { await api.del(`/avisos-seguridad/${a.id}`); cargar(); } catch (err) { alert(err.message); }
   }
   return (
     <div className="avisos-seg">

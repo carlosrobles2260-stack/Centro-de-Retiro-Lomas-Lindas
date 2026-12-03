@@ -59,8 +59,7 @@ export default function Directiva() {
 
   async function eliminar(m) {
     if (!confirm(`¿Eliminar a ${m.nombre} de la galería?`)) return;
-    await api.del(`/directiva/${m.id}`);
-    cargar();
+    try { await api.del(`/directiva/${m.id}`); cargar(); } catch (err) { alert(err.message); }
   }
 
   const directiva = filas.filter((f) => f.tipo === 'directiva');

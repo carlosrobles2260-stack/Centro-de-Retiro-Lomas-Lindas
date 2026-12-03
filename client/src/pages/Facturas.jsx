@@ -37,9 +37,14 @@ export default function Facturas() {
   useEffect(() => { api.get('/propietarios').then(setPropietarios).catch(() => {}); }, []);
 
   async function eliminar(f) {
-    if (!confirm('¿Eliminar esta factura?')) return;
-    await api.del(`/facturas/${f.id}`);
-    cargar();
+    if (!confirm('¿Eliminar esta factura?\n\nSolo se puede eliminar una cuota sin saldo pendiente y sin pagos registrados.')) return;
+    try {
+      await api.del(`/facturas/${f.id}`);
+      cargar();
+    } catch (e) {
+      // Antes el rechazo del servidor no se mostraba y parecía que no pasaba nada.
+      alert(e.message);
+    }
   }
 
   return (

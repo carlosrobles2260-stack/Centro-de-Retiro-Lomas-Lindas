@@ -37,7 +37,7 @@ export default function Bancos() {
 
   async function eliminar(c) {
     if (!confirm(`¿Eliminar la cuenta ${c.nombre}? (se borran sus saldos)`)) return;
-    await api.del(`/bancos/${c.id}`); cargar();
+    try { await api.del(`/bancos/${c.id}`); cargar(); } catch (err) { alert(err.message); }
   }
 
   return (
