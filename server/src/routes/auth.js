@@ -176,6 +176,23 @@ router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) 
   res.json(usuarios);
 }));
 
+// Datos para la tarjeta de acceso de una cuenta: su rol, el carnet (si es
+// propietario o inquilino) y un teléfono para abrir su chat de WhatsApp (el
+// de su ficha de empleado o, si es propietario, el de su ficha).
+async function datosTarjeta(id) {
+  const r = await db.get(
+    `SELECT u.rol, p.carnet,
+            COALESCE(NULLIF(e.telefono, ''), CASE WHEN u.rol = 'propietario' THEN COALESCE(NULLIF(p.movil, ''), NULLIF(p.telefono, '')) END) AS telefono
+       FROM usuarios u
+       LEFT JOIN propietarios p ON p.id = u.propietario_id
+       LEFT JOIN empleados e ON e.usuario_id = u.id
+      WHERE u.id = ?
+      LIMIT 1`,
+    [id],
+  );
+  return { rol: r?.rol || null, carnet: r?.carnet || null, telefono: r?.telefono || null };
+}
+
 // POST /api/auth/usuarios
 // Crea el usuario con una contraseña temporal (si no se indica una), le envía
 // por correo el enlace + usuario + contraseña, y lo obliga a cambiarla al entrar.
@@ -207,6 +224,7 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     id: info.lastID,
     nombre,
     email,
+    ...(await datosTarjeta(info.lastID)),
     // Enlace de primer acceso, para compartirlo por WhatsApp o con el QR.
     enlace,
     // Devolvemos la clave temporal al admin por si el enlace no le sirve.
@@ -223,7 +241,7 @@ router.post('/usuarios/:id/enlace', requiereAuth, requiereRol('admin'), ah(async
   const usuario = await db.get('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
   if (!usuario.activo) return res.status(400).json({ error: 'La cuenta está desactivada. Actívala antes de enviar el enlace.' });
-  res.json({ nombre: usuario.nombre, email: usuario.email, enlace: enlaceDeAcceso(req, firmarInvitacion(usuario)) });
+  res.json({ nombre: usuario.nombre, email: usuario.email, ...(await datosTarjeta(usuario.id)), enlace: enlaceDeAcceso(req, firmarInvitacion(usuario)) });
 }));
 
 // PUT /api/auth/usuarios/:id

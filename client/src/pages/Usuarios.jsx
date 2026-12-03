@@ -20,6 +20,18 @@ export default function Usuarios() {
   // Ventana con el enlace de primer acceso (al crear o a pedido).
   const [acceso, setAcceso] = useState(null);
 
+  // Datos de la tarjeta según la cuenta: su rol (y carnet si es residente).
+  function conTarjeta(r) {
+    const residente = r.rol === 'propietario' || r.rol === 'inquilino';
+    const rol = ROLES.find((x) => x.valor === r.rol)?.label.replace(/ \(.*\)$/, '') || '';
+    return {
+      ...r,
+      subtitulo: [rol, r.carnet ? `Carnet ${r.carnet}` : ''].filter(Boolean).join(' · '),
+      esPropietario: residente,
+      cabecera: r.rol === 'inquilino' ? 'Portal del inquilino' : residente ? 'Portal del propietario' : 'Acceso a la plataforma',
+    };
+  }
+
   // Al crear un usuario, el sistema le envía por correo el enlace de primer
   // acceso. Lo mostramos también aquí para compartirlo por WhatsApp o con el
   // QR, por si el correo no llega.
@@ -31,14 +43,14 @@ export default function Usuarios() {
         ? 'Usuario creado. El correo NO se envió (falta configurar el correo del sistema): compártele el enlace tú.'
         : 'Usuario creado. No se pudo enviar el correo: compártele el enlace tú.';
     if (!r.enlace) { alert(`${aviso}\n\nContraseña temporal: ${r.temporal}`); return; }
-    setAcceso({ nombre: r.nombre, email: r.email, enlace: r.enlace, clave: r.temporal, aviso });
+    setAcceso(conTarjeta({ ...r, clave: r.temporal, aviso }));
   }
 
   // Nuevo enlace para una cuenta existente (no ha entrado nunca, olvidó la clave…).
   async function enlaceDeAcceso(u) {
     try {
       const r = await api.post(`/auth/usuarios/${u.id}/enlace`, {});
-      setAcceso(r);
+      setAcceso(conTarjeta(r));
     } catch (e) { alert('Error: ' + e.message); }
   }
 
@@ -86,6 +98,10 @@ export default function Usuarios() {
         enlace={acceso.enlace}
         clave={acceso.clave}
         aviso={acceso.aviso}
+        telefono={acceso.telefono}
+        subtitulo={acceso.subtitulo}
+        esPropietario={acceso.esPropietario}
+        cabecera={acceso.cabecera}
         onCerrar={() => setAcceso(null)}
       />
     )}

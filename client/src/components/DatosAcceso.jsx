@@ -44,8 +44,9 @@ function BotonCopiar({ texto, etiqueta = '📋 Copiar', clase = 'secundario chic
 // impresa) y la persona, al abrirlo, crea su contraseña y entra directamente:
 // no tiene que escribir el usuario ni la clave temporal.
 // `clave` (opcional) es la contraseña temporal, que queda como plan B.
-// `subtitulo` (p. ej. «Propietario · Carnet 42») y `esPropietario` ajustan la tarjeta.
-export default function DatosAcceso({ nombre, email, enlace, clave, telefono, aviso, titulo, subtitulo, esPropietario, onCerrar }) {
+// `subtitulo` (p. ej. «Propietario · Carnet 42»), `esPropietario` (residente:
+// añade el paso de la guía del portal) y `cabecera` ajustan la tarjeta.
+export default function DatosAcceso({ nombre, email, enlace, clave, telefono, aviso, titulo, subtitulo, esPropietario, cabecera, onCerrar }) {
   const [qr, setQr] = useState(null);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   const [estadoTarjeta, setEstadoTarjeta] = useState(null);
   const datosTarjeta = () => ({
     nombre, email, qr, subtitulo,
-    cabecera: esPropietario ? 'Portal del propietario' : 'Acceso a la plataforma',
+    cabecera: cabecera || (esPropietario ? 'Portal del propietario' : 'Acceso a la plataforma'),
     pagina: window.location.host,
     qrTitulo: 'Escanee este código con la cámara del celular',
     qrTexto: '(o toque el enlace que acompaña esta imagen): se abre la página para crear su contraseña y entra directamente.',
