@@ -54,6 +54,7 @@ seed-perimetro-residencial.js
 seed-aviso-cargar-rotaciones.js
 restablecer-admin.js
 restablecer-admin-2.js
+restablecer-admin-3.js
 seed-acceso-carlos.js
 seed-acceso-roberto-tineo.js
 seed-restablecer-roberto-tineo.js
