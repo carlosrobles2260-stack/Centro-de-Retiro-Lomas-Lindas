@@ -64,6 +64,34 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
     `Tu usuario es: ${email}\n` +
     'El enlace sirve una sola vez y vence en 7 días.';
 
+  // Instrucciones para poner el icono de la app en el celular (formato WhatsApp:
+  // *negrita*). Se copian para pegarlas en el chat después del enlace.
+  const pagina = window.location.host;
+  const instrucciones = [
+    `Hola ${primerNombre} 👋`,
+    '',
+    'Para tener la app de *Lomas Lindas* en tu celular, como un icono más:',
+    '',
+    '*1️⃣ Primero entra con el enlace que te enviamos*',
+    'Tócalo, crea tu contraseña y entrarás directamente. Guarda bien esa contraseña.',
+    '',
+    '*2️⃣ Luego pon el icono en tu pantalla:*',
+    '',
+    '📱 *Si tu celular es Android (Samsung, Xiaomi, Motorola…):*',
+    `• Abre la página en *Chrome*: ${pagina}`,
+    '• Toca el menú *☰* y luego *«📲 Instalar aplicación»*.',
+    '• Si no te sale, toca los *3 puntitos ⋮* (arriba a la derecha) → *«Instalar aplicación»* o *«Agregar a la pantalla principal»*.',
+    '',
+    '🍎 *Si tu celular es iPhone:*',
+    `• Abre la página en *Safari* (tiene que ser Safari): ${pagina}`,
+    '• Toca *Compartir* (el cuadro con la flecha ⬆️, abajo).',
+    '• Elige *«Agregar a inicio»* y luego *Agregar*.',
+    '',
+    '✅ Te aparecerá el icono verde de la montaña con el sol. Desde ahí entras cuando quieras, sin escribir la página.',
+    '',
+    'Cualquier duda, me escribes 🙌',
+  ].join('\n');
+
   const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const tel = numeroWhatsApp(telefono);
@@ -181,6 +209,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
             💬 WhatsApp: solo el mensaje{tel ? '' : ' (elegir contacto)'}
           </button>
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
+          <BotonCopiar texto={instrucciones} etiqueta="📲 Copiar instrucciones para instalar la app" clase="secundario" />
           <BotonCopiar texto={enlace} etiqueta="🔗 Copiar solo el enlace" clase="secundario" />
           <button type="button" className="secundario" onClick={copiarQr}>
             {estadoQr === 'copiado' ? '✓ QR copiado: pégalo en el chat' : estadoQr === 'descargado' ? '✓ QR descargado: adjúntalo en el chat' : '🔳 Copiar solo el QR'}
