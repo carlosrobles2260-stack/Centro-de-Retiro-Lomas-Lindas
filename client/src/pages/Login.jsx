@@ -100,8 +100,8 @@ export default function Login() {
             {tg && (
               <div className="tg-login">
                 <p>¿No tiene correo, o no le llega? <b>Pídala por Telegram.</b></p>
-                <a className="boton-tg" href={`https://t.me/${tg}`} target="_blank" rel="noopener noreferrer">📲 Recuperar por Telegram</a>
-                <p className="tg-login-nota">En el bot, toque «🔑 Olvidé mi contraseña». La primera vez le pedirá compartir su número.</p>
+                <a className="boton-tg" href={`https://t.me/${tg}?start=clave`} target="_blank" rel="noopener noreferrer">📲 Recuperar por Telegram</a>
+                <p className="tg-login-nota">Se abre el bot: toque <b>«Iniciar»</b>. La primera vez le pedirá compartir su número.</p>
               </div>
             )}
             <button type="button" className="enlace-texto" onClick={() => cambiarModo('login')}>

@@ -100,6 +100,16 @@ router.post('/webhook', ah(async (req, res) => {
   try {
     const actual = await db.get('SELECT * FROM usuarios WHERE telegram_chat_id = ? AND activo = 1', [String(chatId)]);
 
+    // Desde «Recuperar por Telegram» en la pantalla de entrada: /start clave
+    if (/^\/start\s+clave$/i.test(texto)) {
+      if (actual) return enviarEnlace(req, chatId, actual);
+      return responder(chatId,
+        '👋 Bienvenido al bot de <b>Lomas Lindas</b>.\n\n' +
+        'Para mandarle el enlace de su contraseña, primero tengo que saber quién es usted: ' +
+        `toque <b>«${BOTON_NUMERO}»</b> abajo. Después toque «${BOTON_CLAVE}».`,
+        { reply_markup: tecladoNumero });
+    }
+
     // Vinculación desde la app: /start <código de un solo uso>
     const cod = /^\/start\s+([a-f0-9]{32})$/.exec(texto);
     if (cod || /^\/start\s+\S/.test(texto)) {
@@ -155,6 +165,27 @@ router.post('/webhook', ah(async (req, res) => {
     console.error('[telegram]', e.message);
   }
 }));
+
+// Descripción, mensaje de bienvenida y comandos del bot (lo que se ve en
+// Telegram antes de tocar «Iniciar»). Se aplica al conectar el bot y una vez
+// tras cada cambio de esta versión (marca en configuracion).
+const VERSION_PERFIL = '1';
+async function prepararBot(token) {
+  await telegram('setMyDescription', { description:
+    'Bot oficial de Lomas Lindas (ASOPROLOLI).\n\n' +
+    'Sirve para recuperar su contraseña de la app si la olvida. Toque «Iniciar».' }, token);
+  await telegram('setMyShortDescription', { short_description: 'Recupere su contraseña de la app de Lomas Lindas.' }, token);
+  await telegram('setMyCommands', { commands: [
+    { command: 'clave', description: 'Olvidé mi contraseña' },
+    { command: 'start', description: 'Empezar / vincular mi cuenta' },
+  ] }, token);
+  await guardar('telegram_perfil', VERSION_PERFIL);
+}
+setTimeout(async () => {
+  try {
+    if ((await leer('telegram_token')) && (await leer('telegram_perfil')) !== VERSION_PERFIL) await prepararBot();
+  } catch (e) { console.error('[telegram] perfil:', e.message); }
+}, 5000);
 
 // ===== Público: ¿hay bot? (para el enlace de la pantalla de entrada) =====
 router.get('/info', ah(async (req, res) => {
@@ -220,6 +251,7 @@ router.put('/config', requiereAuth, requiereRol(...OFICINA), ah(async (req, res)
   await guardar('telegram_token', token);
   await guardar('telegram_secreto', secreto);
   await guardar('telegram_bot', yo.username);
+  try { await prepararBot(token); } catch (e) { console.error('[telegram] perfil:', e.message); }
   res.json(await estado());
 }));
 
