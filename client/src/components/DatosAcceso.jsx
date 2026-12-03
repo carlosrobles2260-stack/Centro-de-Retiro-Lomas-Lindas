@@ -86,10 +86,10 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   });
   const nombreArchivo = `Acceso-${String(nombre || 'Lomas-Lindas').trim().replace(/\s+/g, '-')}.png`;
 
-  function descargar(blob) {
+  function descargar(blob, archivo = nombreArchivo) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = nombreArchivo;
+    a.download = archivo;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
@@ -106,6 +106,25 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
       descargar(await blob);
       setEstadoTarjeta('descargada');
       setTimeout(() => setEstadoTarjeta(null), 4000);
+    }
+  }
+
+  // Solo el código QR (grande y con margen blanco, para que se lea bien).
+  const [estadoQr, setEstadoQr] = useState(null);
+  const qrGrande = () => import('qrcode')
+    .then((QR) => QR.toDataURL(enlace, { width: 720, margin: 3, errorCorrectionLevel: 'M' }))
+    .then((url) => fetch(url))
+    .then((r) => r.blob());
+  async function copiarQr() {
+    const blob = qrGrande();
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setEstadoQr('copiado');
+      setTimeout(() => setEstadoQr(null), 2500);
+    } catch {
+      descargar(await blob, nombreArchivo.replace(/^Acceso-/, 'QR-'));
+      setEstadoQr('descargado');
+      setTimeout(() => setEstadoQr(null), 4000);
     }
   }
 
@@ -163,6 +182,9 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
           </button>
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
           <BotonCopiar texto={enlace} etiqueta="🔗 Copiar solo el enlace" clase="secundario" />
+          <button type="button" className="secundario" onClick={copiarQr}>
+            {estadoQr === 'copiado' ? '✓ QR copiado: pégalo en el chat' : estadoQr === 'descargado' ? '✓ QR descargado: adjúntalo en el chat' : '🔳 Copiar solo el QR'}
+          </button>
           <button type="button" className="secundario" onClick={copiarTarjeta} disabled={!qr}>
             {estadoTarjeta === 'copiada' ? '✓ Tarjeta copiada: pégala en el chat' : estadoTarjeta === 'descargada' ? '✓ Tarjeta descargada: adjúntala en el chat' : '🖼️ Copiar tarjeta (imagen)'}
           </button>
