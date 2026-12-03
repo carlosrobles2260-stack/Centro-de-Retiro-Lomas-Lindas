@@ -48,10 +48,25 @@ for (const p of PROPIETARIOS) {
 // ficha todavía tiene el dato anterior (así no pisan otra corrección posterior).
 const CORRECCIONES = [
   { carnet: '113', campo: 'email', antes: 'rtineo@universal.com.do', ahora: 'rtineo@asistenciart.com' },
+  // Francisco Abreu Lizardo (dos fichas): el hotmail ya no existe (2026-12).
+  { carnet: '246', campo: 'email', antes: 'franciscoabreulizardo@hotmail.com', ahora: 'franciscoabreulizard@gmail.com' },
+  { carnet: '439', campo: 'email', antes: 'franciscoabreulizardo@hotmail.com', ahora: 'franciscoabreulizard@gmail.com' },
 ];
 for (const c of CORRECCIONES) {
   const r = await db.run(`UPDATE propietarios SET ${c.campo} = ? WHERE carnet = ? AND LOWER(${c.campo}) = LOWER(?)`, [c.ahora, c.carnet, c.antes]);
   if (r.changes) console.log(`✓ corrección aplicada: carnet ${c.carnet}, ${c.campo}`);
+  // El correo también es el usuario de su cuenta de acceso (si ya la tiene):
+  // se cambia solo en su cuenta de propietario y si el nuevo no lo usa otra.
+  if (c.campo === 'email') {
+    const otra = await db.get('SELECT id FROM usuarios WHERE LOWER(email) = LOWER(?)', [c.ahora]);
+    if (!otra) {
+      const u = await db.run(
+        "UPDATE usuarios SET email = ? WHERE LOWER(email) = LOWER(?) AND rol = 'propietario' AND propietario_id IN (SELECT id FROM propietarios WHERE carnet = ?)",
+        [c.ahora, c.antes, c.carnet],
+      );
+      if (u.changes) console.log(`✓ correo de la cuenta de acceso actualizado: carnet ${c.carnet}`);
+    }
+  }
 }
 
 const conCed = PROPIETARIOS.filter((p) => p.cedula).length;
