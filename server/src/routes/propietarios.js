@@ -188,11 +188,12 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
   if (existente) {
     const dup = await db.get('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [email, existente.id]);
     if (dup) return res.status(409).json({ error: 'Ya existe otro usuario con ese correo' });
-    await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
+    // Clave temporal: al entrar, el propietario debe crear la suya.
+    await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
   } else {
     const dup = await db.get('SELECT id FROM usuarios WHERE email = ?', [email]);
     if (dup) return res.status(409).json({ error: 'Ya existe un usuario con ese correo' });
-    await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id) VALUES (?, ?, ?, 'propietario', ?)", [prop.nombre, email, hash, prop.id]);
+    await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
   }
   res.json({ ok: true, email, password });
 }));

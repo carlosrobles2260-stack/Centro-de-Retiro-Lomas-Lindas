@@ -55,6 +55,7 @@ seed-aviso-cargar-rotaciones.js
 restablecer-admin.js
 restablecer-admin-2.js
 seed-acceso-carlos.js
+seed-acceso-roberto-tineo.js
 seed-energia-circuito.js
 "
 
