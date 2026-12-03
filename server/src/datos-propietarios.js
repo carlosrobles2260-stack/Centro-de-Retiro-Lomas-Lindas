@@ -205,7 +205,7 @@ export const PROPIETARIOS = [
   { carnet: '217', nombre: 'Altagracia Garcia', cedula: '001-1544695-7', telefono: '8094207064', email: 'altragraciagarcia@yahoo.com' },
   { carnet: '218', nombre: 'Nidia M. Soto de Morales', cedula: '001-0063202-5', telefono: '809-383-1724', email: '' },
   { carnet: '219', nombre: 'Grace Mella', cedula: '', telefono: '8099177504', email: 'gracemella@hotmail.com' },
-  { carnet: '220', nombre: 'Robero Rolando Valdez', cedula: '001-1487730-1', telefono: '829-342-3335', email: 'roberto0111@hotmail.com' },
+  { carnet: '220', nombre: 'Roberto Rolando Valdez', cedula: '001-1487730-1', telefono: '829-342-3335', email: 'roberto0111@hotmail.com' },
   { carnet: '222', nombre: 'Mario A. Martinez', cedula: '001-0199801-1', telefono: '829-257-1170', email: 'martinezfdez@gmail.com' },
   { carnet: '223', nombre: 'Miguel A. Ventura', cedula: '001-18940550', telefono: '849-655-1461', email: 'm.alex-xander@hotmail.com' },
   { carnet: '224', nombre: 'Eddy Antonio Ortiz', cedula: '051-0008884-7', telefono: '809-849-2883', email: 'eurotruckzo@gmail.com' },
