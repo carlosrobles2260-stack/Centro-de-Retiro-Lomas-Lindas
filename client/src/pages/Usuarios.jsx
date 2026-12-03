@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { api } from '../lib/api.js';
+import DatosAcceso from '../components/DatosAcceso.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { Badge, nombreConAlias } from '../lib/format.jsx';
 
@@ -14,24 +17,39 @@ const ROLES = [
 ];
 
 export default function Usuarios() {
-  // Al crear un usuario, el sistema le envía por correo su acceso y una
-  // contraseña temporal. Mostramos esa clave al admin por si el correo no llega.
+  // Ventana con el enlace de primer acceso (al crear o a pedido).
+  const [acceso, setAcceso] = useState(null);
+
+  // Al crear un usuario, el sistema le envía por correo el enlace de primer
+  // acceso. Lo mostramos también aquí para compartirlo por WhatsApp o con el
+  // QR, por si el correo no llega.
   function avisarCreado(r) {
     if (!r) return;
-    const estado = r.correo === 'enviada'
-      ? 'Se envió por correo al usuario.'
+    const aviso = r.correo === 'enviada'
+      ? '✓ Usuario creado. También se le envió este enlace por correo.'
       : r.correo === 'simulada'
-        ? 'El correo NO se envió (falta configurar el correo del sistema). Comparte la clave tú mismo.'
-        : 'No se pudo enviar el correo. Comparte la clave tú mismo.';
-    alert(`Usuario creado.\n\nContraseña temporal: ${r.temporal}\n${estado}\n\nEl usuario deberá cambiarla al entrar por primera vez.`);
+        ? 'Usuario creado. El correo NO se envió (falta configurar el correo del sistema): compártele el enlace tú.'
+        : 'Usuario creado. No se pudo enviar el correo: compártele el enlace tú.';
+    if (!r.enlace) { alert(`${aviso}\n\nContraseña temporal: ${r.temporal}`); return; }
+    setAcceso({ nombre: r.nombre, email: r.email, enlace: r.enlace, clave: r.temporal, aviso });
+  }
+
+  // Nuevo enlace para una cuenta existente (no ha entrado nunca, olvidó la clave…).
+  async function enlaceDeAcceso(u) {
+    try {
+      const r = await api.post(`/auth/usuarios/${u.id}/enlace`, {});
+      setAcceso(r);
+    } catch (e) { alert('Error: ' + e.message); }
   }
 
   return (
+    <>
     <CrudModule
       titulo="Usuarios del sistema"
-      descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le envía por correo su enlace, usuario y una contraseña temporal; deberá cambiarla al entrar."
+      descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le da un enlace de primer acceso (por correo, WhatsApp o QR): al abrirlo crea su contraseña y entra. «Enlace de acceso» genera uno nuevo para quien no ha entrado o la olvidó."
       endpoint="/auth/usuarios"
       onCreado={avisarCreado}
+      accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}
       columnas={[
         { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
         { key: 'email', label: 'Correo' },
@@ -61,5 +79,16 @@ export default function Usuarios() {
         { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
       ]}
     />
+    {acceso && (
+      <DatosAcceso
+        nombre={acceso.nombre}
+        email={acceso.email}
+        enlace={acceso.enlace}
+        clave={acceso.clave}
+        aviso={acceso.aviso}
+        onCerrar={() => setAcceso(null)}
+      />
+    )}
+    </>
   );
 }

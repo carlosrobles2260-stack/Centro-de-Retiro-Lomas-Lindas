@@ -12,3 +12,8 @@ export function urlPublica(req) {
   if (!local) return `https://${host}`;
   return fija || OFICIAL;
 }
+
+// Enlace de primer acceso de un usuario (ver firmarInvitacion en auth.js).
+export function enlaceDeAcceso(req, token) {
+  return `${urlPublica(req)}/restablecer?token=${encodeURIComponent(token)}`;
+}

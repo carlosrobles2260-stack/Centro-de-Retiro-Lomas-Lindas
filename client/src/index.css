@@ -1364,3 +1364,17 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .per-guia { font-size: 13.5px; background: #eaf7ee; border-radius: 8px; padding: 6px 10px; margin: 0 0 8px; }
 .per-vertice { background: #ffd400; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); }
 .per-vertice.primero { background: #e53935; }
+
+/* Ventana «Enlace de primer acceso» (Propietarios y Usuarios). */
+.da-modal .descripcion { margin-top: 0; }
+.da-aviso { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 0 0 12px; }
+.da-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 14px; }
+.da-qr img { width: 200px; height: 200px; border: 1px solid var(--borde); border-radius: 12px; padding: 6px; background: #fff; }
+.da-qr span { font-size: 13px; color: var(--texto-suave); text-align: center; }
+.da-botones { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.da-botones > button { width: 100%; }
+.da-dato { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.da-dato > span { font-size: 13px; color: var(--texto-suave); min-width: 92px; }
+.da-dato > code { flex: 1 1 140px; font-size: 15px; word-break: break-all; user-select: all; }
+.da-planb { margin-bottom: 8px; }
+.da-planb summary { cursor: pointer; color: var(--verde); font-weight: 600; font-size: 14px; padding: 6px 0; }

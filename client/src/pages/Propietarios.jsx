@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
+import DatosAcceso from '../components/DatosAcceso.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -88,7 +89,7 @@ export default function Propietarios() {
     if (!confirm(`¿Deseas ${verbo} acceso con contraseña para ${p.nombre}?`)) return;
     try {
       const r = await api.post(`/propietarios/${p.id}/acceso`, {});
-      setAcceso({ nombre: p.nombre, ...r });
+      setAcceso({ nombre: p.nombre, telefono: p.movil || p.telefono, ...r });
       cargar();
     } catch (e) { alert('Error: ' + e.message); }
   }
@@ -224,18 +225,15 @@ export default function Propietarios() {
       )}
 
       {acceso && (
-        <div className="modal-fondo" onClick={() => setAcceso(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Acceso del propietario</h3>
-            <p className="descripcion">Entrega estos datos a <strong>{acceso.nombre}</strong>. Podrá iniciar sesión en el sistema y ver solo su estado de cuenta.</p>
-            <div className="campo"><label>Correo (usuario)</label><input readOnly value={acceso.email} /></div>
-            <div className="campo"><label>Contraseña temporal</label><input readOnly value={acceso.password} /></div>
-            <p className="descripcion">Se recomienda que el propietario cambie la contraseña. Puedes restablecerla en cualquier momento.</p>
-            <div className="pie-modal">
-              <button onClick={() => setAcceso(null)}>Entendido</button>
-            </div>
-          </div>
-        </div>
+        <DatosAcceso
+          titulo="Acceso del propietario"
+          nombre={acceso.nombre}
+          email={acceso.email}
+          enlace={acceso.enlace}
+          clave={acceso.password}
+          telefono={acceso.telefono}
+          onCerrar={() => setAcceso(null)}
+        />
       )}
     </div>
   );

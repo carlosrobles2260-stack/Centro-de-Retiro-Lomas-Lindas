@@ -2,7 +2,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db, { generarCodigo, client } from '../db.js';
 import { ah } from '../async.js';
-import { requiereRol } from '../auth.js';
+import { requiereRol, firmarInvitacion } from '../auth.js';
+import { enlaceDeAcceso } from '../urlPublica.js';
 import { guardarImagenBase64 } from '../fotos.js';
 
 import { veFinanzas } from '../permisos.js';
@@ -178,13 +179,14 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
   const prop = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
   if (!prop) return res.status(404).json({ error: 'Propietario no encontrado' });
 
-  const email = String(req.body?.email || prop.email || '').trim().toLowerCase();
+  const existente = await db.get("SELECT * FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' LIMIT 1", [prop.id]);
+  // Si la ficha no tiene correo pero ya hay cuenta, se restablece con el de la cuenta.
+  const email = String(req.body?.email || prop.email || existente?.email || '').trim().toLowerCase();
   if (!email) return res.status(400).json({ error: 'Se requiere un correo para crear el acceso' });
 
   const password = 'LL' + Math.random().toString(36).slice(2, 8); // contraseña temporal
   const hash = bcrypt.hashSync(password, 10);
 
-  const existente = await db.get("SELECT * FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' LIMIT 1", [prop.id]);
   if (existente) {
     const dup = await db.get('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [email, existente.id]);
     if (dup) return res.status(409).json({ error: 'Ya existe otro usuario con ese correo' });
@@ -195,7 +197,11 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
     if (dup) return res.status(409).json({ error: 'Ya existe un usuario con ese correo' });
     await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
   }
-  res.json({ ok: true, email, password });
+  // Enlace de primer acceso: el propietario lo abre, crea su contraseña y entra
+  // sin escribir la clave temporal (que queda como plan B).
+  const cuenta = await db.get("SELECT id, password FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND email = ? LIMIT 1", [prop.id, email]);
+  const enlace = enlaceDeAcceso(req, firmarInvitacion(cuenta));
+  res.json({ ok: true, email, password, enlace });
 }));
 
 // Regenerar el enlace privado del estado de cuenta (invalida el anterior).

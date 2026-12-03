@@ -25,10 +25,19 @@ export function firmarReset(usuario) {
   return jwt.sign({ id: usuario.id, prop: 'reset', h: huellaPassword(usuario.password) }, JWT_SECRET, { expiresIn: '1h' });
 }
 
+// Enlace de primer acceso: la oficina lo entrega (WhatsApp, QR, tarjeta) y la
+// persona crea su propia contraseña sin tener que escribir la clave temporal.
+// Vale 7 días y un solo uso: queda ligado a la contraseña actual, así que deja
+// de servir en cuanto la persona crea la suya o la oficina restablece el acceso.
+export function firmarInvitacion(usuario) {
+  return jwt.sign({ id: usuario.id, prop: 'invitacion', h: huellaPassword(usuario.password) }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+// Acepta tanto el enlace de restablecer como el de primer acceso.
 export function verificarReset(token) {
   const d = jwt.verify(token, JWT_SECRET);
-  if (d.prop !== 'reset') throw new Error('Token no válido');
-  return d; // { id, h }
+  if (d.prop !== 'reset' && d.prop !== 'invitacion') throw new Error('Token no válido');
+  return d; // { id, h, prop }
 }
 
 // Verifica el token JWT del encabezado Authorization: Bearer <token>.

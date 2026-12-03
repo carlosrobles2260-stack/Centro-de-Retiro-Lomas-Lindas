@@ -2,8 +2,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db.js';
 import { ah } from '../async.js';
-import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
-import { urlPublica } from '../urlPublica.js';
+import { firmarToken, requiereAuth, requiereRol, firmarReset, firmarInvitacion, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
+import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
@@ -24,20 +24,22 @@ function generarTempPassword() {
   return elegir(may, 2) + elegir(min, 3) + elegir(num, 3); // ej. "KPabc482"
 }
 
-// Correo de bienvenida con el enlace, el usuario y la contraseña temporal.
-async function enviarBienvenida({ nombre, email, clave }) {
-  const base = String(process.env.CLIENT_ORIGIN || '').replace(/\/$/, '');
-  const texto = `Hola ${nombre}:\n\nSe creó tu cuenta en el sistema del Centro de Retiro Lomas Lindas.\n\nEnlace: ${base}\nUsuario: ${email}\nContraseña temporal: ${clave}\n\nAl ingresar por primera vez, el sistema te pedirá crear tu propia contraseña.`;
+// Correo de bienvenida: el enlace de primer acceso (crea su contraseña y entra
+// sin escribir nada más) y, como plan B, el usuario y la contraseña temporal.
+async function enviarBienvenida({ nombre, email, clave, enlace, base }) {
+  const texto = `Hola ${nombre}:\n\nSe creó tu cuenta en el sistema del Centro de Retiro Lomas Lindas.\n\nAbre este enlace para crear tu contraseña y entrar (sirve una sola vez y vence en 7 días):\n${enlace}\n\nSi el enlace no te funciona, entra en ${base} con:\nUsuario: ${email}\nContraseña temporal: ${clave}\n\nAl ingresar con la clave temporal, el sistema te pedirá crear tu propia contraseña.`;
   const html = `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;color:#1f2a24">
     <h2 style="color:#2f6e4f">Tu acceso al sistema</h2>
     <p>Hola <strong>${nombre}</strong>:</p>
-    <p>Se creó tu cuenta en el sistema del <strong>Centro de Retiro Lomas Lindas</strong>. Estos son tus datos de acceso:</p>
+    <p>Se creó tu cuenta en el sistema del <strong>Centro de Retiro Lomas Lindas</strong>. Toca el botón para crear tu contraseña y entrar:</p>
+    <p><a href="${enlace}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Crear mi contraseña</a></p>
+    <p style="color:#5d6b63;font-size:13px">El enlace sirve una sola vez y vence en 7 días.</p>
+    <p style="margin-top:20px">Si el botón no te funciona, entra en <a href="${base}">${base}</a> con estos datos:</p>
     <table style="border-collapse:collapse;margin:12px 0">
       <tr><td style="padding:4px 8px;color:#5d6b63">Usuario</td><td style="padding:4px 8px"><strong>${email}</strong></td></tr>
       <tr><td style="padding:4px 8px;color:#5d6b63">Contraseña temporal</td><td style="padding:4px 8px"><strong>${clave}</strong></td></tr>
     </table>
-    <p><a href="${base}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Entrar al sistema</a></p>
-    <p style="color:#5d6b63;font-size:13px">Al ingresar por primera vez, el sistema te pedirá <strong>crear tu propia contraseña</strong>.</p>
+    <p style="color:#5d6b63;font-size:13px">Al ingresar con la clave temporal, el sistema te pedirá <strong>crear tu propia contraseña</strong>.</p>
   </div>`;
   return enviarEmail({ to: email, subject: 'Tu acceso al sistema · Lomas Lindas', text: texto, html });
 }
@@ -126,25 +128,42 @@ router.post('/recuperar', ah(async (req, res) => {
   res.json({ ok: true, mensaje: 'Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.' });
 }));
 
+// Valida un enlace de restablecer o de primer acceso y devuelve la cuenta.
+async function usuarioDelEnlace(token) {
+  let datos;
+  try { datos = verificarReset(token); } catch { return { error: 'El enlace no es válido o ya caducó. Pide uno nuevo a la oficina.' }; }
+  const usuario = await db.get('SELECT * FROM usuarios WHERE id = ? AND activo = 1', [datos.id]);
+  if (!usuario || datos.h !== huellaPassword(usuario.password)) {
+    return { error: 'Este enlace ya fue utilizado o fue reemplazado por uno nuevo. Si ya creaste tu contraseña, inicia sesión con ella.' };
+  }
+  return { usuario, invitacion: datos.prop === 'invitacion' };
+}
+
+// GET /api/auth/enlace?token=...  (público)
+// Dice para quién es el enlace, para saludarlo y mostrarle su usuario.
+router.get('/enlace', ah(async (req, res) => {
+  const r = await usuarioDelEnlace(String(req.query.token || ''));
+  if (r.error) return res.status(400).json({ error: r.error });
+  res.json({ nombre: r.usuario.nombre, email: r.usuario.email, invitacion: r.invitacion });
+}));
+
 // POST /api/auth/restablecer  { token, password }
+// Guarda la contraseña nueva y deja la sesión iniciada (no hace falta volver a
+// escribir el usuario y la clave en el celular).
 router.post('/restablecer', ah(async (req, res) => {
   const { token, password } = req.body || {};
   if (!token || !password) return res.status(400).json({ error: 'Faltan datos.' });
   if (String(password).length < 6) return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' });
 
-  let datos;
-  try { datos = verificarReset(token); }
-  catch { return res.status(400).json({ error: 'El enlace no es válido o ya caducó. Solicita uno nuevo.' }); }
-
-  const usuario = await db.get('SELECT * FROM usuarios WHERE id = ? AND activo = 1', [datos.id]);
-  if (!usuario || datos.h !== huellaPassword(usuario.password)) {
-    return res.status(400).json({ error: 'El enlace no es válido o ya fue utilizado. Solicita uno nuevo.' });
-  }
+  const r = await usuarioDelEnlace(String(token));
+  if (r.error) return res.status(400).json({ error: r.error });
+  const usuario = r.usuario;
 
   const hash = bcrypt.hashSync(String(password), 10);
   // La creó la propia persona con su enlace: ya no es temporal.
   await db.run('UPDATE usuarios SET password = ?, debe_cambiar = 0 WHERE id = ?', [hash, usuario.id]);
-  res.json({ ok: true });
+  olvidarUsuario(usuario.id);
+  res.json({ ok: true, token: firmarToken({ ...usuario, password: hash, debe_cambiar: 0 }, { recordar: true }) });
 }));
 
 // ===== Gestión de usuarios (solo admin) =====
@@ -182,13 +201,29 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     [nombre, alias, email, hash, rolFinal, propietario_id || null]
   );
 
-  const envio = await enviarBienvenida({ nombre, email, clave });
+  const enlace = enlaceDeAcceso(req, firmarInvitacion({ id: info.lastID, password: hash }));
+  const envio = await enviarBienvenida({ nombre, email, clave, enlace, base: urlPublica(req) });
   res.status(201).json({
     id: info.lastID,
-    // Devolvemos la clave temporal al admin por si el correo no se entrega.
+    nombre,
+    email,
+    // Enlace de primer acceso, para compartirlo por WhatsApp o con el QR.
+    enlace,
+    // Devolvemos la clave temporal al admin por si el enlace no le sirve.
     temporal: clave,
     correo: envio.estado, // 'enviada' | 'simulada' | 'error'
   });
+}));
+
+// POST /api/auth/usuarios/:id/enlace
+// Nuevo enlace de primer acceso para una cuenta que ya existe (no entró
+// nunca, olvidó la clave…). No cambia su contraseña actual: si la recuerda,
+// puede seguir usándola; el enlace deja de servir en cuanto la cambie.
+router.post('/usuarios/:id/enlace', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
+  const usuario = await db.get('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
+  if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+  if (!usuario.activo) return res.status(400).json({ error: 'La cuenta está desactivada. Actívala antes de enviar el enlace.' });
+  res.json({ nombre: usuario.nombre, email: usuario.email, enlace: enlaceDeAcceso(req, firmarInvitacion(usuario)) });
 }));
 
 // PUT /api/auth/usuarios/:id
