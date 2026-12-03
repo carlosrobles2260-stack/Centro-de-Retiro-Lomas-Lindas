@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { numeroWhatsApp } from '../lib/telefonos.jsx';
+import { tarjetaComoImagen } from '../lib/tarjetaImagen.js';
 
 // Copia un texto al portapapeles. Si el navegador no deja usar el
 // portapapeles moderno, usa el método clásico con un campo oculto.
@@ -70,6 +71,51 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   const tel = numeroWhatsApp(telefono);
   const urlWhatsApp = `https://wa.me/${tel || ''}?text=${encodeURIComponent(mensaje)}`;
 
+  // Tarjeta como imagen: para pegarla en un chat o enviarla por WhatsApp.
+  const [estadoTarjeta, setEstadoTarjeta] = useState(null);
+  const datosTarjeta = () => ({
+    nombre, email, qr,
+    pasos: [
+      'Abre la cámara del celular y apunta a este código (o toca el enlace que te enviamos).',
+      'Crea tu contraseña. ¡Listo, ya estás dentro!',
+    ],
+    nota: 'El código sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.',
+  });
+  const nombreArchivo = `Acceso-${String(nombre || 'Lomas-Lindas').trim().replace(/\s+/g, '-')}.png`;
+
+  function descargar(blob) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombreArchivo;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  async function copiarTarjeta() {
+    const blob = tarjetaComoImagen(datosTarjeta());
+    try {
+      // Se pasa la promesa directamente (lo exige Safari en iPhone).
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setEstadoTarjeta('copiada');
+      setTimeout(() => setEstadoTarjeta(null), 2500);
+    } catch {
+      // El navegador no deja copiar imágenes: se descarga para adjuntarla.
+      descargar(await blob);
+      setEstadoTarjeta('descargada');
+      setTimeout(() => setEstadoTarjeta(null), 4000);
+    }
+  }
+
+  const puedeCompartirArchivo = (() => {
+    try { return puedeCompartir && typeof File === 'function' && navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }); }
+    catch { return false; }
+  })();
+  async function compartirTarjeta() {
+    const archivo = new File([await tarjetaComoImagen(datosTarjeta())], nombreArchivo, { type: 'image/png' });
+    try { await navigator.share({ files: [archivo], text: mensaje }); }
+    catch { /* la persona cerró el menú de compartir */ }
+  }
+
   function imprimir() {
     const w = window.open('', '_blank', 'width=420,height=640');
     if (!w) return;
@@ -124,6 +170,10 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
           </button>
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
           <BotonCopiar texto={enlace} etiqueta="🔗 Copiar solo el enlace" clase="secundario" />
+          {puedeCompartirArchivo && <button type="button" className="secundario" onClick={compartirTarjeta} disabled={!qr}>📤 Compartir tarjeta (imagen)</button>}
+          <button type="button" className="secundario" onClick={copiarTarjeta} disabled={!qr}>
+            {estadoTarjeta === 'copiada' ? '✓ Tarjeta copiada: pégala en el chat' : estadoTarjeta === 'descargada' ? '✓ Tarjeta descargada: adjúntala en el chat' : '🖼️ Copiar tarjeta (imagen)'}
+          </button>
           <button type="button" className="secundario" onClick={imprimir} disabled={!qr}>🖨️ Imprimir tarjeta con QR</button>
         </div>
 
