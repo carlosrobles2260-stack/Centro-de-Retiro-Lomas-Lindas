@@ -36,7 +36,9 @@ async function request(metodo, ruta, cuerpo) {
     window.dispatchEvent(new CustomEvent('fuera-de-turno', { detail: datos.fuera_de_turno || {} }));
   }
   if (!res.ok) {
-    throw new Error(datos?.error || 'Error en la solicitud');
+    const err = new Error(datos?.error || 'Error en la solicitud');
+    err.datos = datos; // detalle del servidor (p. ej. un código para ofrecer una solución)
+    throw err;
   }
   return datos;
 }

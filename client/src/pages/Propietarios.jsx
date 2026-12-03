@@ -91,11 +91,25 @@ export default function Propietarios() {
       const verbo = p.acceso_email ? 'restablecer la contraseña del' : 'crear el';
       if (!confirm(`¿Deseas ${verbo} acceso con contraseña para ${p.nombre}?`)) return;
     }
-    try {
-      const r = await api.post(`/propietarios/${p.id}/acceso`, email ? { email } : {});
+    const mostrar = (r) => {
       setAcceso({ nombre: p.nombre, telefono: p.movil || p.telefono, subtitulo: p.carnet ? `Propietario · Carnet ${p.carnet}` : 'Propietario', ...r });
       cargar();
-    } catch (e) { alert('Error: ' + e.message); }
+    };
+    try {
+      mostrar(await api.post(`/propietarios/${p.id}/acceso`, email ? { email } : {}));
+    } catch (e) {
+      // El correo ya es de una cuenta con otro rol: el admin puede convertirla
+      // aquí mismo en cuenta de propietario de esta ficha.
+      if (e.datos?.codigo === 'correo_en_otra_cuenta' && e.datos.puede_convertir) {
+        const ok = confirm(`${e.message}\n\n¿Convertirla en cuenta de PROPIETARIO ligada a la ficha de ${p.nombre}?\n\n`
+          + 'Dejará de tener los permisos de ese rol y verá su portal de propietario. Se le crea una clave temporal y su tarjeta de acceso.');
+        if (!ok) return;
+        try { mostrar(await api.post(`/propietarios/${p.id}/acceso`, { ...(email ? { email } : {}), convertir: true })); }
+        catch (e2) { alert('Error: ' + e2.message); }
+        return;
+      }
+      alert('Error: ' + e.message);
+    }
   }
 
   return (

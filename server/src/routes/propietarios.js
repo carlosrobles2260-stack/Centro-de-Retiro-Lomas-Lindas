@@ -2,7 +2,14 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db, { generarCodigo, client } from '../db.js';
 import { ah } from '../async.js';
-import { requiereRol, firmarInvitacion } from '../auth.js';
+import { requiereRol, firmarInvitacion, olvidarUsuario } from '../auth.js';
+
+// Nombre de cada rol tal como lo ve la oficina (para los avisos).
+const NOMBRE_ROL = {
+  administracion: 'Administración / Oficina', presidente: 'Presidencia', directiva: 'Directiva (consulta)',
+  supervisor: 'Supervisor de seguridad', seguridad: 'Seguridad', patrullero: 'Patrullero',
+  jefe_garita: 'Jefe de garita', inquilino: 'Inquilino', propietario: 'Propietario',
+};
 import { enlaceDeAcceso } from '../urlPublica.js';
 import { guardarImagenBase64 } from '../fotos.js';
 
@@ -238,16 +245,29 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
     await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
   } else {
     const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ?', [email]);
-    // Cuenta vieja con ese correo, sin ligar a la ficha: se explica qué hacer
-    // en lugar de solo rechazar (la cuenta se maneja desde «Usuarios»).
-    if (dup) {
+    // Cuenta vieja con ese correo y otro rol (p. ej. un miembro de la Directiva
+    // que tenía cuenta de oficina): el admin puede convertirla aquí mismo en
+    // cuenta de propietario de esta ficha. Nunca una cuenta admin ni la propia.
+    const convertible = dup && req.usuario?.rol === 'admin' && dup.rol !== 'admin' && Number(dup.id) !== Number(req.usuario?.id);
+    if (dup && !(convertible && req.body?.convertir === true)) {
+      const nombreRol = NOMBRE_ROL[dup.rol] || dup.rol;
       return res.status(409).json({
-        error: `El correo ${email} ya tiene una cuenta${dup.activo ? '' : ' desactivada'} (rol: ${dup.rol}) que no está ligada a esta ficha. `
-          + 'Para enviarle el acceso, ve a «Usuarios», búscalo por ese correo'
-          + (dup.activo ? '' : ', actívalo con «Editar» (Activo = 1)') + ' y usa «🔗 Enlace de acceso».',
+        codigo: 'correo_en_otra_cuenta',
+        puede_convertir: !!convertible,
+        rol: dup.rol,
+        error: `El correo ${email} ya tiene una cuenta${dup.activo ? '' : ' desactivada'} con el rol «${nombreRol}», que no está ligada a esta ficha.`
+          + (convertible ? '' : ' Pídele al administrador que la convierta en cuenta de propietario.'),
       });
     }
-    await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
+    if (dup) {
+      await db.run(
+        "UPDATE usuarios SET nombre = ?, rol = 'propietario', propietario_id = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?",
+        [prop.nombre, prop.id, hash, dup.id],
+      );
+      olvidarUsuario(dup.id); // el cambio de rol se aplica de inmediato
+    } else {
+      await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
+    }
   }
   // Si la ficha no tenía correo y la oficina lo escribió al crear el acceso,
   // se guarda también en la ficha.
