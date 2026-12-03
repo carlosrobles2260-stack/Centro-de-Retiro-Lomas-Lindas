@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
+import { TextoConTelefonos } from '../lib/telefonos.jsx';
 
 export const NIVEL = { informativo: ['ℹ️', 'Informativo', 'azul'], precaucion: ['⚠️', 'Precaución', 'amarillo'], urgente: ['🚨', 'Urgente', 'rojo'] };
 
@@ -10,7 +11,7 @@ export function AvisoTarjeta({ a, acciones }) {
   return (
     <div className={`card avs-item n-${a.nivel}`}>
       <div className="den-cab"><strong>{i} {a.titulo}</strong><span className={`badge ${c}`}>{t}</span></div>
-      <p className="ag-desc">{a.mensaje}</p>
+      <p className="ag-desc"><TextoConTelefonos texto={a.mensaje} /></p>
       <small className="ag-meta">{fechaHora(a.creado_en)}{a.vigente_hasta ? ` · vigente hasta el ${new Date(a.vigente_hasta + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}` : ''}{a.publicado_por_nombre ? ` · ${a.publicado_por_nombre}` : ''}</small>
       {acciones}
     </div>

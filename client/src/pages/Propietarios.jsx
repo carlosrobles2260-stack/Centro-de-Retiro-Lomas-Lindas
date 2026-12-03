@@ -4,6 +4,8 @@ import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
+
+const soloCifras = (t) => String(t || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 
 const TIPOS = [
@@ -175,7 +177,11 @@ export default function Propietarios() {
                     </div>
                   )}
                   <div className="inc-meta">
-                    <span>{p.telefono ? <Telefono numero={p.telefono} /> : '📞 Sin teléfono'}</span>
+                    {/* Teléfono y móvil: el móvil se muestra si es distinto (o si no hay teléfono). */}
+                    {p.telefono || p.movil ? <>
+                      {p.telefono && <span><Telefono numero={p.telefono} sinWhatsApp={!!p.movil && soloCifras(p.movil) !== soloCifras(p.telefono)} /></span>}
+                      {p.movil && soloCifras(p.movil) !== soloCifras(p.telefono) && <span>Móvil: <Telefono numero={p.movil} /></span>}
+                    </> : <span>📞 Sin teléfono</span>}
                     {p.email && <span>✉ {p.email}</span>}
                     {p.documento && <span>🪪 Céd. {p.documento}</span>}
                     {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}

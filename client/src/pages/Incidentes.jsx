@@ -7,6 +7,7 @@ import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Badge, fechaHora, nombreConAlias } from '../lib/format.jsx';
+import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
 
@@ -125,7 +126,7 @@ export default function Incidentes() {
                     {i.tipo}
                     {i.involucrado && i.origen !== 'residente' && <span className="inc-suave"> · con {etiquetaInvolucrado(i.involucrado).toLowerCase()}</span>}
                   </div>
-                  <p className="inc-desc">{i.descripcion}</p>
+                  <p className="inc-desc"><TextoConTelefonos texto={i.descripcion} /></p>
                   {(i.ubicacion || i.lat != null || i.propietario_nombre || i.responsable_nombre || i.reportado_por_nombre || i.norma) && (
                     <div className="inc-meta">
                       {i.ubicacion && <span>📍 {i.ubicacion}</span>}

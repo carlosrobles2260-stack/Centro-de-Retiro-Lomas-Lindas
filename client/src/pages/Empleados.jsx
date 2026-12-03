@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api.js';
 import { dinero, fecha, Badge, hoyLocal, nombreConAlias } from '../lib/format.jsx';
-import { Telefono } from '../lib/telefonos.jsx';
+import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
 import CrudModule from '../components/CrudModule.jsx';
 import { etqAccion } from './AccionesPersonal.jsx';
 
@@ -133,7 +133,7 @@ function FichaEmpleado({ empleado: e, onCerrar }) {
           <Dato k="Cuenta bancaria" v={e.cuenta_banco} />
           <Dato k="Contacto de emergencia" v={e.contacto_emergencia} />
           <Dato k="Tel. de emergencia" v={e.telefono_emergencia && <Telefono numero={e.telefono_emergencia} />} />
-          {e.notas && <Dato k="Notas" v={e.notas} ancho />}
+          {e.notas && <Dato k="Notas" v={<TextoConTelefonos texto={e.notas} />} ancho />}
         </div>
 
         <h4 style={{ margin: '18px 0 6px' }}>Activos asignados</h4>

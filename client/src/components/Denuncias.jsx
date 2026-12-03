@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import { fechaHora } from '../lib/format.jsx';
+import { Telefono, TextoConTelefonos } from '../lib/telefonos.jsx';
 import TextoDictado from './TextoDictado.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import { BotonVideo, subirVideoA } from './GrabarVideo.jsx';
@@ -53,7 +54,7 @@ function Formulario({ tipos, alCerrar, alGuardar, irA }) {
             placeholder="Qué pasó, cuándo y desde qué hora. Puedes tocar 🎤 Dictar y hablar." />
         </div>
         <label className="ag-check den-urgente"><input type="checkbox" checked={f.urgente} onChange={(e) => pon('urgente', e.target.checked)} /> 🚨 Es urgente: está pasando ahora</label>
-        {f.urgente && <p className="dic-aviso">Si hay peligro, llama también a la garita: 📞 809-350-4505.</p>}
+        {f.urgente && <p className="dic-aviso">Si hay peligro, llama también a la garita: <Telefono numero="809-350-4505" /></p>}
         <div className="campo"><label>¿Dónde está pasando?</label>
           <UbicacionGPS valor={f.gps} onChange={(v) => pon('gps', v)} automatico={f.urgente} />
           <p className="descripcion" style={{ margin: '4px 0 6px' }}>Con tu ubicación, la patrulla llega directo. Solo la ven la oficina y seguridad.</p>
@@ -104,7 +105,7 @@ export default function Denuncias({ irA }) {
             <div className="den-cab"><strong>{d.tipo}</strong><span className={`badge ${ESTADO[d.estado]?.[1] || 'gris'}`}>{ESTADO[d.estado]?.[0] || d.estado}</span></div>
             <small className="ag-meta">{fechaHora(d.fecha)}{d.ubicacion ? ` · 📍 ${d.ubicacion}` : ''}{d.gravedad === 'alta' ? ' · 🚨 Urgente' : ''}</small>
             {d.lat != null && <a className="ag-meta den-ubic" href={enlaceMapa(d.lat, d.lng)} target="_blank" rel="noreferrer">🗺️ Ubicación que enviaste</a>}
-            <p className="ag-desc">{d.descripcion}</p>
+            <p className="ag-desc"><TextoConTelefonos texto={d.descripcion} /></p>
             {d.norma && <div className="ag-meta">📜 {d.norma}</div>}
             {(d.fotos.length > 0 || d.videos.length > 0) && (
               <div className="den-fotos">

@@ -14,9 +14,9 @@ const LARGO = /(?:\+?1[\s.-]?)?\(?(?:809|829|849|800|888|877|866|855|844|833)\)?
 const CORREO = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const ASTERISCO = /(?<![\w*])\*\d{2,4}(?![\d*])/g;
 // Números de emergencia y servicio público conocidos. No se toman si forman
-// parte de un monto (RD$911), una dirección (Calle 212, No. 212, #212) o
-// una cifra más larga.
-const PUBLICOS = /(?<![\w$#.,/*-])(?<!\$\s)(?<!(?:Calle|calle|No\.|no\.|Núm\.|Casa|casa|Km|km)\s)(911|9-1-1|311|212)(?!\w|[.,/-]\d)/g;
+// parte de un monto (RD$911), una dirección (Calle 212, No. 212, #212), una
+// referencia legal (Artículo 212, Ley 311) o una cifra más larga.
+const PUBLICOS = /(?<![\w$#.,/*-])(?<!\$\s)(?<!(?:calle|no\.|núm\.|n\.º|casa|km|solar|lote|manzana|mz\.|parcela|art\.|artículo|articulo|ley|decreto|resolución|resolucion|página|pág\.|cap\.|capítulo|inciso|párrafo)\s)(911|9-1-1|311|212)(?!\w|[.,/-]\d)/gi;
 const CORTO = /((?:Tel(?:éfono)?\.?|Llam(?:ar|e)(?: al)?|Marque(?: el)?|L[ií]nea)\s*:?\s*)(\d{3,4})(?!\d)/gi;
 
 // Número limpio para marcar (sin guiones ni espacios; se conserva el «*»).
@@ -85,9 +85,9 @@ export function TextoConTelefonos({ texto }) {
   marcas.forEach((m, i) => {
     if (m.ini > pos) partes.push(s.slice(pos, m.ini));
     partes.push(m.correo
-      ? <a key={i} className="tel-link" href={`mailto:${m.correo}`}>✉️ {m.correo}</a>
+      ? <a key={i} className="tel-link" href={`mailto:${m.correo}`} onClick={(e) => e.stopPropagation()}>✉️ {m.correo}</a>
       : <span key={i} className="tel-grupo">
-          <a className="tel-link" href={`tel:${numeroParaMarcar(m.num)}`}>📞 {m.num}</a>
+          <a className="tel-link" href={`tel:${numeroParaMarcar(m.num)}`} onClick={(e) => e.stopPropagation()}>📞 {m.num}</a>
           <BotonWhatsApp numero={m.num} />
         </span>);
     pos = m.fin;

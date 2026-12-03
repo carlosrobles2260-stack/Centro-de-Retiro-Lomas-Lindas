@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal } from '../lib/format.jsx';
-import { numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
+import { numeroParaMarcar, numeroWhatsApp, TextoConTelefonos } from '../lib/telefonos.jsx';
 
 export const SERVICIOS_HOGAR = {
   plomeria: { t: 'Plomería', i: '🚿' },
@@ -166,7 +166,7 @@ export default function DirectorioProveedores({ propiedad }) {
                   <Estrellas valor={p.stats?.promedio} total={p.stats?.total} />
                   {p.stats?.recomiendan_pct != null && <div className="ag-meta">👍 {p.stats.recomiendan_pct}% lo recomienda</div>}
                   <div className="pv-chips">{p.categorias.map((c) => <span key={c} className="pv-chip"><span aria-hidden="true">{servicio(c).i}</span> {servicio(c).t}</span>)}</div>
-                  {p.descripcion && <p className="ag-desc">{p.descripcion}</p>}
+                  {p.descripcion && <p className="ag-desc"><TextoConTelefonos texto={p.descripcion} /></p>}
                   {p.horario && <div className="ag-meta">🕒 {p.horario}</div>}
                   <div className="pv-botones">
                     {p.telefono && <a className="pv-llamar" href={`tel:${numeroParaMarcar(p.telefono)}`}>📞 Llamar</a>}

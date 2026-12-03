@@ -3,6 +3,7 @@
 // Presidencia y Directiva) puede crear, editar, cancelar y eliminar.
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
+import { TextoConTelefonos } from '../lib/telefonos.jsx';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -118,7 +119,7 @@ function Tarjeta({ a, puedeEditar, onEditar }) {
       <div className="ag-info">
         <div className="ag-tit"><span aria-hidden="true">{tipo.i}</span> <strong>{a.titulo}</strong>{a.cancelada ? <span className="badge rojo">Cancelada</span> : null}</div>
         <div className="ag-meta">🕒 {horario(a)}{a.lugar ? <> · 📍 {a.lugar}</> : null}</div>
-        {a.descripcion && <p className="ag-desc">{a.descripcion}</p>}
+        {a.descripcion && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
         <div className="ag-acciones">
           {!a.cancelada && !pasada && <button type="button" className="av-link" onClick={() => descargarIcs(a)}>📅 Agregar a mi calendario</button>}
           {puedeEditar && <button type="button" className="av-link" onClick={() => onEditar(a)}>✏️ Editar</button>}
