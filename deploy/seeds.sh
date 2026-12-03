@@ -41,6 +41,7 @@ seed-documento-votacion.js
 limpiar-datos-prueba.js
 limpiar-notificaciones-huerfanas.js
 forzar-cambio-password.js
+seed-desactivar-practica.js
 seed-rol-seguridad-a-jefe-garita.js
 seed-garita-telefono.js
 seed-proveedores-servicio.js

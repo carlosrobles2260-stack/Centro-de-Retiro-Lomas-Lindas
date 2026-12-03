@@ -19,8 +19,8 @@ const COLUMNAS_EXP = [
   { key: 'propiedad', label: 'Propiedad', ancho: 16 },
   { key: 'cuotas', label: 'Cuotas' },
   { key: 'cuotas_vencidas', label: 'Vencidas' },
-  { key: 'saldo', label: 'Saldo (USD)', fmt: (v) => Number(v).toFixed(2) },
-  { key: 'saldo_vencido', label: 'Vencido (USD)', fmt: (v) => Number(v).toFixed(2) },
+  { key: 'saldo', label: 'Saldo (RD$)', fmt: (v) => Number(v).toFixed(2) },
+  { key: 'saldo_vencido', label: 'Vencido (RD$)', fmt: (v) => Number(v).toFixed(2) },
   { key: 'dias_max', label: 'Atraso (días)' },
 ];
 
