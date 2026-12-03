@@ -44,9 +44,11 @@ export function paginaCredencialHTML(v) {
   .logo { width: 150px; margin: 0 auto 6px; display: block; }
   h1 { color: #2f6e4f; font-size: 18px; margin: 0 0 2px; }
   .sub { color: #5d6b63; font-size: 13px; margin-bottom: 18px; }
-  .qrbox { position: relative; width: 240px; height: 240px; margin: 0 auto; }
+  .qrbox { width: 240px; margin: 0 auto; }
   .qr { width: 240px; height: 240px; display: block; }
-  .vivo { position: absolute; top: 8px; right: 8px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
+  /* «en vivo» va DEBAJO del QR: encima tapaba una esquina de referencia del
+     código y el lector de la garita no podía leerlo. */
+  .vivo { margin-top: 6px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
   .vivo span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2f6e4f; margin-right: 4px; animation: lat 1.4s infinite; }
   @keyframes lat { 50% { opacity: .25; } }
   .nombre { font-size: 22px; font-weight: 700; color: #1f2a24; margin: 14px 0 2px; }
