@@ -63,6 +63,7 @@ seed-restablecer-roberto-tineo.js
 seed-acceso-directiva.js
 seed-claves-directiva.js
 seed-cuentas-cargo-directiva.js
+seed-convertir-joel.js
 seed-energia-circuito.js
 "
 
