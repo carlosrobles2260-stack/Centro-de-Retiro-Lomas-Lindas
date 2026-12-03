@@ -99,7 +99,7 @@ export default function Propietarios() {
     }
     try {
       const r = await api.post(`/propietarios/${p.id}/acceso`, email ? { email } : {});
-      setAcceso({ nombre: p.nombre, telefono: p.movil || p.telefono, ...r });
+      setAcceso({ nombre: p.nombre, telefono: p.movil || p.telefono, subtitulo: p.carnet ? `Propietario · Carnet ${p.carnet}` : 'Propietario', ...r });
       cargar();
     } catch (e) { alert('Error: ' + e.message); }
   }
@@ -242,6 +242,8 @@ export default function Propietarios() {
           enlace={acceso.enlace}
           clave={acceso.password}
           telefono={acceso.telefono}
+          subtitulo={acceso.subtitulo}
+          esPropietario
           onCerrar={() => setAcceso(null)}
         />
       )}

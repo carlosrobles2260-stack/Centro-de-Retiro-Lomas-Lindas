@@ -44,7 +44,8 @@ function BotonCopiar({ texto, etiqueta = '📋 Copiar', clase = 'secundario chic
 // impresa) y la persona, al abrirlo, crea su contraseña y entra directamente:
 // no tiene que escribir el usuario ni la clave temporal.
 // `clave` (opcional) es la contraseña temporal, que queda como plan B.
-export default function DatosAcceso({ nombre, email, enlace, clave, telefono, aviso, titulo, onCerrar }) {
+// `subtitulo` (p. ej. «Propietario · Carnet 42») y `esPropietario` ajustan la tarjeta.
+export default function DatosAcceso({ nombre, email, enlace, clave, telefono, aviso, titulo, subtitulo, esPropietario, onCerrar }) {
   const [qr, setQr] = useState(null);
 
   useEffect(() => {
@@ -63,10 +64,6 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
     'El enlace sirve una sola vez y vence en 7 días.';
 
   const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  async function compartir() {
-    try { await navigator.share({ title: 'Acceso a Lomas Lindas', text: mensaje }); }
-    catch { /* la persona cerró el menú de compartir */ }
-  }
 
   const tel = numeroWhatsApp(telefono);
   const urlWhatsApp = `https://wa.me/${tel || ''}?text=${encodeURIComponent(mensaje)}`;
@@ -74,12 +71,17 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   // Tarjeta como imagen: para pegarla en un chat o enviarla por WhatsApp.
   const [estadoTarjeta, setEstadoTarjeta] = useState(null);
   const datosTarjeta = () => ({
-    nombre, email, qr,
+    nombre, email, qr, subtitulo,
+    cabecera: esPropietario ? 'Portal del propietario' : 'Acceso a la plataforma',
+    pagina: window.location.host,
+    qrTitulo: 'Escanee este código con la cámara del celular',
+    qrTexto: '(o toque el enlace que acompaña esta imagen): se abre la página para crear su contraseña y entra directamente.',
     pasos: [
-      'Abre la cámara del celular y apunta a este código (o toca el enlace que te enviamos).',
-      'Crea tu contraseña. ¡Listo, ya estás dentro!',
+      'Cree su propia contraseña y repítala. No la comparta.',
+      'Toque «Vincular Telegram»: así, si la olvida, el bot le envía el enlace para crear otra.',
+      ...(esPropietario ? ['En el inicio encontrará la «Guía con fotos» de su portal.'] : []),
     ],
-    nota: 'El código sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.',
+    pie: 'Personal e intransferible · El código sirve una sola vez y vence en 7 días. Si vence, pida uno nuevo en la oficina: 809-559-8337.',
   });
   const nombreArchivo = `Acceso-${String(nombre || 'Lomas-Lindas').trim().replace(/\s+/g, '-')}.png`;
 
@@ -110,41 +112,31 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
     try { return puedeCompartir && typeof File === 'function' && navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }); }
     catch { return false; }
   })();
-  async function compartirTarjeta() {
-    const archivo = new File([await tarjetaComoImagen(datosTarjeta())], nombreArchivo, { type: 'image/png' });
-    try { await navigator.share({ files: [archivo], text: mensaje }); }
-    catch { /* la persona cerró el menú de compartir */ }
+  // Compartir (celular): la imagen de la tarjeta con el mensaje y el enlace
+  // como texto, para que la persona pueda tocarlo. Si el celular no permite
+  // compartir imágenes, se comparte solo el mensaje.
+  async function compartir() {
+    try {
+      if (puedeCompartirArchivo) {
+        const archivo = new File([await tarjetaComoImagen(datosTarjeta())], nombreArchivo, { type: 'image/png' });
+        await navigator.share({ files: [archivo], text: mensaje });
+      } else {
+        await navigator.share({ title: 'Acceso a Lomas Lindas', text: mensaje });
+      }
+    } catch { /* la persona cerró el menú de compartir */ }
   }
 
-  function imprimir() {
-    const w = window.open('', '_blank', 'width=420,height=640');
+  // Imprimir: la misma tarjeta (imagen) a tamaño de bolsillo.
+  async function imprimir() {
+    const w = window.open('', '_blank', 'width=460,height=700');
     if (!w) return;
-    const esc = (v) => String(v || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Acceso ${esc(nombre)}</title>
-      <style>
-        body { font-family: system-ui, sans-serif; text-align:center; padding:24px; color:#1f2a24; }
-        .tarjeta { border:2px solid #2f6e4f; border-radius:14px; padding:20px; max-width:320px; margin:0 auto; }
-        .logo { width:130px; margin:0 auto 6px; display:block; }
-        h2 { color:#2f6e4f; margin:0 0 4px; font-size:17px; }
-        .nombre { font-size:17px; font-weight:700; margin:10px 0 2px; }
-        .paso { font-size:13px; color:#3d4a43; text-align:left; margin:10px 0 0; line-height:1.45; }
-        .usuario { display:block; font-family:monospace; font-size:14px; margin-top:4px; word-break:break-all; }
-        .nota { font-size:11px; color:#5d6b63; margin-top:12px; }
-        img.qr { width:220px; height:220px; margin-top:10px; }
-      </style></head>
-      <body><div class="tarjeta">
-        <img class="logo" src="${window.location.origin}/logo.png" alt="Lomas Lindas" />
-        <h2>Tu acceso a la plataforma</h2>
-        <div class="nombre">${esc(nombre)}</div>
-        <img class="qr" src="${qr}" alt="Código QR del enlace" />
-        <p class="paso"><strong>1.</strong> Abre la cámara del celular y apunta a este código.<br/>
-        <strong>2.</strong> Toca el enlace que aparece.<br/>
-        <strong>3.</strong> Crea tu contraseña. ¡Listo, ya estás dentro!</p>
-        <p class="paso">Tu usuario: <span class="usuario">${esc(email)}</span></p>
-        <div class="nota">El código sirve una sola vez y vence en 7 días.<br/>Si vence, pide uno nuevo en la oficina.</div>
-      </div>
-      <script>window.onload = () => setTimeout(() => window.print(), 300);</script>
-      </body></html>`);
+    const blob = await tarjetaComoImagen(datosTarjeta());
+    const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+    const titulo = String(nombre || '').replace(/[&<>"]/g, '');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Acceso ${titulo}</title>
+      <style>@page{size:Letter;margin:12mm}body{margin:0;padding:12px}img{width:110mm;display:block}</style></head>
+      <body><img src="${url}" alt="Tarjeta de acceso" />
+      <script>window.onload = () => setTimeout(() => window.print(), 300);</script></body></html>`);
     w.document.close();
   }
 
@@ -164,13 +156,12 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
         </div>
 
         <div className="da-botones">
-          {puedeCompartir && <button type="button" onClick={compartir}>📤 Compartir</button>}
+          {puedeCompartir && <button type="button" onClick={compartir} disabled={!qr}>📤 Compartir tarjeta{puedeCompartirArchivo ? ' (imagen + enlace)' : ''}</button>}
           <button type="button" className="wa" onClick={() => window.open(urlWhatsApp, '_blank')}>
-            💬 WhatsApp{tel ? '' : ' (elegir contacto)'}
+            💬 WhatsApp: solo el mensaje{tel ? '' : ' (elegir contacto)'}
           </button>
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
           <BotonCopiar texto={enlace} etiqueta="🔗 Copiar solo el enlace" clase="secundario" />
-          {puedeCompartirArchivo && <button type="button" className="secundario" onClick={compartirTarjeta} disabled={!qr}>📤 Compartir tarjeta (imagen)</button>}
           <button type="button" className="secundario" onClick={copiarTarjeta} disabled={!qr}>
             {estadoTarjeta === 'copiada' ? '✓ Tarjeta copiada: pégala en el chat' : estadoTarjeta === 'descargada' ? '✓ Tarjeta descargada: adjúntala en el chat' : '🖼️ Copiar tarjeta (imagen)'}
           </button>

@@ -1,5 +1,7 @@
-// Dibuja la tarjeta de acceso como imagen PNG (para copiarla al portapapeles o
-// compartirla por WhatsApp). Se dibuja a mano en un <canvas>, sin librerías.
+// Dibuja la tarjeta de acceso como imagen PNG (para compartirla por WhatsApp,
+// copiarla al portapapeles o imprimirla). Mismo diseño que las tarjetas
+// impresas de acceso: cabecera verde, nombre, página, usuario, QR y pasos.
+// Se dibuja a mano en un <canvas>, sin librerías.
 
 function cargarImagen(src) {
   return new Promise((ok, mal) => {
@@ -10,12 +12,11 @@ function cargarImagen(src) {
   });
 }
 
-// Parte un texto en líneas que quepan en `ancho`.
+// Parte un texto en líneas que quepan en `ancho` (con la fuente ya puesta).
 function lineas(ctx, texto, ancho) {
-  const palabras = String(texto).split(/\s+/);
   const res = [];
   let actual = '';
-  for (const p of palabras) {
+  for (const p of String(texto).split(/\s+/)) {
     const prueba = actual ? `${actual} ${p}` : p;
     if (ctx.measureText(prueba).width > ancho && actual) { res.push(actual); actual = p; }
     else actual = prueba;
@@ -34,97 +35,105 @@ function rectRedondo(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-const FUENTE = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+const F = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+const MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace';
+const VERDE = '#2f6e4f', TEXTO = '#1f2a24', SUAVE = '#5d6b63', CAJA = '#f5f2eb';
 
-// datos: { nombre, email, qr (dataURL), pasos: [texto], nota }
+// datos: { nombre, subtitulo, cabecera, pagina, email, qr (dataURL),
+//          qrTitulo, qrTexto, pasos: [texto], pie }
 // Devuelve un Blob PNG.
-export async function tarjetaComoImagen({ nombre, email, qr, pasos, nota }) {
-  const W = 600, M = 32, ESC = 2;
+export async function tarjetaComoImagen(d) {
+  const W = 600, M = 28, ESC = 2;
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
+  const qrImg = await cargarImagen(d.qr);
+  let logo = null;
+  try { logo = await cargarImagen('/emblema.png'); } catch { /* sin emblema */ }
 
-  // Primero se mide el alto que hace falta.
-  ctx.font = `15px ${FUENTE}`;
-  const pasosLineas = pasos.map((t, i) => lineas(ctx, `${i + 1}. ${t}`, W - 2 * M));
-  ctx.font = `13px ${FUENTE}`;
-  const notaLineas = lineas(ctx, nota || '', W - 2 * M);
-  const altoPasos = pasosLineas.reduce((s, l) => s + l.length * 21 + 6, 0);
-  const H = 96 + 70 + 250 + 20 + altoPasos + 72 + notaLineas.length * 18 + 30;
+  // Se recorre dos veces: la primera solo mide el alto, la segunda dibuja.
+  function pintar(dibujar) {
+    const t = (txt, x, y, fuente, color, alin = 'left', max) => {
+      ctx.font = fuente;
+      if (!dibujar) return;
+      ctx.fillStyle = color; ctx.textAlign = alin;
+      max ? ctx.fillText(txt, x, y, max) : ctx.fillText(txt, x, y);
+      ctx.textAlign = 'left';
+    };
 
+    // Cabecera.
+    if (dibujar) {
+      ctx.fillStyle = VERDE; ctx.fillRect(0, 0, W, 78);
+      if (logo) {
+        ctx.fillStyle = '#fff'; rectRedondo(ctx, M, 15, 48, 48, 9); ctx.fill();
+        ctx.drawImage(logo, M + 4, 19, 40, 40);
+      }
+    }
+    t('Lomas Lindas', M + 62, 39, `700 23px ${F}`, '#fff');
+    t(d.cabecera || 'Acceso a la plataforma', M + 62, 61, `15px ${F}`, '#fff');
+
+    // Nombre y subtítulo.
+    let y = 78 + 36;
+    t(d.nombre || '', M, y, `700 24px ${F}`, TEXTO, 'left', W - 2 * M);
+    if (d.subtitulo) { y += 24; t(d.subtitulo, M, y, `15px ${F}`, SUAVE); }
+    y += 16;
+
+    // Cajas de datos (página y usuario).
+    for (const [rotulo, valor, mono] of [['PÁGINA', d.pagina, false], ['USUARIO', d.email, true]]) {
+      if (dibujar) { ctx.fillStyle = CAJA; rectRedondo(ctx, M, y, W - 2 * M, 54, 9); ctx.fill(); }
+      t(rotulo, M + 14, y + 20, `12px ${F}`, SUAVE);
+      t(valor || '', M + 14, y + 42, mono ? `600 17px ${MONO}` : `700 17px ${F}`, TEXTO, 'left', W - 2 * M - 28);
+      y += 54 + 10;
+    }
+
+    // QR con su explicación al lado.
+    y += 6;
+    const Q = 170;
+    if (dibujar) ctx.drawImage(qrImg, M, y, Q, Q);
+    const xT = M + Q + 18, anchoT = W - xT - M;
+    ctx.font = `700 15px ${F}`;
+    const l1 = lineas(ctx, d.qrTitulo || '', anchoT);
+    ctx.font = `15px ${F}`;
+    const l2 = lineas(ctx, d.qrTexto || '', anchoT);
+    const altoT = (l1.length + l2.length) * 21;
+    let yT = y + Math.max(18, (Q - altoT) / 2 + 15);
+    for (const l of l1) { t(l, xT, yT, `700 15px ${F}`, TEXTO); yT += 21; }
+    for (const l of l2) { t(l, xT, yT, `15px ${F}`, TEXTO); yT += 21; }
+    y += Q + 22;
+
+    // Pasos numerados.
+    for (const [i, paso] of (d.pasos || []).entries()) {
+      ctx.font = `15px ${F}`;
+      const ls = lineas(ctx, paso, W - 2 * M - 22);
+      t(`${i + 1}.`, M, y, `15px ${F}`, TEXTO);
+      for (const l of ls) { t(l, M + 22, y, `15px ${F}`, TEXTO); y += 21; }
+      y += 3;
+    }
+
+    // Pie.
+    y += 6;
+    if (dibujar) { ctx.fillStyle = '#e3e8e4'; ctx.fillRect(M, y, W - 2 * M, 1); }
+    y += 20;
+    ctx.font = `12.5px ${F}`;
+    for (const l of lineas(ctx, d.pie || '', W - 2 * M)) { t(l, W / 2, y, `12.5px ${F}`, '#8a978f', 'center'); y += 17; }
+    return y + 10;
+  }
+
+  const H = Math.ceil(pintar(false));
   c.width = W * ESC;
   c.height = H * ESC;
   ctx.scale(ESC, ESC);
 
-  // Fondo y borde.
-  ctx.fillStyle = '#ffffff';
-  rectRedondo(ctx, 0, 0, W, H, 18);
-  ctx.fill();
   ctx.save();
-  rectRedondo(ctx, 0, 0, W, H, 18);
+  rectRedondo(ctx, 0, 0, W, H, 16);
   ctx.clip();
-
-  // Cabecera verde con el emblema.
-  ctx.fillStyle = '#2f6e4f';
-  ctx.fillRect(0, 0, W, 80);
-  try {
-    const logo = await cargarImagen('/emblema.png');
-    ctx.fillStyle = '#ffffff';
-    rectRedondo(ctx, M, 16, 48, 48, 9);
-    ctx.fill();
-    ctx.drawImage(logo, M + 4, 20, 40, 40);
-  } catch { /* sin emblema, sigue */ }
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 22px ${FUENTE}`;
-  ctx.fillText('Lomas Lindas', M + 62, 40);
-  ctx.font = `14px ${FUENTE}`;
-  ctx.fillText('Tu acceso a la plataforma', M + 62, 62);
-
-  // Nombre.
-  let y = 96 + 26;
-  ctx.fillStyle = '#1f2a24';
-  ctx.font = `700 24px ${FUENTE}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(nombre || '', W / 2, y, W - 2 * M);
-  ctx.textAlign = 'left';
-  y += 30;
-
-  // QR.
-  const qrImg = await cargarImagen(qr);
-  ctx.drawImage(qrImg, (W - 240) / 2, y, 240, 240);
-  y += 250 + 20;
-
-  // Pasos.
-  ctx.fillStyle = '#3d4a43';
-  ctx.font = `15px ${FUENTE}`;
-  for (const ls of pasosLineas) {
-    for (const l of ls) { ctx.fillText(l, M, y); y += 21; }
-    y += 6;
-  }
-
-  // Usuario.
-  y += 4;
-  ctx.fillStyle = '#f5f2eb';
-  rectRedondo(ctx, M, y, W - 2 * M, 54, 10);
-  ctx.fill();
-  ctx.fillStyle = '#5d6b63';
-  ctx.font = `12px ${FUENTE}`;
-  ctx.fillText('TU USUARIO', M + 14, y + 20);
-  ctx.fillStyle = '#1f2a24';
-  ctx.font = `600 17px ui-monospace, Consolas, "DejaVu Sans Mono", monospace`;
-  ctx.fillText(email || '', M + 14, y + 43, W - 2 * M - 28);
-  y += 54 + 26;
-
-  // Nota final.
-  ctx.fillStyle = '#5d6b63';
-  ctx.font = `13px ${FUENTE}`;
-  ctx.textAlign = 'center';
-  for (const l of notaLineas) { ctx.fillText(l, W / 2, y); y += 18; }
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  pintar(true);
   ctx.restore();
-
-  // Borde verde.
-  ctx.strokeStyle = '#2f6e4f';
+  ctx.strokeStyle = '#8aa596';
   ctx.lineWidth = 2;
-  rectRedondo(ctx, 1, 1, W - 2, H - 2, 18);
+  ctx.setLineDash([6, 4]);
+  rectRedondo(ctx, 1, 1, W - 2, H - 2, 16);
   ctx.stroke();
 
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
