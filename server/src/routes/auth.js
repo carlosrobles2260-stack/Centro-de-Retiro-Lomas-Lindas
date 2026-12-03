@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import db from '../db.js';
 import { ah } from '../async.js';
 import { firmarToken, requiereAuth, requiereRol, firmarReset, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
+import { urlPublica } from '../urlPublica.js';
 import { enviarEmail } from '../notificaciones.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
@@ -87,8 +88,7 @@ router.post('/recuperar', ah(async (req, res) => {
     const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [String(email).trim().toLowerCase()]);
     if (usuario) {
       const token = firmarReset(usuario);
-      const base = String(process.env.CLIENT_ORIGIN || '').replace(/\/$/, '');
-      const enlace = `${base}/restablecer?token=${encodeURIComponent(token)}`;
+      const enlace = `${urlPublica(req)}/restablecer?token=${encodeURIComponent(token)}`;
       const texto = `Hola ${usuario.nombre}:\n\nRecibimos una solicitud para restablecer la contraseña de tu cuenta en el sistema del Centro de Retiro Lomas Lindas.\n\nAbre este enlace para crear una nueva contraseña (válido por 1 hora):\n${enlace}\n\nSi no solicitaste esto, ignora este correo; tu contraseña no cambiará.`;
       const html = `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;color:#1f2a24">
         <h2 style="color:#2f6e4f">Restablecer tu contraseña</h2>

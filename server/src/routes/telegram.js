@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import db from '../db.js';
 import { ah } from '../async.js';
 import { requiereAuth, requiereRol, firmarReset } from '../auth.js';
+import { urlPublica } from '../urlPublica.js';
 
 const router = Router();
 const OFICINA = ['admin', 'administracion'];
@@ -41,13 +42,6 @@ async function telegram(metodo, datos, token) {
   return j.result;
 }
 
-// Dirección pública del sistema, tomada de la propia petición (llega por Caddy
-// con HTTPS). CLIENT_ORIGIN solo si no hay encabezado de host.
-function origen(req) {
-  const host = req.get('x-forwarded-host') || req.get('host');
-  if (host) return `${(req.get('x-forwarded-proto') || req.protocol).split(',')[0]}://${host}`;
-  return String(process.env.CLIENT_ORIGIN || '').replace(/\/$/, '');
-}
 
 // Últimos 10 dígitos (números dominicanos: 809/829/849 + 7 dígitos).
 const digitos = (t) => String(t || '').replace(/\D/g, '').slice(-10);
@@ -86,7 +80,7 @@ async function responder(chatId, texto, extra = {}) {
 }
 
 async function enviarEnlace(req, chatId, usuario) {
-  const enlace = `${origen(req)}/restablecer?token=${encodeURIComponent(firmarReset(usuario))}`;
+  const enlace = `${urlPublica(req)}/restablecer?token=${encodeURIComponent(firmarReset(usuario))}`;
   await responder(chatId,
     `Hola, <b>${usuario.nombre.split(' ')[0]}</b>. Toque el botón para crear una contraseña nueva.\n\n` +
     'El enlace sirve <b>1 hora</b> y una sola vez. Si usted no lo pidió, no lo toque: su contraseña no cambia.',
@@ -215,7 +209,7 @@ router.put('/config', requiereAuth, requiereRol(...OFICINA), ah(async (req, res)
   const secreto = crypto.randomBytes(24).toString('hex');
   try {
     await telegram('setWebhook', {
-      url: `${origen(req)}/api/telegram/webhook`,
+      url: `${urlPublica(req)}/api/telegram/webhook`,
       secret_token: secreto,
       allowed_updates: ['message'],
       drop_pending_updates: true,
