@@ -46,6 +46,7 @@ seed-desactivar-practica.js
 seed-rol-seguridad-a-jefe-garita.js
 seed-garita-telefono.js
 seed-proveedores-servicio.js
+seed-proveedores-correcciones.js
 seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
@@ -59,6 +60,7 @@ restablecer-admin-3.js
 seed-acceso-carlos.js
 seed-acceso-roberto-tineo.js
 seed-restablecer-roberto-tineo.js
+seed-acceso-directiva.js
 seed-energia-circuito.js
 "
 

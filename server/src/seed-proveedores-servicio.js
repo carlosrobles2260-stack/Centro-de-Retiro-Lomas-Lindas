@@ -11,15 +11,15 @@ if (await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARCA])) {
 }
 const LISTA = [
   {
-    nombre: 'RESUELTO', contacto: 'Roberto Tineo', telefono: '829-276-1515', whatsapp: '829-276-1515',
+    nombre: 'RESUELTO RT', contacto: 'Roberto Tineo', telefono: '829-276-1515', whatsapp: '829-276-1515',
     categorias: 'plomeria,aire,electricidad,gas,otro',
     descripcion: 'Plomería; aire acondicionado (mantenimiento y avería); electricidad; instalación de accesorios del hogar; suministro de gas GLP. Próximamente: jardinería y limpieza y mantenimiento de piscina.',
     recomendado_por: 'Roberto Tineo (grupo de la Directiva, 2-dic-2026)',
   },
   {
     nombre: 'Colmado Lomas Lindas', contacto: null, telefono: '829-439-8080', whatsapp: '829-439-8080',
-    categorias: 'colmado,gas',
-    descripcion: 'Colmado del proyecto. Apoya en el llenado de tanques de gas.',
+    categorias: 'colmado,gas,otro',
+    descripcion: 'Colmado del proyecto. Pedidos a domicilio (delivery) por WhatsApp. Apoya en el llenado de tanques de gas. Servicios gratuitos: arranque (jumpeo) de batería, cambio de goma averiada y llenado de goma vacía.',
     recomendado_por: 'Roberto Tineo (grupo de la Directiva, 2-dic-2026)',
   },
 ];
