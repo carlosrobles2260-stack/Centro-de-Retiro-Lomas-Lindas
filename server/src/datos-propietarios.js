@@ -107,7 +107,7 @@ export const PROPIETARIOS = [
   { carnet: '110', nombre: 'Alvaro Nadal', cedula: '001-0081551-3', telefono: '8098542931', email: 'mionadal1@hotmail.com' },
   { carnet: '111', nombre: 'Enrique Lopez', cedula: '048-0014214-5', telefono: '8092223378', email: '' },
   { carnet: '112', nombre: 'Juan Miguel Cabrera', cedula: '001-0868709-6', telefono: '809-803-5808', email: 'electromueblesmidelka@hotmail.com' },
-  { carnet: '113', nombre: 'Roberto Tineo Marte', cedula: '001-0208073-6', telefono: '829-292-6000', email: 'rtineo@universal.com.do' },
+  { carnet: '113', nombre: 'Roberto Tineo Marte', cedula: '001-0208073-6', telefono: '829-292-6000', email: 'rtineo@asistenciart.com' },
   { carnet: '114', nombre: 'Ninoska Morato', cedula: '', telefono: '809-763-7304', email: 'bienvenidosanchez@gmail.com' },
   { carnet: '115', nombre: 'Johanna Camarena', cedula: '012-0088054-8', telefono: '809-927-8209', email: 'johanna.camarena@gmail.com' },
   { carnet: '116', nombre: 'Ignacio Adames', cedula: '001-0880547-4', telefono: '829-301-5885', email: 'ignacio88adames@gmail.com' },
