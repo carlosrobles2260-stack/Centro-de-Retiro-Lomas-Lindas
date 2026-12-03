@@ -15,19 +15,9 @@ _Centro de Retiro Lomas Lindas · Sistema de gestión administrativa y de seguri
 
 ### Cuentas de práctica (por función)
 
-Cada miembro usa la cuenta de su **cargo**. La contraseña es la misma para todos durante la práctica.
+Cada miembro entra con **su usuario y la contraseña que le entrega la oficina en persona**. La primera vez, el sistema le pide crear su propia contraseña.
 
-| Función | Usuario (correo) | Contraseña |
-| --- | --- | --- |
-| Presidente | presidencia@lomaslindas.com | Directiva2026 |
-| Vicepresidente | vicepresidencia@lomaslindas.com | Directiva2026 |
-| Secretario | secretaria@lomaslindas.com | Directiva2026 |
-| Tesorero | tesoreria@lomaslindas.com | Directiva2026 |
-| Vocal 1 | vocal1@lomaslindas.com | Directiva2026 |
-| Vocal 2 | vocal2@lomaslindas.com | Directiva2026 |
-| Vocal 3 | vocal3@lomaslindas.com | Directiva2026 |
-
-> Las cuentas son **por función, no por nombre**, para que sigan sirviendo aunque cambien las personas de la Directiva. Por ejemplo, quien sea presidente entra con "presidencia@lomaslindas.com".
+> Por seguridad, este documento no incluye contraseñas.
 
 ## 2. Recorrido guiado (qué mirar y probar)
 

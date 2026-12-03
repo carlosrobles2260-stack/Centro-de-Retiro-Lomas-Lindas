@@ -71,7 +71,7 @@ export default function Credencial({ visitante, onCerrar }) {
         <img class="qr" src="${qr}" width="200" height="200" />
         <div class="nombre">${visitante.nombre}</div>
         <div class="dato">${visitante.tipo || ''} ${visitante.documento ? '· ' + visitante.documento : ''}</div>
-        ${visitante.propietario_nombre ? `<div class="dato">Autoriza: ${visitante.propietario_nombre}</div>` : ''}
+        ${visitante.inquilino_nombre || visitante.propietario_nombre ? `<div class="dato">Autoriza: ${visitante.inquilino_nombre || visitante.propietario_nombre}</div>` : ''}
         <div class="codigo">${visitante.codigo || ''}</div>
       </div>
       <script>window.onload = () => { window.print(); }</script>

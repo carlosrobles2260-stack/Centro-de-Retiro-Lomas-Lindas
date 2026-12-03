@@ -78,30 +78,16 @@
     <h2><span class="lec-ico">👋</span> Bienvenida y acceso </h2>
     <div class="lec-cuerpo">
       <p>¡Bienvenido/a! El sistema de gestión del Centro de Retiro Lomas Lindas ya está <strong>en línea</strong>. Esta capacitación es <strong>autodidacta</strong>: avanza a tu ritmo, practica en el sistema y al final <strong>evalúate tú mismo/a</strong>.</p>
-      <div class="nota"><strong>Es un ambiente de práctica.</strong> Explora con confianza: los datos son de ejemplo y <strong>no pasa nada si tocas o cambias algo</strong>.</div>
       <h4>Cómo entrar</h4>
       <ol>
-        <li>Abre el navegador y entra a: <a href="http://13.140.236.51:8080" target="_blank" rel="noreferrer">http://13.140.236.51:8080</a></li>
-        <li>Si aparece un aviso de "no seguro", es <strong>normal por ahora</strong> (aún sin candado https). Continúa.</li>
-        <li>Inicia sesión con la cuenta de <strong>tu función</strong> en la Directiva.</li>
+        <li>Abre el navegador y entra a: <a href="https://lomaslindas.duckdns.org" target="_blank" rel="noreferrer">https://lomaslindas.duckdns.org</a></li>
+        <li>Verás el <strong>candado</strong> 🔒 junto a la dirección: la conexión es segura.</li>
+        <li>Inicia sesión con <strong>tu usuario</strong>.</li>
       </ol>
-      <h4>Cuentas de práctica (por función)</h4>
-      <p>Las cuentas son <strong>por cargo, no por nombre</strong>, para que sigan sirviendo aunque cambien las personas. Contraseña para todas: <code>Directiva2026</code></p>
-      <table class="tabla">
-        <thead><tr><th>Función</th><th>Usuario</th></tr></thead>
-        <tbody>
-          <tr><td>Presidente</td><td>presidencia@lomaslindas.com</td></tr>
-          <tr><td>Vicepresidente</td><td>vicepresidencia@lomaslindas.com</td></tr>
-          <tr><td>Secretario</td><td>secretaria@lomaslindas.com</td></tr>
-          <tr><td>Tesorero</td><td>tesoreria@lomaslindas.com</td></tr>
-          <tr><td>Vocal 1</td><td>vocal1@lomaslindas.com</td></tr>
-          <tr><td>Vocal 2</td><td>vocal2@lomaslindas.com</td></tr>
-          <tr><td>Vocal 3</td><td>vocal3@lomaslindas.com</td></tr>
-        </tbody>
-      </table></div>
+      <div class="nota">Entra con <strong>tu usuario y la contraseña que te entregó la oficina</strong>. La primera vez el sistema te pide crear tu propia contraseña. Si la olvidas, toca <strong>«¿Olvidaste tu contraseña?»</strong> y recupérala por Telegram. <strong>Nunca compartas tu contraseña.</strong></div></div>
     <div class="practica">
       <h4>✍️ Marca lo que practicaste</h4>
-      <label class="chk"><input type="checkbox" data-lec="0" data-task="0"> <span>Abrí el sistema en el navegador</span></label><label class="chk"><input type="checkbox" data-lec="0" data-task="1"> <span>Inicié sesión con la cuenta de mi función</span></label>
+      <label class="chk"><input type="checkbox" data-lec="0" data-task="0"> <span>Abrí el sistema en el navegador</span></label><label class="chk"><input type="checkbox" data-lec="0" data-task="1"> <span>Inicié sesión con mi usuario</span></label>
     </div>
   </section>
   <section class="leccion" data-idx="1" hidden>
@@ -197,7 +183,7 @@
 (function(){
   var TOTAL = 6 + 1; // lecciones + evaluación
   var actual = 0;
-  var PREG = [{"q":"¿Desde dónde se puede usar el sistema?","o":["Solo desde una computadora en la oficina","Desde el teléfono o la computadora, con internet","Solo instalando un programa especial"],"c":1,"e":"Funciona en el navegador del teléfono o la computadora; hasta se puede instalar como app."},{"q":"El voto en la Elección de la Directiva es…","o":["Público","Secreto","Lo decide la administración"],"c":1,"e":"El voto es secreto: el conteo no se vincula con los nombres."},{"q":"¿Quién puede votar en la elección?","o":["Todos los que quieran","Solo los propietarios al día con sus cuotas","Solo los que asistan a la asamblea"],"c":1,"e":"Solo propietarios solventes, y pueden hacerlo desde la app sin asistir."},{"q":"¿Cuándo se publican los resultados?","o":["En tiempo real durante la votación","Solo al cerrar la elección","Nunca"],"c":1,"e":"Durante la votación nadie ve el conteo; se publica al cerrar."},{"q":"¿Un propietario puede votar sin ir a la asamblea?","o":["Sí, desde su app mientras la elección esté abierta","No, debe estar presente"],"c":0,"e":"Puede votar a distancia desde la app durante la ventana de votación."},{"q":"En Cuentas por cobrar, con una deuda NO se puede…","o":["Registrar un pago","Condonarla (perdonarla)","Ver desde cuándo se debe"],"c":1,"e":"El sistema no permite condonar ni descontar deudas."},{"q":"El acceso al proyecto por QR usa un pase que…","o":["Es fijo y siempre el mismo","Se renueva solo cada pocos segundos","Se envía por carta"],"c":1,"e":"El QR es dinámico; una captura de pantalla caduca y no sirve."},{"q":"El presidente entra al sistema con…","o":["Su nombre personal","La cuenta de su función: presidencia@lomaslindas.com"],"c":1,"e":"Las cuentas son por función, no por persona."},{"q":"Las cuentas de práctica se crearon…","o":["Por persona","Por función (cargo)"],"c":1,"e":"Así siguen sirviendo aunque cambien las personas de la Directiva."},{"q":"Los reportes se pueden exportar a…","o":["Solo imprimir en papel","Excel y PDF"],"c":1,"e":"Los reportes se exportan a Excel y PDF."}];
+  var PREG = [{"q":"¿Desde dónde se puede usar el sistema?","o":["Solo desde una computadora en la oficina","Desde el teléfono o la computadora, con internet","Solo instalando un programa especial"],"c":1,"e":"Funciona en el navegador del teléfono o la computadora; hasta se puede instalar como app."},{"q":"El voto en la Elección de la Directiva es…","o":["Público","Secreto","Lo decide la administración"],"c":1,"e":"El voto es secreto: el conteo no se vincula con los nombres."},{"q":"¿Quién puede votar en la elección?","o":["Todos los que quieran","Solo los propietarios al día con sus cuotas","Solo los que asistan a la asamblea"],"c":1,"e":"Solo propietarios solventes, y pueden hacerlo desde la app sin asistir."},{"q":"¿Cuándo se publican los resultados?","o":["En tiempo real durante la votación","Solo al cerrar la elección","Nunca"],"c":1,"e":"Durante la votación nadie ve el conteo; se publica al cerrar."},{"q":"¿Un propietario puede votar sin ir a la asamblea?","o":["Sí, desde su app mientras la elección esté abierta","No, debe estar presente"],"c":0,"e":"Puede votar a distancia desde la app durante la ventana de votación."},{"q":"En Cuentas por cobrar, con una deuda NO se puede…","o":["Registrar un pago","Condonarla (perdonarla)","Ver desde cuándo se debe"],"c":1,"e":"El sistema no permite condonar ni descontar deudas."},{"q":"El acceso al proyecto por QR usa un pase que…","o":["Es fijo y siempre el mismo","Se renueva solo cada pocos segundos","Se envía por carta"],"c":1,"e":"El QR es dinámico; una captura de pantalla caduca y no sirve."},{"q":"Si olvidas tu contraseña…","o":["Le pides a otro miembro la suya","Tocas «¿Olvidaste tu contraseña?» y la recuperas por Telegram"],"c":1,"e":"Cada quien tiene su propia contraseña y nunca se comparte."},{"q":"Las cuentas de práctica se crearon…","o":["Por persona","Por función (cargo)"],"c":1,"e":"Así siguen sirviendo aunque cambien las personas de la Directiva."},{"q":"Los reportes se pueden exportar a…","o":["Solo imprimir en papel","Excel y PDF"],"c":1,"e":"Los reportes se exportan a Excel y PDF."}];
   var seleccion = {};
 
   // --- almacenamiento seguro ---

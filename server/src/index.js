@@ -64,8 +64,10 @@ app.get('/credencial/:codigo', async (req, res) => {
     const { default: db } = await import('./db.js');
     const { paginaCredencialHTML } = await import('./credencial.js');
     let v = await db.get(
-      `SELECT v.*, p.nombre AS propietario_nombre FROM visitantes v
-       LEFT JOIN propietarios p ON p.id = v.propietario_id WHERE v.codigo = ?`,
+      // «Autoriza»: quien registró al invitado (el inquilino, si fue él; si no, el propietario).
+      `SELECT v.*, COALESCE(ui.nombre, p.nombre) AS propietario_nombre FROM visitantes v
+       LEFT JOIN propietarios p ON p.id = v.propietario_id
+       LEFT JOIN usuarios ui ON ui.id = v.inquilino_id WHERE v.codigo = ?`,
       [req.params.codigo]
     );
     // Si no es un visitante, puede ser un empleado del propietario.
