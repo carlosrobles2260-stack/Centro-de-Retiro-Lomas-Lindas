@@ -178,7 +178,18 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   async function imprimir() {
     const w = window.open('', '_blank', 'width=460,height=700');
     if (!w) return;
-    const blob = await tarjetaComoImagen(datosTarjeta());
+    // La versión impresa lleva además cómo poner el icono de la app.
+    const blob = await tarjetaComoImagen({
+      ...datosTarjeta(),
+      qrTexto: ': se abre la página para crear su contraseña y entra directamente.',
+      instalar: {
+        titulo: 'Para tener el icono de la app en su celular',
+        bloques: [
+          ['Android (Chrome):', `Abra ${pagina}, toque el menú ☰ → «Instalar aplicación». Si no sale: los 3 puntitos ⋮ → «Agregar a la pantalla principal».`],
+          ['iPhone (Safari):', `Abra ${pagina} en Safari, toque Compartir (el cuadro con la flecha hacia arriba) → «Agregar a inicio» → Agregar.`],
+        ],
+      },
+    });
     const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     const titulo = String(nombre || '').replace(/[&<>"]/g, '');
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Acceso ${titulo}</title>

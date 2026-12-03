@@ -40,7 +40,8 @@ const MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace';
 const VERDE = '#2f6e4f', TEXTO = '#1f2a24', SUAVE = '#5d6b63', CAJA = '#f5f2eb';
 
 // datos: { nombre, subtitulo, cabecera, pagina, email, qr (dataURL),
-//          qrTitulo, qrTexto, pasos: [texto], pie }
+//          qrTitulo, qrTexto, pasos: [texto], pie,
+//          instalar: { titulo, bloques: [[rotulo, texto]] } (opcional) }
 // Devuelve un Blob PNG.
 export async function tarjetaComoImagen(d) {
   const W = 600, M = 28, ESC = 2;
@@ -107,6 +108,25 @@ export async function tarjetaComoImagen(d) {
       t(`${i + 1}.`, M, y, `15px ${F}`, TEXTO);
       for (const l of ls) { t(l, M + 22, y, `15px ${F}`, TEXTO); y += 21; }
       y += 3;
+    }
+
+    // Recuadro opcional: cómo poner el icono de la app en el celular.
+    if (d.instalar) {
+      y += 8;
+      const ancho = W - 2 * M - 28;
+      ctx.font = `14px ${F}`;
+      const bloques = d.instalar.bloques.map(([rot, txt]) => [rot, lineas(ctx, txt, ancho)]);
+      const alto = 16 + 22 + bloques.reduce((a, [, ls]) => a + 20 + ls.length * 19 + 6, 0) + 6;
+      if (dibujar) { ctx.fillStyle = '#eef5f0'; rectRedondo(ctx, M, y, W - 2 * M, alto, 10); ctx.fill(); }
+      let yi = y + 16 + 14;
+      t(d.instalar.titulo, M + 14, yi, `700 15px ${F}`, VERDE);
+      yi += 8;
+      for (const [rot, ls] of bloques) {
+        yi += 20; t(rot, M + 14, yi, `700 14px ${F}`, TEXTO);
+        for (const l of ls) { yi += 19; t(l, M + 14, yi, `14px ${F}`, TEXTO); }
+        yi += 6;
+      }
+      y += alto + 4;
     }
 
     // Pie.
