@@ -1392,3 +1392,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 /* Propietarios: eliminar la ficha va aparte, al final de Editar (solo fichas creadas por error). */
 .prop-eliminar { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--borde, #ddd); }
 .prop-eliminar p { margin: 0 0 8px; font-size: .85rem; color: var(--texto-suave); }
+
+/* Cuotas: aviso en lugar de «Eliminar» y registro de cuotas eliminadas. */
+.nota-chica { font-size: .82rem; color: var(--texto-suave); align-self: center; }
+.cuotas-eliminadas { margin-top: 18px; }
+.cuotas-eliminadas summary { cursor: pointer; font-weight: 600; color: var(--texto-suave); padding: 8px 0; }

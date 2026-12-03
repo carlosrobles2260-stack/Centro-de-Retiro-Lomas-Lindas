@@ -572,6 +572,24 @@ CREATE TABLE IF NOT EXISTS directiva (
   orden      INTEGER NOT NULL DEFAULT 0,
   creado_en  ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
+
+-- Registro de cuotas eliminadas por error (sin pagos): qué se borró, quién y por qué.
+-- Sin claves foráneas a propósito: el registro se conserva aunque cambie la ficha.
+CREATE TABLE IF NOT EXISTS cuotas_eliminadas (
+  id                   ${T.id},
+  factura_id           INTEGER,
+  propietario_id       INTEGER,
+  propietario_nombre   TEXT,
+  carnet               TEXT,
+  concepto             TEXT,
+  monto                ${T.num},
+  fecha_emision        TEXT,
+  fecha_vencimiento    TEXT,
+  motivo               TEXT NOT NULL,
+  eliminado_por        INTEGER,
+  eliminado_por_nombre TEXT,
+  eliminado_en         ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
 `;
 
 // Crea el esquema (idempotente).

@@ -45,6 +45,11 @@ router.get('/', ah(async (req, res) => {
 }));
 
 // GET /api/facturas/:id  (incluye pagos)
+// GET /api/facturas/eliminadas  Registro de cuotas eliminadas (las más recientes primero).
+router.get('/eliminadas', ah(async (req, res) => {
+  res.json(await db.all('SELECT * FROM cuotas_eliminadas ORDER BY eliminado_en DESC, id DESC LIMIT 200'));
+}));
+
 router.get('/:id', ah(async (req, res) => {
   const factura = await db.get(SELECT_FACTURA + ' WHERE f.id = ?', [req.params.id]);
   if (!factura) return res.status(404).json({ error: 'No encontrada' });
@@ -134,16 +139,14 @@ router.put('/:id', ah(async (req, res) => {
   res.json(await db.get(SELECT_FACTURA + ' WHERE f.id = ?', [req.params.id]));
 }));
 
-// DELETE /api/facturas/:id  (no se puede eliminar una cuota con saldo pendiente: eso sería condonar)
+// DELETE /api/facturas/:id  { motivo }
+// Solo cuotas SIN pagos (creadas por error). Con pagos nunca: la base de datos
+// se llevaría sus pagos (ON DELETE CASCADE) y se perdería el historial de cobros.
+// Como borrar una cuota pendiente equivale a dejar de cobrarla, se exige el motivo
+// y queda registrada en cuotas_eliminadas (qué, quién, cuándo y por qué).
 router.delete('/:id', ah(async (req, res) => {
   const factura = await db.get(SELECT_FACTURA + ' WHERE f.id = ?', [req.params.id]);
   if (!factura) return res.status(404).json({ error: 'No encontrada' });
-  const saldo = efectivo(factura) - Number(factura.pagado);
-  if (saldo > 0.001) {
-    return res.status(403).json({ error: 'No se puede eliminar una cuota con saldo pendiente (no se permite condonar deudas).' });
-  }
-  // Con pagos registrados tampoco: al borrarla, la base de datos se llevaría sus
-  // pagos (ON DELETE CASCADE) y se perdería el historial de cobros.
   const pagos = await db.get('SELECT COUNT(*) AS n, COALESCE(SUM(monto),0) AS total FROM pagos WHERE factura_id = ?', [factura.id]);
   if (Number(pagos.n) > 0) {
     const total = Number(pagos.total).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -152,7 +155,23 @@ router.delete('/:id', ah(async (req, res) => {
         + 'Se conserva para no perder el historial de cobros del propietario.',
     });
   }
-  await db.run('DELETE FROM facturas WHERE id = ?', [req.params.id]);
+  const motivo = String(req.body?.motivo || '').trim();
+  if (motivo.length < 5) {
+    return res.status(400).json({ error: 'Indica el motivo por el que se elimina la cuota (por ejemplo: «creada por error, duplicada»). Queda registrado.' });
+  }
+  const prop = factura.propietario_id
+    ? await db.get('SELECT carnet FROM propietarios WHERE id = ?', [factura.propietario_id])
+    : null;
+  await db.run(
+    `INSERT INTO cuotas_eliminadas (factura_id, propietario_id, propietario_nombre, carnet, concepto, monto,
+       fecha_emision, fecha_vencimiento, motivo, eliminado_por, eliminado_por_nombre)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [factura.id, factura.propietario_id, factura.propietario_nombre || null, prop?.carnet || null, factura.concepto,
+      Number(factura.monto), factura.fecha_emision ? String(factura.fecha_emision).slice(0, 10) : null,
+      factura.fecha_vencimiento ? String(factura.fecha_vencimiento).slice(0, 10) : null,
+      motivo.slice(0, 500), req.usuario?.id || null, req.usuario?.nombre || null]
+  );
+  await db.run('DELETE FROM facturas WHERE id = ?', [factura.id]);
   res.json({ ok: true });
 }));
 

@@ -17,6 +17,7 @@ export default function Facturas() {
   const [pagina, setPagina] = useState(1);
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
+  const [verEliminadas, setVerEliminadas] = useState(0); // 0 = cerrado; cambia para recargar
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -36,11 +37,19 @@ export default function Facturas() {
   useEffect(() => { setPagina(1); }, [filtroEstado]);
   useEffect(() => { api.get('/propietarios').then(setPropietarios).catch(() => {}); }, []);
 
+  // Solo cuotas sin pagos (creadas por error). Se pide el motivo y queda en el
+  // registro de «Cuotas eliminadas», porque borrar una cuota es dejar de cobrarla.
   async function eliminar(f) {
-    if (!confirm('¿Eliminar esta factura?\n\nSolo se puede eliminar una cuota sin saldo pendiente y sin pagos registrados.')) return;
+    const motivo = prompt(
+      `Eliminar la cuota «${f.concepto}» de ${f.propietario_nombre || 'este propietario'} (${dinero(f.monto)}).\n\n`
+      + 'Solo para cuotas creadas por error y sin pagos. Escribe el motivo (queda registrado):',
+    );
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { alert('Escribe el motivo (al menos 5 letras), por ejemplo: «creada por error, duplicada».'); return; }
     try {
-      await api.del(`/facturas/${f.id}`);
+      await api.del(`/facturas/${f.id}`, { motivo: motivo.trim() });
       cargar();
+      setVerEliminadas((v) => (v ? v + 1 : v)); // refresca el registro si está abierto
     } catch (e) {
       // Antes el rechazo del servidor no se mostraba y parecía que no pasaba nada.
       alert(e.message);
@@ -102,7 +111,10 @@ export default function Facturas() {
                   </div>
                   {escribe && <div className="inc-acc">
                     {abierta && <button onClick={() => setModalPago(f)}>Registrar pago</button>}
-                    <button className="peligro" onClick={() => eliminar(f)}>Eliminar</button>
+                    {/* Con pagos no se puede borrar (se perdería el historial de cobros). */}
+                    {Number(f.pagado) > 0.001
+                      ? <span className="nota-chica">Tiene pagos: no se puede eliminar</span>
+                      : <button className="peligro" onClick={() => eliminar(f)}>Eliminar</button>}
                   </div>}
                 </article>
               );
@@ -112,6 +124,11 @@ export default function Facturas() {
       </div>
 
       {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} etiqueta="factura" onCambio={setPagina} />}
+
+      <details className="cuotas-eliminadas" onToggle={(e) => setVerEliminadas(e.currentTarget.open ? Date.now() : 0)}>
+        <summary>🗂️ Cuotas eliminadas por error (registro)</summary>
+        {verEliminadas ? <RegistroEliminadas clave={verEliminadas} /> : null}
+      </details>
 
       {modalNueva && (
         <ModalNuevaFactura
@@ -226,6 +243,40 @@ function ModalPago({ factura, onCerrar, onGuardado }) {
           <button type="submit">Registrar pago</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+// Registro de cuotas eliminadas: qué se borró, de quién, quién lo hizo y por qué.
+function RegistroEliminadas({ clave }) {
+  const [filas, setFilas] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    api.get('/facturas/eliminadas').then(setFilas).catch((e) => setError(e.message));
+  }, [clave]);
+  if (error) return <p className="error">{error}</p>;
+  if (!filas) return <div className="cargando">Cargando…</div>;
+  if (!filas.length) return <p className="descripcion">No se ha eliminado ninguna cuota.</p>;
+  return (
+    <div className="tabla-wrap">
+      {/* tabla-resp: en el celular cada fila se ve como una tarjeta. */}
+      <table className="tabla-resp">
+        <thead>
+          <tr><th>Propietario</th><th>Cuota</th><th>Monto</th><th>Motivo</th><th>Eliminada</th><th>Por</th></tr>
+        </thead>
+        <tbody>
+          {filas.map((r) => (
+            <tr key={r.id}>
+              <td data-label="Propietario">{r.propietario_nombre || '—'}{r.carnet ? ` · Carnet ${r.carnet}` : ''}</td>
+              <td data-label="Cuota">{r.concepto}{r.fecha_emision ? ` (${fecha(r.fecha_emision)})` : ''}</td>
+              <td data-label="Monto">{dinero(r.monto)}</td>
+              <td data-label="Motivo">{r.motivo}</td>
+              <td data-label="Eliminada">{fecha(r.eliminado_en)}</td>
+              <td data-label="Por">{r.eliminado_por_nombre || '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
