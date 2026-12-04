@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { fechaHora, Badge, edad } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
+import PersonasDentro from '../components/PersonasDentro.jsx';
 
 const ESTADOS = [
   { valor: 'pendiente', label: 'Pendiente' },
@@ -150,6 +151,8 @@ export default function Visitas() {
           {escribe && <button onClick={() => { setVisitantePre(null); setModal(true); }}>+ Registrar visita</button>}
         </div>
       </div>
+
+      <PersonasDentro />
 
       <div className="barra">
         <div className="filtros">

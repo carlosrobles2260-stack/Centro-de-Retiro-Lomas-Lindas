@@ -3,6 +3,7 @@ import db, { generarCodigo } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
+import { invitadosDentro } from '../presencia.js';
 
 const router = Router();
 
@@ -96,7 +97,12 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
       ORDER BY id DESC`,
     [propId, ...deQuien(req).params]
   );
-  res.json(invitados);
+  // ¿Cuáles están dentro ahora y con cuántos acompañantes entraron?
+  const dentro = await invitadosDentro(invitados.map((i) => Number(i.id)));
+  res.json(invitados.map((i) => {
+    const d = dentro.get(Number(i.id));
+    return { ...i, dentro: !!d, dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0 };
+  }));
 }));
 
 // POST /api/mi-cuenta/invitados -> crea la credencial de acceso de un invitado.

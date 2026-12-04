@@ -234,6 +234,29 @@ function VotacionDirectiva() {
 
 // Autorizar invitados: el propietario genera la credencial QR de su invitado
 // y la comparte (p. ej. por WhatsApp). El invitado la presenta en el portón.
+// Totales de los invitados del residente: cuántas personas autorizó en total
+// (invitados + acompañantes) y cuántas están dentro del residencial ahora.
+function ResumenInvitados({ lista }) {
+  const acomp = lista.reduce((s, v) => s + (Number(v.acompanantes) || 0), 0);
+  const adentro = lista.filter((v) => v.dentro);
+  const personasDentro = adentro.reduce((s, v) => s + 1 + (Number(v.acompanantes_dentro) || 0), 0);
+  const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  return (
+    <div className="mc-inv-resumen">
+      <div>
+        <span className="mc-inv-resumen-num">{lista.length + acomp}</span>
+        <span>{lista.length + acomp === 1 ? 'persona autorizada' : 'personas autorizadas'}</span>
+        <small>{pl(lista.length, 'invitado', 'invitados')}{acomp > 0 ? ` + ${pl(acomp, 'acompañante', 'acompañantes')}` : ''}</small>
+      </div>
+      <div className={personasDentro > 0 ? 'activo' : ''}>
+        <span className="mc-inv-resumen-num">{personasDentro}</span>
+        <span>dentro ahora</span>
+        <small>{adentro.length > 0 ? pl(adentro.length, 'invitado', 'invitados') + ' en el residencial' : 'ninguno en el residencial'}</small>
+      </div>
+    </div>
+  );
+}
+
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
   const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
@@ -308,11 +331,13 @@ function AutorizarInvitado() {
       {lista.length > 0 && (
         <div className="mc-inv-lista">
           <h3>Invitados autorizados</h3>
+          <ResumenInvitados lista={lista} />
           {lista.map((v) => (
             <div key={v.id} className="mc-inv-item">
               <div>
                 <strong>{v.nombre}</strong>
                 {Number(v.acompanantes) > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
+                {v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
                 <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">

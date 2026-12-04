@@ -5,6 +5,8 @@ import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase } from '../acceso.js';
+import { personasDentro } from '../presencia.js';
+import { puede } from '../permisos.js';
 
 const router = Router();
 
@@ -116,6 +118,14 @@ router.post('/resolver', requiereRol('seguridad', 'supervisor', 'jefe_garita', '
   } catch {
     res.status(400).json({ error: 'El QR no es válido o ya venció. Pide al visitante que abra su credencial de nuevo.' });
   }
+}));
+
+// GET /api/acceso/dentro -> personas dentro ahora, agrupadas por propietario
+// (invitados + acompañantes, familiares, empleados + dependientes). Lo ve quien
+// puede consultar las visitas (garita, supervisor, oficina, Presidencia).
+router.get('/dentro', ah(async (req, res) => {
+  if (!puede(req.usuario?.rol, 'visitas', 'leer')) return res.status(403).json({ error: 'No tienes permiso para esta acción' });
+  res.json(await personasDentro());
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).

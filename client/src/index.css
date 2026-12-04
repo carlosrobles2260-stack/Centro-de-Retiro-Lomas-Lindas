@@ -1425,3 +1425,29 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .boton-escanear-icono { font-size: 34px; line-height: 1; }
 .boton-escanear strong { display: block; font-size: 20px; }
 .boton-escanear small { display: block; font-size: 13px; opacity: .9; margin-top: 2px; }
+
+/* ===== Personas dentro ahora, por propietario (garita y oficina) ===== */
+.dentro-card { margin-bottom: 16px; }
+.dentro-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dentro-cab h3 { margin: 0; font-size: 17px; }
+.dentro-total { display: inline-block; min-width: 34px; padding: 2px 10px; border-radius: 999px; background: var(--verde); color: #fff; text-align: center; }
+.dentro-vacio { color: var(--texto-suave); margin: 10px 0 0; }
+.dentro-lista { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.dentro-grupo { border: 1px solid var(--borde, #e2e6ea); border-radius: 10px; padding: 0; overflow: hidden; }
+.dentro-grupo summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.dentro-grupo summary::-webkit-details-marker { display: none; }
+.dentro-grupo[open] summary { background: var(--verde-muy-claro); }
+.dentro-prop { min-width: 0; }
+.dentro-desglose { display: block; font-size: 13px; color: var(--texto-suave); margin-top: 2px; }
+.dentro-num { flex: none; font-size: 20px; font-weight: 700; color: var(--verde); min-width: 36px; text-align: right; }
+.dentro-grupo ul { margin: 0; padding: 8px 14px 10px 14px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.dentro-suave { color: var(--texto-suave); }
+.dentro-viejo { color: #b45309; font-weight: 600; }
+.dentro-nota { font-size: 12px; color: var(--texto-suave); margin: 10px 0 0; }
+
+/* Resumen de invitados en el portal del residente */
+.mc-inv-resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.mc-inv-resumen > div { border: 1px solid var(--borde, #e2e6ea); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.mc-inv-resumen > div.activo { border-color: var(--verde); background: var(--verde-muy-claro); }
+.mc-inv-resumen-num { font-size: 26px; font-weight: 700; color: var(--verde); line-height: 1.1; }
+.mc-inv-resumen small { color: var(--texto-suave); font-size: 12px; }

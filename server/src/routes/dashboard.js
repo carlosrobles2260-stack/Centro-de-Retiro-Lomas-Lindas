@@ -3,6 +3,7 @@ import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { veFinanzas, puede } from '../permisos.js';
 import { calcularNomina } from './nomina.js';
+import { personasDentro } from '../presencia.js';
 
 const router = Router();
 
@@ -14,7 +15,8 @@ router.get('/', ah(async (req, res) => {
   const unico = async (sql, params = []) => (await db.get(sql, params)) || {};
 
   const visitasHoy = (await unico(`SELECT COUNT(*) AS n FROM visitas WHERE ${SQL.diaRD('creado_en')} = ?`, [hoy])).n;
-  const visitasDentro = (await unico("SELECT COUNT(*) AS n FROM visitas WHERE estado = 'dentro'")).n;
+  // Personas dentro ahora (Portón + garita, con acompañantes y empleados).
+  const visitasDentro = puede(req.usuario?.rol, 'visitas', 'leer') ? (await personasDentro()).total : 0;
   const visitasPendientes = (await unico("SELECT COUNT(*) AS n FROM visitas WHERE estado = 'pendiente'")).n;
 
   const incidentesAbiertos = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE estado != 'cerrado'")).n;
