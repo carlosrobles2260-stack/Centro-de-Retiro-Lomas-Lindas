@@ -29,7 +29,7 @@ export function generarQrBuffer(codigo) {
 // Página web pública de la credencial (para abrir desde un enlace / WhatsApp).
 // El QR es DINÁMICO: la imagen se renueva sola cada pocos segundos (pase de
 // corta vida), de modo que una captura de pantalla caduca y no se reutiliza.
-export function paginaCredencialHTML(v) {
+export function paginaCredencialHTML(v, { datos = null } = {}) {
   const logo = logoDataUrl();
   const cod = encodeURIComponent(v.codigo || '');
   return `<!doctype html>
@@ -54,6 +54,20 @@ export function paginaCredencialHTML(v) {
   @keyframes lat { 50% { opacity: .25; } }
   .nombre { font-size: 22px; font-weight: 700; color: #1f2a24; margin: 14px 0 2px; }
   .dato { color: #5d6b63; font-size: 14px; }
+  /* Datos que completa el invitado (cédula y placa) */
+  .datos { margin-top: 18px; text-align: left; background: #f3f8f5; border: 1px solid #cfe3d7; border-radius: 14px; padding: 14px; }
+  .datos h2 { font-size: 16px; color: #1f2a24; margin: 0 0 4px; }
+  .datos p { font-size: 13px; color: #5d6b63; margin: 0 0 10px; }
+  .datos label { display: block; font-size: 13px; font-weight: 700; color: #1f2a24; margin: 10px 0 4px; }
+  .datos input[type=text] { width: 100%; box-sizing: border-box; font-size: 20px; font-weight: 700; letter-spacing: 1px; padding: 10px; border: 1px solid #b9cfc2; border-radius: 10px; text-transform: uppercase; }
+  .datos .chk { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 8px; }
+  .datos .chk input { width: 20px; height: 20px; }
+  .datos .enlace { background: none; border: 0; color: #2f6e4f; text-decoration: underline; font-size: 13px; padding: 4px 0; cursor: pointer; }
+  .datos .aviso { font-size: 13px; margin-top: 4px; font-weight: 700; }
+  .datos .aviso.mal { color: #b45309; } .datos .aviso.bien { color: #2f6e4f; }
+  .datos button.guardar { width: 100%; margin-top: 14px; background: #2f6e4f; color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 800; }
+  .datos .error { color: #b02020; font-weight: 700; font-size: 14px; margin-top: 10px; }
+  .listos { margin-top: 16px; background: #e8f3ec; color: #2f6e4f; border-radius: 12px; padding: 10px; font-weight: 700; font-size: 14px; }
 </style></head>
 <body><div class="carnet">
   ${logo ? `<img class="logo" src="${logo}" alt="Lomas Lindas" />` : '<h1>Centro de Retiro Lomas Lindas</h1>'}
@@ -71,6 +85,7 @@ export function paginaCredencialHTML(v) {
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:8px;font-weight:700;color:#1f2a24">👥 Viene con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
   ${v.placa_vehiculo ? `<div class="dato" style="margin-top:4px;font-weight:700;color:#1f2a24">🚗 Vehículo: ${escape(v.placa_vehiculo)}</div>` : ''}
   ${v.dependientes?.length ? `<div class="dato" style="margin-top:8px">Puede entrar con: ${v.dependientes.map((d) => escape(d.nombre) + (d.parentesco ? ' (' + escape(d.parentesco) + ')' : '')).join(', ')}</div>` : ''}
+  ${formularioDatos(datos, v)}
   <p class="dato" style="margin-top:18px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
 </div>
 <script>
@@ -79,6 +94,98 @@ export function paginaCredencialHTML(v) {
   setInterval(function () { img.src = '/pase/${cod}.png?t=' + Date.now(); }, 25000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) img.src = '/pase/${cod}.png?t=' + Date.now(); });
 </script></body></html>`;
+}
+
+// Cuadro para que el invitado complete su cédula y la placa (o «✓ listos»).
+function formularioDatos(datos, v) {
+  if (!datos) return '';
+  if (!datos.puede_cedula && !datos.puede_placa) {
+    if (!datos.listo) return '';
+    return `<div class="listos">✓ ${datos.ya_entro ? 'Tus datos están registrados' : 'Tus datos están listos para entrar'}</div>`;
+  }
+  const cod = encodeURIComponent(v.codigo || '');
+  // Ya completó sus datos y aún no entra: solo puede corregir la placa.
+  const soloPlaca = datos.listo && !datos.puede_cedula;
+  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div>' : ''}
+  <form class="datos" id="datos" autocomplete="off">
+    <h2>${soloPlaca ? '🚗 ¿Vienes en otro carro?' : '📝 Completa tus datos para entrar más rápido'}</h2>
+    <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar.'}</p>
+    ${datos.puede_cedula ? `
+      <label for="cedula" id="lbl-cedula">🪪 Tu cédula</label>
+      <input type="text" id="cedula" inputmode="numeric" maxlength="20" placeholder="000-0000000-0" />
+      <div class="aviso" id="aviso-cedula"></div>
+      <button type="button" class="enlace" id="cambio-doc">¿Eres extranjero? Escribe tu pasaporte</button>
+      <p style="margin:4px 0 0">La cédula solo se puede escribir una vez.</p>` : `
+      <div class="dato" style="margin-top:6px">🪪 Cédula registrada ✓</div>`}
+    ${datos.puede_placa ? `
+      <label for="placa">🚗 Placa del carro en que vienes</label>
+      <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" value="${escape(v.placa_vehiculo || '')}" />
+      <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
+    <div class="error" id="error-datos"></div>
+    <button type="submit" class="guardar" id="guardar">${soloPlaca ? 'Cambiar placa' : 'Guardar mis datos'}</button>
+  </form>
+  <script>
+  (function () {
+    var f = document.getElementById('datos'), ced = document.getElementById('cedula'), placa = document.getElementById('placa');
+    var aPie = document.getElementById('a-pie'), err = document.getElementById('error-datos'), btn = document.getElementById('guardar');
+    var pasaporte = false;
+    // Misma revisión que en la garita: 11 dígitos y dígito verificador (Luhn).
+    function revisar(s) {
+      s = String(s || '').trim().toUpperCase();
+      if (!s) return { vacio: true };
+      if (pasaporte || /[A-Z]/.test(s)) {
+        var p = s.replace(/[^A-Z0-9]/g, '');
+        return (p.length < 5 || p.length > 15) ? { error: 'El pasaporte tiene entre 5 y 15 letras o números.' } : { valor: p };
+      }
+      var d = s.replace(/\D/g, '');
+      if (d.length !== 11) return { error: 'La cédula tiene 11 dígitos (van ' + d.length + ').' };
+      var suma = 0;
+      for (var i = 0; i < 10; i++) { var n = Number(d[i]) * (i % 2 === 0 ? 1 : 2); if (n > 9) n -= 9; suma += n; }
+      var valor = d.slice(0, 3) + '-' + d.slice(3, 10) + '-' + d.slice(10);
+      return (10 - (suma % 10)) % 10 === Number(d[10]) ? { valor: valor } : { valor: valor, aviso: 'El último dígito no cuadra: revisa que esté bien escrita.' };
+    }
+    function pintar() {
+      if (!ced) return;
+      var r = revisar(ced.value), a = document.getElementById('aviso-cedula');
+      a.className = 'aviso ' + (r.error || r.aviso ? 'mal' : 'bien');
+      a.textContent = r.vacio ? '' : (r.error || r.aviso) ? '⚠ ' + (r.error || r.aviso) : '✓ ' + r.valor;
+    }
+    if (ced) {
+      ced.addEventListener('input', pintar);
+      document.getElementById('cambio-doc').addEventListener('click', function () {
+        pasaporte = !pasaporte; ced.value = ''; pintar();
+        ced.setAttribute('inputmode', pasaporte ? 'text' : 'numeric');
+        ced.placeholder = pasaporte ? 'Ej.: AB1234567' : '000-0000000-0';
+        document.getElementById('lbl-cedula').textContent = pasaporte ? '🪪 Tu pasaporte' : '🪪 Tu cédula';
+        this.textContent = pasaporte ? 'Tengo cédula dominicana' : '¿Eres extranjero? Escribe tu pasaporte';
+      });
+    }
+    if (aPie) aPie.addEventListener('change', function () { placa.disabled = aPie.checked; if (aPie.checked) placa.value = ''; });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); err.textContent = '';
+      var cuerpo = {};
+      if (ced && ced.value.trim()) {
+        var r = revisar(ced.value);
+        if (r.error) { err.textContent = r.error; return; }
+        if (r.aviso && !confirm('El último dígito de la cédula no cuadra. ¿Está bien escrita? Solo se puede guardar una vez.')) return;
+        cuerpo.documento = r.valor;
+      }
+      if (placa) {
+        if (aPie && aPie.checked) cuerpo.a_pie = true;
+        else if (placa.value.trim()) cuerpo.placa = placa.value;
+      }
+      if (!cuerpo.documento && cuerpo.placa === undefined && !cuerpo.a_pie) { err.textContent = 'Escribe tu cédula o la placa.'; return; }
+      btn.disabled = true; btn.textContent = 'Guardando…';
+      fetch('/credencial/${cod}/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (x.ok) { location.reload(); return; }
+          err.textContent = x.j.error || 'No se pudo guardar.'; btn.disabled = false; btn.textContent = 'Guardar mis datos';
+        })
+        .catch(function () { err.textContent = 'Sin conexión. Intenta de nuevo.'; btn.disabled = false; btn.textContent = 'Guardar mis datos'; });
+    });
+  })();
+  </script>`;
 }
 
 // Cuerpo HTML del correo con la credencial (el QR va como imagen adjunta cid:qr).

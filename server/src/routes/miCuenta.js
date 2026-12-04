@@ -93,7 +93,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,

@@ -276,7 +276,7 @@ function AutorizarInvitado() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0 });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim() });
       setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
       cargar();
     } catch (err) { setError(err.message); }
@@ -286,10 +286,12 @@ function AutorizarInvitado() {
     if (!confirm('¿Eliminar esta autorización? El invitado ya no podrá entrar con esa credencial.')) return;
     try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
-  function compartir(nombre, codigo, acompanantes = 0) {
+  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false) {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
-    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con} Preséntala en la entrada: ${credUrl(codigo)}`;
+    // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
+    const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del carro para entrar más rápido.' : '';
+    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con}${completa} Preséntala en la entrada: ${credUrl(codigo)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
   }
   function copiar(codigo) {
@@ -321,7 +323,7 @@ function AutorizarInvitado() {
           <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
             <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
           </div>
@@ -337,11 +339,12 @@ function AutorizarInvitado() {
               <div>
                 <strong>{v.nombre}</strong>
                 {Number(v.acompanantes) > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
+                {v.datos_invitado_en && !v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>✓ Completó sus datos</span>}
                 {v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
-                <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.codigo}</span>
+                <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes)}>WhatsApp</button>
+                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo)}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
               </div>

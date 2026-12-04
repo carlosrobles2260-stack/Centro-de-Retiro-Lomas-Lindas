@@ -83,9 +83,25 @@ app.get('/credencial/:codigo', async (req, res) => {
       }
     }
     if (!v) return res.status(404).send('<h1>Credencial no encontrada</h1>');
-    res.type('html').send(paginaCredencialHTML(v));
+    // Invitado: puede completar su cédula y placa desde aquí (ver datosInvitado.js).
+    const { estadoDatosInvitado } = await import('./datosInvitado.js');
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(paginaCredencialHTML(v, { datos: await estadoDatosInvitado(v) }));
   } catch (e) {
     res.status(500).send('Error al generar la credencial');
+  }
+});
+
+// El invitado guarda su cédula / placa desde su credencial pública.
+app.post('/credencial/:codigo/datos', async (req, res) => {
+  try {
+    const { guardarDatosInvitado } = await import('./datosInvitado.js');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const r = await guardarDatosInvitado(String(req.params.codigo), req.body || {}, ip);
+    res.status(r.status).json(r.ok ? { ok: true } : { error: r.error });
+  } catch (e) {
+    console.error('Datos del invitado:', e);
+    res.status(500).json({ error: 'No se pudieron guardar los datos. Intenta de nuevo.' });
   }
 });
 

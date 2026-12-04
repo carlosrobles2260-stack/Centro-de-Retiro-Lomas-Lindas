@@ -827,6 +827,10 @@ if (!(await tieneColumna('accesos', 'documento_verificado'))) {
 if (!(await tieneColumna('visitas', 'documento'))) {
   await db.exec('ALTER TABLE visitas ADD COLUMN documento TEXT');
 }
+// Cuándo el invitado completó su cédula / placa desde su credencial.
+if (!(await tieneColumna('visitantes', 'datos_invitado_en'))) {
+  await db.exec(`ALTER TABLE visitantes ADD COLUMN datos_invitado_en ${client === 'postgres' ? 'TIMESTAMPTZ' : 'TEXT'}`);
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');
