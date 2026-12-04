@@ -562,11 +562,11 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       <div className="card mc-capacitacion">
         <div>
           <strong>Aprende a usar tu portal</strong>
-          <p className="descripcion">Guía paso a paso con fotos de todo tu portal, y un curso corto: autorizar invitados, tu pase de acceso{esInq ? '' : ' y tus cuotas'}.</p>
+          <p className="descripcion">La guía resumida tiene lo esencial: invitar por WhatsApp, tu pase, avisar a la garita{esInq ? '' : ' y tus cuotas'}. La guía con fotos explica todo el portal.</p>
         </div>
         <div className="mc-cap-botones">
           <a className="primario-link" href={esInq ? '/guia-inquilino.html' : '/guia-propietario.html'} target="_blank" rel="noreferrer">📘 Guía con fotos</a>
-          <a className="secundario-link" href="/capacitacion-propietarios.html" target="_blank" rel="noreferrer">Curso corto</a>
+          <a className="secundario-link" href={esInq ? '/guia-resumida.html?inquilino' : '/guia-resumida.html'} target="_blank" rel="noreferrer">Guía resumida</a>
         </div>
       </div>
     </>
