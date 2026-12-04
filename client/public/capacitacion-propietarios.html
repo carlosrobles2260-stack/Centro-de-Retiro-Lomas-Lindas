@@ -119,20 +119,29 @@
     <section class="leccion" data-idx="3" hidden>
       <h2><span class="lec-ico">🧑‍🤝‍🧑</span> Autorizar un invitado <span class="badge">Importante</span></h2>
       <div class="lec-cuerpo">
-        <p>Puedes <strong>autorizar a tus invitados tú mismo</strong>, sin llamar a la caseta. El sistema genera su credencial y tú se la compartes.</p>
-        <h4>Paso a paso</h4>
+        <p>Puedes <strong>autorizar a tus invitados tú mismo</strong>, sin llamar a la caseta. Hay dos formas; la primera es la más fácil.</p>
+        <h4>La forma más fácil: Invitar por WhatsApp</h4>
+        <p>No tienes que escribir el nombre ni la cédula: <strong>tu invitado los escribe</strong>.</p>
         <ol>
-          <li>Entra a la sección <strong>"Autorizar invitados"</strong>.</li>
-          <li>Escribe el <strong>nombre</strong> del invitado (y si quieres, documento, teléfono o placa del vehículo).</li>
-          <li>Presiona <strong>"Generar credencial"</strong>.</li>
-          <li>Comparte la credencial: botón <strong>"Compartir por WhatsApp"</strong>, <strong>"Copiar enlace"</strong> o <strong>"Ver credencial"</strong>.</li>
-          <li>Tu invitado <strong>presenta esa credencial en el portón</strong> para entrar.</li>
+          <li>En el <strong>Inicio</strong> (o en <strong>Invitados</strong>) toca el botón verde <strong>«Invitar por WhatsApp»</strong>.</li>
+          <li>Con <strong>− y +</strong> indica cuántas personas vienen <strong>además</strong> de tu invitado. Si viene solo, déjalo así.</li>
+          <li>Toca <strong>«Enviar por WhatsApp»</strong>. Se abre WhatsApp: <strong>elige a la persona</strong> y toca enviar, como siempre.</li>
+          <li>Tu invitado abre el enlace y escribe <strong>su nombre, su cédula y la placa</strong> del carro. Al tocar <strong>«Guardar mis datos»</strong> le aparece <strong>su código QR</strong>.</li>
+          <li>Tu invitado <strong>muestra ese código en el portón</strong> para entrar.</li>
         </ol>
-        <p>En <strong>"Invitados autorizados"</strong> ves los que ya creaste. Si alguien ya no vendrá, puedes <strong>quitar</strong> su credencial.</p>
-        <div class="tip">💡 El invitado no puede entrar dos veces con la misma credencial sin registrar su salida (control de reingreso).</div></div>
+        <div class="nota">⏳ Mientras tu invitado no escriba su nombre, en tu lista aparece <strong>«📲 Invitación enviada · esperando sus datos»</strong> y <strong>todavía no tiene código para entrar</strong>: el portón no lo deja pasar. Si no lo encuentra, vuelve a enviarle el enlace con el botón <strong>WhatsApp</strong> de la lista.</div>
+        <h4>O escribe tú sus datos</h4>
+        <ol>
+          <li>Entra a <strong>Invitados</strong> y, debajo del botón verde, escribe el <strong>nombre y apellido</strong> del invitado. Con <strong>«📇 Contactos»</strong> puedes traerlo de tu agenda.</li>
+          <li>Si quieres, agrega su cédula, teléfono y placa del vehículo.</li>
+          <li>Toca <strong>«Generar credencial»</strong> y compártela con el botón <strong>WhatsApp</strong>.</li>
+        </ol>
+        <p>En <strong>«Invitados autorizados»</strong> ves los que ya creaste. Si alguien ya no vendrá, toca <strong>«Quitar»</strong>.</p>
+        <div class="tip">💡 El invitado no puede entrar dos veces con la misma credencial sin registrar su salida (control de reingreso).</div>
+        <div class="tip">📘 Para explicárselo a un propietario, usa la <a href="/guia-resumida.html" target="_blank" rel="noreferrer">Guía breve</a>: tiene fotos de cada paso.</div></div>
       <div class="practica">
         <h4>✍️ Marca lo que practicaste</h4>
-        <label class="chk"><input type="checkbox" data-lec="3" data-task="0"> <span>Autoricé un invitado de prueba</span></label><label class="chk"><input type="checkbox" data-lec="3" data-task="1"> <span>Compartí (o copié) su credencial</span></label><label class="chk"><input type="checkbox" data-lec="3" data-task="2"> <span>Vi cómo quitar una credencial</span></label>
+        <label class="chk"><input type="checkbox" data-lec="3" data-task="0"> <span>Invité a alguien con «Invitar por WhatsApp»</span></label><label class="chk"><input type="checkbox" data-lec="3" data-task="1"> <span>Vi en mi lista cuándo escribió sus datos</span></label><label class="chk"><input type="checkbox" data-lec="3" data-task="2"> <span>Vi cómo quitar una credencial</span></label>
       </div>
     </section>
     <section class="leccion" data-idx="4" hidden>
@@ -163,7 +172,7 @@
 
     <section class="leccion eval" data-idx="6" hidden>
       <h2><span class="lec-ico">🎓</span> Autoevaluación</h2>
-      <p>Responde las 10 preguntas y presiona <strong>Calificar</strong>. Necesitas <strong>70%</strong> para aprobar. Puedes repetirla las veces que quieras.</p>
+      <p>Responde las 11 preguntas y presiona <strong>Calificar</strong>. Necesitas <strong>70%</strong> para aprobar. Puedes repetirla las veces que quieras.</p>
       <div id="quiz"></div>
       <div class="nav">
         <button class="sec" id="btnReiniciar" type="button">Reiniciar respuestas</button>
@@ -184,7 +193,7 @@
 (function(){
   var TOTAL = 6 + 1;
   var actual = 0;
-  var PREG = [{"q":"¿Cómo autorizas a un invitado?","o":["Llamando a la caseta siempre","Desde \"Mi cuenta\", creando su credencial y compartiéndola","No se puede"],"c":1,"e":"Tú generas la credencial del invitado desde tu portal."},{"q":"Una vez creada la credencial del invitado, ¿qué haces?","o":["Nada, entra solo","Se la compartes (ej. por WhatsApp) y la presenta en la entrada","La imprimes y la pegas en el portón"],"c":1,"e":"El invitado la muestra en el portón para entrar."},{"q":"Tu pase de acceso personal es dinámico, es decir…","o":["Es fijo","Se renueva solo; una foto de pantalla no sirve","Solo sirve una vez al año"],"c":1,"e":"Se renueva cada pocos segundos; la captura caduca."},{"q":"¿Debes compartir tu pase de acceso personal?","o":["Sí, con quien sea","No, es personal y tu acceso queda registrado","Solo con el guardia"],"c":1,"e":"El pase personal no se comparte."},{"q":"¿Puedes votar en la elección de la Directiva desde la app?","o":["No, hay que ir en persona","Sí, si estás al día, sin asistir a la asamblea","Solo la Directiva vota"],"c":1,"e":"Los propietarios al día votan a distancia desde la app."},{"q":"El voto en la elección es…","o":["Público","Secreto","Lo ve la administración"],"c":1,"e":"El voto es secreto."},{"q":"¿Dónde ves cuánto debes de cuotas?","o":["No se puede ver","En \"Mi cuenta\", en el estado de cuenta","Solo en la oficina"],"c":1,"e":"Tu saldo y cuotas están en tu portal."},{"q":"Si un invitado ya no vendrá, puedes…","o":["Nada","Quitar / eliminar su credencial","Cambiar tu contraseña"],"c":1,"e":"Puedes revocar la credencial desde \"Invitados autorizados\"."},{"q":"¿Un invitado puede entrar dos veces con la misma credencial sin salir?","o":["Sí, las veces que quiera","No, hay control de reingreso (antipassback)","Solo de noche"],"c":1,"e":"No se permite reingresar sin registrar la salida."},{"q":"¿Qué necesitas para entrar al proyecto por el portón?","o":["Solo decir tu nombre","Tu pase QR desde la app","Una llave física"],"c":1,"e":"Presentas tu pase QR dinámico en el portón."}];
+  var PREG = [{"q":"¿Cuál es la forma más fácil de invitar a alguien?","o":["Llamar a la caseta siempre","Tocar «Invitar por WhatsApp» y enviarle el enlace: el invitado escribe sus datos","No se puede desde el portal"],"c":1,"e":"Con «Invitar por WhatsApp» no escribes nada: el invitado pone su nombre y su cédula."},{"q":"Tu invitado recibió el enlace pero aún no escribe su nombre. ¿Puede entrar?","o":["Sí, con el enlace basta","No: primero escribe su nombre y le aparece su código QR","Solo si llama a la caseta"],"c":1,"e":"Hasta que escribe su nombre no tiene código QR y el portón no lo deja pasar."},{"q":"Una vez creada la credencial del invitado, ¿qué haces?","o":["Nada, entra solo","Se la compartes (ej. por WhatsApp) y la presenta en la entrada","La imprimes y la pegas en el portón"],"c":1,"e":"El invitado la muestra en el portón para entrar."},{"q":"Tu pase de acceso personal es dinámico, es decir…","o":["Es fijo","Se renueva solo; una foto de pantalla no sirve","Solo sirve una vez al año"],"c":1,"e":"Se renueva cada pocos segundos; la captura caduca."},{"q":"¿Debes compartir tu pase de acceso personal?","o":["Sí, con quien sea","No, es personal y tu acceso queda registrado","Solo con el guardia"],"c":1,"e":"El pase personal no se comparte."},{"q":"¿Puedes votar en la elección de la Directiva desde la app?","o":["No, hay que ir en persona","Sí, si estás al día, sin asistir a la asamblea","Solo la Directiva vota"],"c":1,"e":"Los propietarios al día votan a distancia desde la app."},{"q":"El voto en la elección es…","o":["Público","Secreto","Lo ve la administración"],"c":1,"e":"El voto es secreto."},{"q":"¿Dónde ves cuánto debes de cuotas?","o":["No se puede ver","En \"Mi cuenta\", en el estado de cuenta","Solo en la oficina"],"c":1,"e":"Tu saldo y cuotas están en tu portal."},{"q":"Si un invitado ya no vendrá, puedes…","o":["Nada","Quitar / eliminar su credencial","Cambiar tu contraseña"],"c":1,"e":"Puedes revocar la credencial desde \"Invitados autorizados\"."},{"q":"¿Un invitado puede entrar dos veces con la misma credencial sin salir?","o":["Sí, las veces que quiera","No, hay control de reingreso (antipassback)","Solo de noche"],"c":1,"e":"No se permite reingresar sin registrar la salida."},{"q":"¿Qué necesitas para entrar al proyecto por el portón?","o":["Solo decir tu nombre","Tu pase QR desde la app","Una llave física"],"c":1,"e":"Presentas tu pase QR dinámico en el portón."}];
   var seleccion = {};
   var STOR = "capacitacion_propietarios_html";
   function cargar(k,def){ try{ var v=localStorage.getItem(STOR+'_'+k); return v?JSON.parse(v):def; }catch(e){ return def; } }

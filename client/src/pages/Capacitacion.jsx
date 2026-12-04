@@ -31,7 +31,7 @@ const CURSOS = [
   },
   {
     id: 'propietarios', icono: '🏠', titulo: 'Propietarios',
-    desc: 'El portal del propietario: autorizar invitados, el pase de acceso, las cuotas y la votación.',
+    desc: 'El portal del propietario: invitar por WhatsApp, el pase de acceso, las cuotas y la votación. Con autoevaluación.',
     archivo: 'capacitacion-propietarios.html', roles: ['administracion', 'presidente', 'directiva'],
   },
   {
@@ -63,6 +63,11 @@ const CURSOS = [
     id: 'guia_inquilino', icono: '🔑', titulo: 'Guía del Inquilino (con fotos)',
     desc: 'La guía con capturas que usan los inquilinos en su portal (para poder orientarlos).',
     archivo: 'guia-inquilino.html', roles: ['administracion', 'presidente', 'directiva'],
+  },
+  {
+    id: 'guia_breve', icono: '📲', titulo: 'Guía breve del Propietario (con fotos)',
+    desc: 'Lo esencial en 4 pasos, pensada para personas mayores: invitar por WhatsApp, el pase, avisar a la garita y las cuotas.',
+    archivo: 'guia-resumida.html', roles: ['administracion', 'presidente', 'directiva'],
   },
   {
     id: 'guia_proveedores', icono: '🧰', titulo: 'Guía para Proveedores de servicio',
