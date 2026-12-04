@@ -1478,3 +1478,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tel-contacto { display: flex; gap: 8px; align-items: stretch; }
 .tel-contacto input { flex: 1; min-width: 0; }
 .tel-contacto-btn { flex: none; white-space: nowrap; padding: 0 12px; }
+.tel-contacto-ok, .tel-contacto-aviso { margin: 6px 0 0; font-size: .85rem; line-height: 1.35; padding: 6px 10px; border-radius: 8px; }
+.tel-contacto-ok { color: #1e6b3a; background: #e8f5ec; }
+.tel-contacto-aviso { color: #8a4b00; background: #fff4e0; }
