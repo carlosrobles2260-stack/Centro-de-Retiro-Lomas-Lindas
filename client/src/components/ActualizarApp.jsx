@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { VERSION } from '../lib/version.js';
 
 // Aviso de "nueva versión disponible" con un botón para actualizar, sin que el
 // usuario tenga que forzar la recarga (Ctrl+F5). Revisa si hay versión nueva
@@ -60,7 +61,7 @@ export default function ActualizarApp() {
       <span className="actualizar-icono" aria-hidden="true">↻</span>
       <div className="actualizar-texto">
         <strong>Hay una versión nueva del sistema</strong>
-        <span>Recarga para tener las últimas funciones y correcciones.</span>
+        <span>Tienes la {VERSION}. Toca «Recargar ahora» para tener las últimas funciones y correcciones.</span>
       </div>
       <div className="actualizar-acc">
         <button type="button" className="actualizar-ok" onClick={recargar}>Recargar ahora</button>

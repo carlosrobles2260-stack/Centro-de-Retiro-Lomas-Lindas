@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import CampoPassword from '../components/CampoPassword.jsx';
+import { VERSION } from '../lib/version.js';
 
 export default function Login() {
   const { login } = useAuth();
@@ -114,6 +115,7 @@ export default function Login() {
             </button>
           </form>
         )}
+        <p className="login-version">{VERSION}</p>
       </div>
     </div>
   );

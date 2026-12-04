@@ -12,6 +12,7 @@ import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
+import { VERSION } from '../lib/version.js';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -900,10 +901,12 @@ export default function MiCuenta() {
             </button>
           ))}
         </nav>
+        <div className="mc-version">Versión {VERSION}</div>
       </aside>
 
       <main className="mc-main">
         {error && <p className="error">{error}</p>}
+        <p className="mc-version-pie">Versión {VERSION}</p>
         {!datos ? (
           <div className="cargando">Cargando...</div>
         ) : (

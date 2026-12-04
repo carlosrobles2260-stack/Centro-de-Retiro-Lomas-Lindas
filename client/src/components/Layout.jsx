@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
 import Avisos from './Avisos.jsx';
+import { VERSION } from '../lib/version.js';
 
 // true en celulares (misma medida que el CSS de la barra verde superior).
 function useEsMovil() {
@@ -20,8 +21,6 @@ function useEsMovil() {
 
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', jefe_garita: 'Jefe de garita', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
-// Versión visible de la app (sirve para confirmar qué build está cargado).
-const VERSION = 'v2026.12.04-80';
 
 // Define qué roles ven cada enlace. 'admin' ve todo.
 const MENU = [

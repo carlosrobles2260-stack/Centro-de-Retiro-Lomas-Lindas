@@ -1483,3 +1483,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tel-contacto-aviso { color: #8a4b00; background: #fff4e0; }
 .tel-contacto-reintentar { display: block; margin-top: 8px; }
 .tel-contacto-detalle { display: block; margin-top: 6px; font-size: .72rem; opacity: .75; word-break: break-word; }
+
+/* Versión visible en el portal del propietario y en el ingreso. */
+.mc-version { padding: 12px 18px 18px; font-size: 12px; opacity: .55; }
+.mc-version-pie { margin: 0 0 6px; text-align: right; font-size: 11px; opacity: .5; }
+.login-version { margin: 14px 0 0; text-align: center; font-size: 11px; opacity: .5; }
