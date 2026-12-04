@@ -18,6 +18,18 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // «Compartir» un contacto desde la app Contactos del celular → llena
+        // el nombre y el teléfono del invitado (ver public/sw-compartir.js).
+        share_target: {
+          action: '/compartir-contacto',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            files: [{ name: 'contacto', accept: ['text/vcard', 'text/x-vcard', 'text/directory', '.vcf'] }],
+          },
+        },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,7 +43,8 @@ export default defineConfig({
         // credencial con QR o la foto/documento abierto en otra pestaña.
         navigateFallbackDenylist: [/^\/api/, /^\/cuenta\//, /^\/credencial\//, /^\/pase\//, /^\/uploads\//],
         // Notificaciones al celular (eventos push y clic en la notificación).
-        importScripts: ['/sw-push.js'],
+        // y recepción de contactos compartidos desde la app Contactos.
+        importScripts: ['/sw-push.js', '/sw-compartir.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api'),

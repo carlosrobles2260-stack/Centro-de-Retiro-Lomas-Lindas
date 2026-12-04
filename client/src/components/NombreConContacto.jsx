@@ -61,7 +61,8 @@ export default function NombreConContacto({ id, value, onChange, onContacto, pla
     const detalle = (extra) => `Detalle: ${nombreNavegador()} ${(navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || ''} · pidió ${pedir.join('+') || '—'} · admite ${admite.join(',') || '?'} · ${((Date.now() - inicio) / 1000).toFixed(1)} s · ${extra}`;
     let r;
     try {
-      r = await navigator.contacts.select(pedir, { multiple: false });
+      // Modo «varios»: en algunos Samsung la pantalla de un solo contacto no deja marcarlo.
+      r = await navigator.contacts.select(pedir, { multiple: true });
     } catch (e) {
       setAviso({ ok: false, texto: esSamsung()
         ? `Samsung Internet no permite abrir los contactos. ${USA_CHROME}`
@@ -71,7 +72,7 @@ export default function NombreConContacto({ id, value, onChange, onContacto, pla
     const lista = Array.isArray(r) ? r : (r ? [r] : []);
     const c = lista[0];
     if (!c) {
-      setAviso({ ok: false, texto: 'No llegó ningún contacto. En la pantalla «Compartir un contacto» (la segunda), toca el nombre de la persona para marcarla ✓ y después «Listo».',
+      setAviso({ ok: false, texto: 'No llegó ningún contacto. Otra forma que no falla: abre la app Contactos, entra a la persona, toca «Compartir» y elige «Lomas Lindas»; se llenan el nombre y el teléfono solos.',
         detalle: detalle(`resultado ${Array.isArray(r) ? 'lista vacía' : typeof r}`), reintentar: !soloTel });
       return;
     }

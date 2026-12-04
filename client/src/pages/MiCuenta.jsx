@@ -10,7 +10,8 @@ import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
-import NombreConContacto from '../components/NombreConContacto.jsx';
+import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
+import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -265,8 +266,21 @@ function AutorizarInvitado() {
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
 
+  const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    cargar();
+    // ¿Llegó un contacto desde la app Contactos («Compartir» → «Lomas Lindas»)?
+    tomarContactoCompartido().then((c) => {
+      if (!c) return;
+      const tel = c.telefonos.find((t) => numeroWhatsApp(t)) || c.telefonos[0] || '';
+      if (!c.nombre && !tel) { setCompartido({ ok: false, texto: 'Llegó el contacto compartido, pero sin nombre ni teléfono: escríbelos a mano.' }); return; }
+      setForm((f) => ({ ...f, nombre: c.nombre || f.nombre, telefono: tel ? formatoTelefono(tel) : f.telefono }));
+      setCompartido(tel
+        ? { ok: true, texto: `✓ Se trajo ${c.nombre ? 'el nombre y ' : ''}el teléfono del contacto compartido. Completa lo demás y genera la credencial.` }
+        : { ok: false, texto: 'Se trajo el nombre, pero el contacto no tiene teléfono: escríbelo a mano.' });
+    });
+  }, []);
 
   const credUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -303,6 +317,7 @@ function AutorizarInvitado() {
   return (
     <div className="card mc-inv">
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
+      {compartido && <p className={compartido.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{compartido.texto}</p>}
       <form className="mc-inv-form" onSubmit={crear}>
         <div className="fila">
           <div className="campo"><label htmlFor="inv-nombre">Nombre del invitado *</label>
