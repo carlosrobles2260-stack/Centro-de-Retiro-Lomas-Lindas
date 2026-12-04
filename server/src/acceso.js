@@ -194,6 +194,10 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   const sujeto = await resolverSujeto(pase.tipo, pase.codigo);
   if (!sujeto) { const e = new Error('Credencial no encontrada'); e.code = 'sujeto'; throw e; }
   if (sujeto.activo === 0) { const e = new Error('Esta credencial está inactiva'); e.code = 'inactivo'; throw e; }
+  // Invitación por WhatsApp sin completar: el invitado aún no escribió su nombre.
+  if (pase.tipo === 'visitante' && Number(sujeto.nombre_pendiente) === 1) {
+    const e = new Error('El invitado aún no ha escrito su nombre en la credencial. Pídele que abra su enlace y complete sus datos.'); e.code = 'inactivo'; throw e;
+  }
 
   const dentro = await estaDentro(pase.tipo, sujeto.id);
   const direccion = dentro ? 'salida' : 'entrada';

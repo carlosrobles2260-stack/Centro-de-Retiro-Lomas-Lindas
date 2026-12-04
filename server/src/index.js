@@ -113,6 +113,12 @@ app.get('/pase/:codigo.png', async (req, res) => {
     const { generarQrBuffer } = await import('./credencial.js');
     const tipo = await tipoDeCodigo(req.params.codigo);
     if (!tipo) return res.status(404).end();
+    // Sin nombre todavía (invitación por WhatsApp): no hay QR hasta que lo escriba.
+    if (tipo === 'visitante') {
+      const { default: db } = await import('./db.js');
+      const v = await db.get('SELECT nombre_pendiente FROM visitantes WHERE codigo = ?', [req.params.codigo]);
+      if (Number(v?.nombre_pendiente) === 1) return res.status(403).set('Cache-Control', 'no-store').end();
+    }
     const { token } = await generarPase(tipo, req.params.codigo);
     const buf = await generarQrBuffer(token);
     res.type('png').set('Cache-Control', 'no-store').send(buf);

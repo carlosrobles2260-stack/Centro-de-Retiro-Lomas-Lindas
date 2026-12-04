@@ -1488,3 +1488,27 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .mc-version { padding: 12px 18px 18px; font-size: 12px; opacity: .55; }
 .mc-version-pie { margin: 0 0 6px; text-align: right; font-size: 11px; opacity: .5; }
 .login-version { margin: 14px 0 0; text-align: center; font-size: 11px; opacity: .5; }
+
+/* «Invitar por WhatsApp»: grande y claro (pensado para personas mayores). */
+.inv-wa-grande { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; padding: 16px 18px;
+  background: #1f9d55; color: #fff; border: 0; border-radius: 16px; text-align: left; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(31, 157, 85, .3); }
+.inv-wa-grande .inv-wa-ic { font-size: 34px; line-height: 1; }
+.inv-wa-grande strong { display: block; font-size: 1.25rem; }
+.inv-wa-grande small { display: block; font-size: .95rem; opacity: .92; margin-top: 2px; }
+.inv-wa-panel { margin: 0 0 14px; padding: 18px; text-align: center; }
+.inv-wa-tit { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }
+.inv-wa-texto { font-size: 1.05rem; line-height: 1.45; margin: 0 0 14px; }
+.inv-wa-ok { font-size: 1.3rem; font-weight: 800; color: #1e6b3a; margin: 0 0 8px; }
+.inv-wa-contador { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 16px; }
+.inv-wa-contador button { width: 60px; height: 60px; border-radius: 50%; font-size: 2rem; font-weight: 700; line-height: 1;
+  border: 2px solid #2f6e4f; background: #fff; color: #2f6e4f; cursor: pointer; padding: 0; }
+.inv-wa-contador button:disabled { opacity: .35; }
+.inv-wa-contador span { min-width: 110px; font-size: 1.6rem; font-weight: 800; }
+.inv-wa-enviar { width: 100%; padding: 16px; font-size: 1.2rem; font-weight: 800; border: 0; border-radius: 14px;
+  background: #1f9d55; color: #fff; cursor: pointer; }
+.inv-wa-enviar:disabled { opacity: .6; }
+.inv-wa-cancelar { margin-top: 10px; background: none; border: 0; color: #5d6b63; font-size: 1rem; text-decoration: underline; cursor: pointer; }
+.inv-wa-pie { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.mc-inv-o { margin: 4px 0 8px; font-weight: 700; color: #5d6b63; }
+.mc-inv-pendiente { color: #8a4b00; }

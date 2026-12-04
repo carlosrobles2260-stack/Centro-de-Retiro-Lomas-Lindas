@@ -831,6 +831,11 @@ if (!(await tieneColumna('visitas', 'documento'))) {
 if (!(await tieneColumna('visitantes', 'datos_invitado_en'))) {
   await db.exec(`ALTER TABLE visitantes ADD COLUMN datos_invitado_en ${client === 'postgres' ? 'TIMESTAMPTZ' : 'TEXT'}`);
 }
+// Invitación enviada por WhatsApp sin nombre: el invitado lo escribe en su
+// credencial. Mientras sea 1 no hay QR ni puede entrar por el Portón.
+if (!(await tieneColumna('visitantes', 'nombre_pendiente'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN nombre_pendiente INTEGER NOT NULL DEFAULT 0');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

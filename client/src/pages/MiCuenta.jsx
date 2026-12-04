@@ -13,6 +13,7 @@ import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
+import InvitarWhatsApp, { mensajeInvitacion, abrirWhatsApp } from '../components/InvitarWhatsApp.jsx';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -318,6 +319,8 @@ function AutorizarInvitado() {
   return (
     <div className="card mc-inv">
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
+      <InvitarWhatsApp alCrear={cargar} />
+      <p className="mc-inv-o">O escribe tú los datos del invitado:</p>
       {compartido && <p className={compartido.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{compartido.texto}</p>}
       <form className="mc-inv-form" onSubmit={crear}>
         <div className="fila">
@@ -357,14 +360,18 @@ function AutorizarInvitado() {
           {lista.map((v) => (
             <div key={v.id} className="mc-inv-item">
               <div>
-                <strong>{v.nombre}</strong>
+                {Number(v.nombre_pendiente) === 1
+                  ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
+                  : <strong>{v.nombre}</strong>}
                 {Number(v.acompanantes) > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
                 {v.datos_invitado_en && !v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>✓ Completó sus datos</span>}
                 {v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
                 <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono)}>WhatsApp</button>
+                <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
+                  ? abrirWhatsApp(mensajeInvitacion(v.codigo, v.acompanantes))
+                  : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono))}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
               </div>
@@ -531,6 +538,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
       <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
+      <InvitarWhatsApp verInvitados={() => ir('invitados')} />
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">

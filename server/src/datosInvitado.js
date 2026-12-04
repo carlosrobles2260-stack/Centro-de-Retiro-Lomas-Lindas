@@ -6,11 +6,25 @@
 // - La placa se puede cambiar hasta que el invitado entre por primera vez.
 // - Solo invitados y familiares (no empresas de servicio ni empleados).
 // - Pocos intentos por enlace y por dirección (evita abusos).
+// - Invitación enviada por WhatsApp (nombre_pendiente = 1): el invitado debe
+//   escribir su nombre primero; hasta entonces no hay QR ni entrada.
 import db from './db.js';
 import { normalizarDocumento } from './documento.js';
 import { normalizarPlaca } from './acceso.js';
 
 const TIPOS_PERMITIDOS = ['invitado', 'familiar'];
+// Nombre provisional mientras el invitado no escribe el suyo.
+export const NOMBRE_PENDIENTE = 'Invitado (esperando sus datos)';
+
+// Nombre escrito por el invitado: espacios uniformes, con letras, largo razonable.
+export function normalizarNombre(entrada) {
+  const s = String(entrada ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return { error: 'Escribe tu nombre y apellido.' };
+  if (s.length < 3 || !/\p{L}.*\p{L}/u.test(s)) return { error: 'Escribe tu nombre y apellido completos.' };
+  if (s.length > 80) return { error: 'El nombre es demasiado largo (máximo 80 letras).' };
+  if (/[<>{}\[\]\\/@#$%^*=_|~`]/.test(s) || /\d/.test(s)) return { error: 'Escribe solo tu nombre y apellido, sin números ni símbolos.' };
+  return { valor: s };
+}
 const VENTANA_MS = 15 * 60 * 1000;
 const MAX_POR_ENLACE = 8;
 const MAX_POR_IP = 30;
@@ -41,23 +55,31 @@ export async function estadoDatosInvitado(v) {
   if (!v || v.es_empleado || !TIPOS_PERMITIDOS.includes(v.tipo)) return null;
   const entro = await yaEntro(v.id);
   return {
+    falta_nombre: Number(v.nombre_pendiente) === 1,
     puede_cedula: !v.documento,
     puede_placa: !entro,
     ya_entro: entro,
-    listo: !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en),
+    listo: Number(v.nombre_pendiente) !== 1 && !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en),
   };
 }
 
-// POST /credencial/:codigo/datos  { documento, placa, a_pie }
+// POST /credencial/:codigo/datos  { nombre, documento, placa, a_pie }
 export async function guardarDatosInvitado(codigo, body, ip) {
   if (!contar('ip:' + ip, MAX_POR_IP) || !contar('cod:' + codigo, MAX_POR_ENLACE)) {
     return { status: 429, error: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.' };
   }
-  const v = await db.get('SELECT id, tipo, documento, placa_vehiculo, datos_invitado_en FROM visitantes WHERE codigo = ?', [codigo]);
+  const v = await db.get('SELECT id, tipo, documento, placa_vehiculo, datos_invitado_en, nombre_pendiente FROM visitantes WHERE codigo = ?', [codigo]);
   const estado = await estadoDatosInvitado(v);
   if (!estado) return { status: 404, error: 'Credencial no encontrada.' };
 
   const cambios = {};
+  // Invitación por WhatsApp: el nombre es obligatorio y se escribe una sola vez.
+  if (estado.falta_nombre) {
+    const n = normalizarNombre(body?.nombre);
+    if (n.error) return { status: 400, error: n.error };
+    cambios.nombre = n.valor;
+    cambios.nombre_pendiente = 0;
+  }
   const doc = String(body?.documento ?? '').trim();
   if (doc) {
     if (!estado.puede_cedula) return { status: 409, error: 'Tu cédula ya está registrada. Si hay un error, avisa a quien te invitó.' };
@@ -77,12 +99,14 @@ export async function guardarDatosInvitado(codigo, body, ip) {
   if (!Object.keys(cambios).length) return { status: 400, error: 'No hay datos para guardar.' };
   cambios.datos_invitado_en = new Date().toISOString();
   const campos = Object.keys(cambios);
-  // La cédula solo se escribe si sigue vacía (por si dos personas guardan a la vez).
-  const condicion = cambios.documento ? " AND (documento IS NULL OR documento = '')" : '';
+  // La cédula solo se escribe si sigue vacía, y el nombre solo si sigue
+  // pendiente (por si dos personas guardan a la vez).
+  const condicion = (cambios.documento ? " AND (documento IS NULL OR documento = '')" : '')
+    + (cambios.nombre ? ' AND nombre_pendiente = 1' : '');
   const r = await db.run(
     `UPDATE visitantes SET ${campos.map((c) => `${c} = ?`).join(', ')} WHERE id = ?${condicion}`,
     [...campos.map((c) => cambios[c]), v.id]
   );
-  if (!r.changes) return { status: 409, error: 'Tu cédula ya está registrada.' };
+  if (!r.changes) return { status: 409, error: 'Tus datos ya estaban registrados. Recarga la página.' };
   return { status: 200, ok: true };
 }

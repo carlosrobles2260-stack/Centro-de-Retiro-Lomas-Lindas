@@ -32,11 +32,13 @@ export function generarQrBuffer(codigo) {
 export function paginaCredencialHTML(v, { datos = null } = {}) {
   const logo = logoDataUrl();
   const cod = encodeURIComponent(v.codigo || '');
-  return `<!doctype html>
+  // Invitación por WhatsApp sin nombre: primero sus datos; el QR llega después.
+  const sinNombre = !!datos?.falta_nombre;
+  const cabeza = `<!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Credencial · ${escape(v.nombre)}</title>
+<title>${sinNombre ? 'Invitación · Lomas Lindas' : 'Credencial · ' + escape(v.nombre)}</title>
 <style>
   body { font-family: system-ui, sans-serif; background: #2f6e4f; margin: 0; padding: 24px;
     display: flex; min-height: 100vh; align-items: center; justify-content: center; }
@@ -67,11 +69,23 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   .datos .aviso.mal { color: #b45309; } .datos .aviso.bien { color: #2f6e4f; }
   .datos button.guardar { width: 100%; margin-top: 14px; background: #2f6e4f; color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 800; }
   .datos .error { color: #b02020; font-weight: 700; font-size: 14px; margin-top: 10px; }
+  .datos input#nombre { text-transform: none; letter-spacing: 0; }
+  .invitado { font-size: 20px; font-weight: 800; color: #1f2a24; margin: 6px 0 4px; }
+  .paso { background: #fff7e6; color: #7a4a00; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; margin-top: 12px; }
   .listos { margin-top: 16px; background: #e8f3ec; color: #2f6e4f; border-radius: 12px; padding: 10px; font-weight: 700; font-size: 14px; }
 </style></head>
 <body><div class="carnet">
   ${logo ? `<img class="logo" src="${logo}" alt="Lomas Lindas" />` : '<h1>Centro de Retiro Lomas Lindas</h1>'}
-  <div class="sub">${v.es_empleado ? 'Credencial de empleado' : 'Credencial de visitante'}</div>
+`;
+  if (sinNombre) {
+    return `${cabeza}  <div class="invitado">📲 ¡Estás invitado!</div>
+  ${v.propietario_nombre ? `<div class="dato">Te invita: <strong>${escape(v.propietario_nombre)}</strong></div>` : ''}
+  ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:6px;font-weight:700;color:#1f2a24">👥 Puedes venir con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
+  <div class="paso">Escribe tus datos aquí abajo y toca «Guardar». Después aparece tu código para entrar.</div>
+  ${formularioDatos(datos, v)}
+</div></body></html>`;
+  }
+  return `${cabeza}  <div class="sub">${v.es_empleado ? 'Credencial de empleado' : 'Credencial de visitante'}</div>
   <div class="qrbox">
     <img class="qr" id="qr" src="/pase/${cod}.png" alt="Código QR dinámico" />
     <div class="vivo"><span></span>en vivo</div>
@@ -99,7 +113,7 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
 // Cuadro para que el invitado complete su cédula y la placa (o «✓ listos»).
 function formularioDatos(datos, v) {
   if (!datos) return '';
-  if (!datos.puede_cedula && !datos.puede_placa) {
+  if (!datos.falta_nombre && !datos.puede_cedula && !datos.puede_placa) {
     if (!datos.listo) return '';
     return `<div class="listos">✓ ${datos.ya_entro ? 'Tus datos están registrados' : 'Tus datos están listos para entrar'}</div>`;
   }
@@ -108,8 +122,11 @@ function formularioDatos(datos, v) {
   const soloPlaca = datos.listo && !datos.puede_cedula;
   return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div>' : ''}
   <form class="datos" id="datos" autocomplete="off">
-    <h2>${soloPlaca ? '🚗 ¿Vienes en otro carro?' : '📝 Completa tus datos para entrar más rápido'}</h2>
+    <h2>${soloPlaca ? '🚗 ¿Vienes en otro carro?' : datos.falta_nombre ? '📝 Tus datos' : '📝 Completa tus datos para entrar más rápido'}</h2>
     <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar.'}</p>
+    ${datos.falta_nombre ? `
+      <label for="nombre">👤 Tu nombre y apellido</label>
+      <input type="text" id="nombre" autocomplete="name" maxlength="80" placeholder="Ej.: Juan Pérez" />` : ''}
     ${datos.puede_cedula ? `
       <label for="cedula" id="lbl-cedula">🪪 Tu cédula</label>
       <input type="text" id="cedula" inputmode="numeric" maxlength="20" placeholder="000-0000000-0" />
@@ -126,6 +143,7 @@ function formularioDatos(datos, v) {
   </form>
   <script>
   (function () {
+    var nom = document.getElementById('nombre');
     var f = document.getElementById('datos'), ced = document.getElementById('cedula'), placa = document.getElementById('placa');
     var aPie = document.getElementById('a-pie'), err = document.getElementById('error-datos'), btn = document.getElementById('guardar');
     var pasaporte = false;
@@ -137,7 +155,7 @@ function formularioDatos(datos, v) {
         var p = s.replace(/[^A-Z0-9]/g, '');
         return (p.length < 5 || p.length > 15) ? { error: 'El pasaporte tiene entre 5 y 15 letras o números.' } : { valor: p };
       }
-      var d = s.replace(/\D/g, '');
+      var d = s.replace(/\\D/g, '');
       if (d.length !== 11) return { error: 'La cédula tiene 11 dígitos (van ' + d.length + ').' };
       var suma = 0;
       for (var i = 0; i < 10; i++) { var n = Number(d[i]) * (i % 2 === 0 ? 1 : 2); if (n > 9) n -= 9; suma += n; }
@@ -164,6 +182,11 @@ function formularioDatos(datos, v) {
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
       var cuerpo = {};
+      if (nom) {
+        var n = nom.value.replace(/\\s+/g, ' ').trim();
+        if (n.length < 3) { err.textContent = 'Escribe tu nombre y apellido.'; nom.focus(); return; }
+        cuerpo.nombre = n;
+      }
       if (ced && ced.value.trim()) {
         var r = revisar(ced.value);
         if (r.error) { err.textContent = r.error; return; }
@@ -174,7 +197,7 @@ function formularioDatos(datos, v) {
         if (aPie && aPie.checked) cuerpo.a_pie = true;
         else if (placa.value.trim()) cuerpo.placa = placa.value;
       }
-      if (!cuerpo.documento && cuerpo.placa === undefined && !cuerpo.a_pie) { err.textContent = 'Escribe tu cédula o la placa.'; return; }
+      if (!cuerpo.nombre && !cuerpo.documento && cuerpo.placa === undefined && !cuerpo.a_pie) { err.textContent = 'Escribe tu cédula o la placa.'; return; }
       btn.disabled = true; btn.textContent = 'Guardando…';
       fetch('/credencial/${cod}/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

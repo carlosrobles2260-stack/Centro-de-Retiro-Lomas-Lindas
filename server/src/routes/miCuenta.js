@@ -6,6 +6,7 @@ import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento } from '../documento.js';
+import { NOMBRE_PENDIENTE } from '../datosInvitado.js';
 
 const router = Router();
 
@@ -93,7 +94,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
@@ -112,7 +113,10 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
   const { nombre, documento, telefono, placa_vehiculo, notas } = req.body || {};
-  if (!nombre || !String(nombre).trim()) {
+  // «Invitar por WhatsApp»: el propietario no escribe nada; el invitado pone
+  // su nombre (y cédula y placa) al abrir el enlace.
+  const porWhatsapp = !!req.body?.por_whatsapp;
+  if (!porWhatsapp && (!nombre || !String(nombre).trim())) {
     return res.status(400).json({ error: 'El nombre del invitado es obligatorio.' });
   }
   const doc = normalizarDocumento(documento);
@@ -121,9 +125,10 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   const acompanantes = Math.max(0, Math.min(MAX_ACOMPANANTES, Math.trunc(Number(req.body?.acompanantes) || 0)));
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?)`,
-    [String(nombre).trim(), doc.valor, telefono || null, propId, normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes]
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?)`,
+    [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? null : (telefono || null), propId,
+      porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes });
 }));
