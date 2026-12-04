@@ -37,18 +37,7 @@ const enLista = (ids) => ids.map(() => '?').join(', ');
  */
 export async function personasDentro({ propietarioId = null } = {}) {
   // ---- Visitantes (invitados, familiares, servicio) ----
-  const vis = new Map(); // visitante_id -> { desde, acompanantes, propietario_id }
-  for (const a of await ultimosAccesos('visitante')) {
-    if (a.direccion !== 'entrada') continue;
-    vis.set(Number(a.sujeto_id), { desde: a.fecha, acompanantes: Number(a.acompanantes) || 0, propietario_id: null, via: 'porton' });
-  }
-  const visitasDentro = await db.all("SELECT visitante_id, propietario_id, fecha_entrada, creado_en FROM visitas WHERE estado = 'dentro'");
-  for (const v of visitasDentro) {
-    const id = Number(v.visitante_id);
-    const previo = vis.get(id);
-    if (previo) { previo.propietario_id = previo.propietario_id ?? v.propietario_id; continue; }
-    vis.set(id, { desde: v.fecha_entrada || v.creado_en, acompanantes: 0, propietario_id: v.propietario_id, via: 'garita' });
-  }
+  const vis = await visitantesDentro();
   const idsVis = [...vis.keys()];
   const datosVis = idsVis.length
     ? await db.all(`SELECT id, nombre, tipo, propietario_id FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
@@ -123,28 +112,58 @@ export async function personasDentro({ propietarioId = null } = {}) {
   return { total: lista.reduce((s, g) => s + g.total, 0), grupos: lista };
 }
 
-// Para el portal del propietario: ¿qué invitados suyos están dentro y con cuántos?
-// Devuelve Map visitante_id -> { desde, acompanantes }.
-export async function invitadosDentro(ids) {
-  const res = new Map();
-  if (!ids.length) return res;
-  const filas = await db.all(
+// Visitantes que están dentro ahora. Cada uno puede entrar y salir por el
+// Portón (QR, tabla accesos) o por Registro de visitas (garita, tabla
+// visitas), incluso mezclando: entrar por un lado y salir por el otro. Vale
+// siempre su movimiento MÁS RECIENTE, así que al salir por cualquiera de las
+// dos vías deja de contarse (con sus acompañantes).
+// Con `ids` se limita a esos visitantes.
+// Devuelve Map visitante_id -> { desde, acompanantes, propietario_id, via }.
+async function visitantesDentro(ids = null) {
+  if (ids && !ids.length) return new Map();
+  const filtroA = ids ? ` AND a.sujeto_id IN (${enLista(ids)})` : '';
+  const filtroV = ids ? ` AND v.visitante_id IN (${enLista(ids)})` : '';
+  const porton = await db.all(
     `SELECT a.sujeto_id, a.direccion, a.acompanantes, a.fecha
        FROM accesos a
-      WHERE a.tipo_sujeto = 'visitante' AND a.sujeto_id IN (${enLista(ids)})
+      WHERE a.tipo_sujeto = 'visitante'${filtroA}
         AND a.id = (SELECT MAX(b.id) FROM accesos b WHERE b.tipo_sujeto = 'visitante' AND b.sujeto_id = a.sujeto_id)`,
-    ids
+    ids || []
   );
-  for (const a of filas) {
-    if (a.direccion === 'entrada') res.set(Number(a.sujeto_id), { desde: a.fecha, acompanantes: Number(a.acompanantes) || 0 });
-  }
+  // Última visita de garita de cada visitante que entró (dentro) o ya salió (finalizada).
   const garita = await db.all(
-    `SELECT visitante_id, fecha_entrada, creado_en FROM visitas WHERE estado = 'dentro' AND visitante_id IN (${enLista(ids)})`,
-    ids
+    `SELECT v.visitante_id, v.propietario_id, v.estado, v.fecha_entrada, v.fecha_salida, v.creado_en
+       FROM visitas v
+      WHERE v.estado IN ('dentro', 'finalizada')${filtroV}
+        AND v.id = (SELECT MAX(b.id) FROM visitas b WHERE b.visitante_id = v.visitante_id AND b.estado IN ('dentro', 'finalizada'))`,
+    ids || []
   );
+  const ultimo = new Map(); // id -> { dir, fecha, acompanantes, propietario_id, via }
+  for (const a of porton) {
+    ultimo.set(Number(a.sujeto_id), { dir: a.direccion, fecha: a.fecha, acompanantes: Number(a.acompanantes) || 0, propietario_id: null, via: 'porton' });
+  }
   for (const v of garita) {
     const id = Number(v.visitante_id);
-    if (!res.has(id)) res.set(id, { desde: v.fecha_entrada || v.creado_en, acompanantes: 0 });
+    const ev = v.estado === 'dentro'
+      ? { dir: 'entrada', fecha: v.fecha_entrada || v.creado_en }
+      : { dir: 'salida', fecha: v.fecha_salida || v.fecha_entrada || v.creado_en };
+    const previo = ultimo.get(id);
+    if (previo && ms(previo.fecha) >= ms(ev.fecha)) {
+      previo.propietario_id = v.propietario_id; // la visita dice a quién visita
+      continue;
+    }
+    // Si entró por el Portón y la garita también lo marcó dentro, conserva los acompañantes.
+    const acompanantes = ev.dir === 'entrada' && previo?.dir === 'entrada' ? previo.acompanantes : 0;
+    ultimo.set(id, { ...ev, acompanantes, propietario_id: v.propietario_id, via: 'garita' });
+  }
+  const res = new Map();
+  for (const [id, u] of ultimo) {
+    if (u.dir === 'entrada') res.set(id, { desde: u.fecha, acompanantes: u.acompanantes, propietario_id: u.propietario_id, via: u.via });
   }
   return res;
+}
+
+// Para el portal del propietario: ¿qué invitados suyos están dentro y con cuántos?
+export async function invitadosDentro(ids) {
+  return visitantesDentro(ids);
 }
