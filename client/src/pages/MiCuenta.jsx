@@ -566,7 +566,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
         </div>
         <div className="mc-cap-botones">
           <a className="primario-link" href={esInq ? '/guia-inquilino.html' : '/guia-propietario.html'} target="_blank" rel="noreferrer">📘 Guía con fotos</a>
-          <a className="secundario-link" href={esInq ? '/guia-resumida.html?inquilino' : '/guia-resumida.html'} target="_blank" rel="noreferrer">Guía breve</a>
+          <a className="secundario-link" href={esInq ? '/guia-breve.html?inquilino' : '/guia-breve.html'} target="_blank" rel="noreferrer">Guía breve</a>
         </div>
       </div>
     </>

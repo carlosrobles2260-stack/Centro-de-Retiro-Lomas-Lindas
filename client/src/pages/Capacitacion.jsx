@@ -67,7 +67,7 @@ const CURSOS = [
   {
     id: 'guia_breve', icono: '📲', titulo: 'Guía breve del Propietario (con fotos)',
     desc: 'Lo esencial en 4 pasos, pensada para personas mayores: invitar por WhatsApp, el pase, avisar a la garita y las cuotas.',
-    archivo: 'guia-resumida.html', roles: ['administracion', 'presidente', 'directiva'],
+    archivo: 'guia-breve.html', roles: ['administracion', 'presidente', 'directiva'],
   },
   {
     id: 'guia_proveedores', icono: '🧰', titulo: 'Guía para Proveedores de servicio',
