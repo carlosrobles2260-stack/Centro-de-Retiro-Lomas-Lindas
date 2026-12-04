@@ -10,7 +10,7 @@ import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
-import TelefonoContacto from '../components/TelefonoContacto.jsx';
+import NombreConContacto from '../components/NombreConContacto.jsx';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -305,12 +305,13 @@ function AutorizarInvitado() {
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
       <form className="mc-inv-form" onSubmit={crear}>
         <div className="fila">
-          <div className="campo"><label>Nombre del invitado *</label><input value={form.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder="Nombre y apellido" required /></div>
+          <div className="campo"><label htmlFor="inv-nombre">Nombre del invitado *</label>
+            <NombreConContacto id="inv-nombre" value={form.nombre} onChange={(n) => set('nombre', n)} required
+              onContacto={({ nombre, telefono }) => setForm((f) => ({ ...f, nombre: nombre || f.nombre, telefono: telefono || f.telefono }))} /></div>
           <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
         </div>
         <div className="fila">
-          <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label>
-            <TelefonoContacto id="inv-tel" value={form.telefono} onChange={(t) => set('telefono', t)} onNombre={(n) => setForm((f) => (f.nombre.trim() ? f : { ...f, nombre: n }))} /></div>
+          <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><input id="inv-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
         <div className="campo">
@@ -405,7 +406,9 @@ function NucleoFamiliar() {
       <p className="descripcion">Registra a tu cónyuge, hijos u otros familiares que viven contigo. Cada uno recibe su credencial de acceso al proyecto.</p>
       <form className="mc-inv-form" onSubmit={crear}>
         <div className="fila">
-          <div className="campo"><label>Nombre del familiar *</label><input value={form.nombre} onChange={(e) => set('nombre', e.target.value)} placeholder="Nombre y apellido" required /></div>
+          <div className="campo"><label htmlFor="fam-nombre">Nombre del familiar *</label>
+            <NombreConContacto id="fam-nombre" value={form.nombre} onChange={(n) => set('nombre', n)} required
+              onContacto={({ nombre, telefono }) => setForm((f) => ({ ...f, nombre: nombre || f.nombre, telefono: telefono || f.telefono }))} /></div>
           <div className="campo"><label>Parentesco</label>
             <select value={form.parentesco} onChange={(e) => set('parentesco', e.target.value)}>
               {PARENTESCOS.map((p) => <option key={p.v} value={p.v}>{p.t}</option>)}
@@ -414,8 +417,7 @@ function NucleoFamiliar() {
         </div>
         <div className="fila">
           <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
-          <div className="campo"><label htmlFor="fam-tel">Teléfono (opcional)</label>
-            <TelefonoContacto id="fam-tel" value={form.telefono} onChange={(t) => set('telefono', t)} onNombre={(n) => setForm((f) => (f.nombre.trim() ? f : { ...f, nombre: n }))} /></div>
+          <div className="campo"><label htmlFor="fam-tel">Teléfono (opcional)</label><input id="fam-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>
         </div>
         {error && <p className="error">{error}</p>}
         <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Guardando...' : 'Agregar familiar'}</button>
