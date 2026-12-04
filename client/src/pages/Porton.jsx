@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { revisarDocumento } from '../lib/documento.js';
 
 // Pantalla del portón: escanea el QR (pase dinámico) y abre el brazo del carril.
 // - Entrada / Salida: las opera el guardia.
@@ -32,6 +33,11 @@ export default function Porton() {
   const [entraron, setEntraron] = useState(0);
   const [placa, setPlaca] = useState('');
   const [aPie, setAPie] = useState(false);
+  // Cédula (recomendada): verificar la registrada, o escribirla si no la tiene.
+  const [cedula, setCedula] = useState('');
+  const [esPasaporte, setEsPasaporte] = useState(false);
+  const [cedVerificada, setCedVerificada] = useState(false);
+  const revCedula = revisarDocumento(cedula);
   const [guardando, setGuardando] = useState(false);
   const [errorConf, setErrorConf] = useState(null);
   async function confirmarEntrada() {
@@ -39,14 +45,19 @@ export default function Porton() {
     if (!c) return;
     const limpia = placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!aPie && limpia.length < 4) { setErrorConf('Escribe la placa del carro o marca «Llegó a pie».'); return; }
+    if (!c.documento && !revCedula.vacio && revCedula.error) { setErrorConf(revCedula.error); return; }
     setGuardando(true); setErrorConf(null);
     try {
       const cuerpo = aPie ? { a_pie: true } : { placa: limpia };
       if (c.max > 0) cuerpo.acompanantes = entraron;
+      if (c.documento) cuerpo.documento_verificado = cedVerificada;
+      else if (!revCedula.vacio) cuerpo.documento = revCedula.valor;
+      const conCedula = c.documento ? cedVerificada : !revCedula.vacio;
       await api.patch(`/acceso/${c.id}/confirmar-entrada`, cuerpo);
       const total = entraron + 1;
       const personas = `Entraron ${total} persona${total === 1 ? '' : 's'}${entraron ? ` (${resultado.nombre} + ${entraron})` : ''}`;
-      setResultado((r) => ({ ...r, confirmar: null, extra: `${personas} · ${aPie ? 'a pie' : `🚗 ${limpia}`}` }));
+      const ced = conCedula ? '🪪 cédula verificada' : '🪪 sin cédula';
+      setResultado((r) => ({ ...r, confirmar: null, extra: `${personas} · ${aPie ? 'a pie' : `🚗 ${limpia}`} · ${ced}` }));
       setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, 2500);
     } catch (e) {
       setErrorConf(e.message);
@@ -73,11 +84,12 @@ export default function Porton() {
         foto: r.sujeto?.foto || null,
         dependientes: r.sujeto?.dependientes || [],
         // Invitado que entra: el guardia confirma acompañantes y placa.
-        confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null } : null,
+        confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null, documento: r.documento_registrado || null } : null,
       });
       setEntraron(max);
       setPlaca(r.placa_declarada || '');
       setAPie(false);
+      setCedula(''); setEsPasaporte(false); setCedVerificada(false);
       setErrorConf(null);
       if (r.confirmar_entrada) return; // la pantalla queda abierta hasta que confirme
     } catch (e) {
@@ -187,6 +199,31 @@ export default function Porton() {
                       <div className="porton-placa-aviso">⚠ Distinta a la declarada ({resultado.confirmar.declarada})</div>
                     )}
                     <label className="porton-placa-pie"><input type="checkbox" checked={aPie} onChange={(e) => setAPie(e.target.checked)} /> Llegó a pie (sin vehículo)</label>
+                  </div>
+                  <div className="porton-placa">
+                    {resultado.confirmar.documento ? (
+                      <>
+                        <div className="porton-placa-titulo">🪪 Cédula registrada: <b>{resultado.confirmar.documento}</b></div>
+                        <div className="porton-cedula-nota">Pídele el documento y compara los últimos dígitos.</div>
+                        <label className="porton-placa-pie"><input type="checkbox" checked={cedVerificada} onChange={(e) => setCedVerificada(e.target.checked)} /> Verifiqué la cédula: coincide</label>
+                      </>
+                    ) : (
+                      <>
+                        <label className="porton-placa-pregunta" htmlFor="porton-cedula">🪪 {esPasaporte ? 'Pasaporte' : 'Cédula'} del invitado <span className="porton-recomendado">(recomendado)</span></label>
+                        <input
+                          id="porton-cedula" className="porton-placa-input porton-cedula-input" value={cedula}
+                          onChange={(e) => setCedula(e.target.value)} placeholder={esPasaporte ? 'Ej.: AB1234567' : '000-0000000-0'}
+                          inputMode={esPasaporte ? 'text' : 'numeric'} autoCapitalize="characters" autoComplete="off" maxLength={20}
+                        />
+                        {!revCedula.vacio && (revCedula.error || revCedula.aviso
+                          ? <div className="porton-placa-aviso">⚠ {revCedula.error || revCedula.aviso}</div>
+                          : <div className="porton-cedula-ok">✓ {revCedula.valor}</div>)}
+                        <button type="button" className="porton-cedula-cambio" onClick={() => { setEsPasaporte((x) => !x); setCedula(''); }}>
+                          {esPasaporte ? 'Es cédula dominicana' : '¿Extranjero? Escribir pasaporte'}
+                        </button>
+                        <div className="porton-cedula-nota">No tiene cédula registrada. Si no la trae, puedes continuar sin ella.</div>
+                      </>
+                    )}
                   </div>
                   {errorConf && <div className="porton-placa-error">{errorConf}</div>}
                   <button type="button" className="porton-acomp-ok" onClick={confirmarEntrada} disabled={guardando}>

@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import db from './db.js';
 import { generarQrDataUrl } from './credencial.js';
+import { ocultarDocumento } from './documento.js';
 
 // Secreto propio del subsistema de acceso (independiente del login).
 const SECRET = process.env.ACCESO_SECRET || 'acceso-' + (process.env.JWT_SECRET || 'cambia-este-secreto-en-produccion');
@@ -210,10 +211,12 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   // Placa: de entrada se anota la que declaró el propietario; la garita la
   // confirma o corrige enseguida (llegó en otro carro, o a pie).
   const placaDeclarada = entraVisitante ? normalizarPlaca(sujeto.placa_vehiculo) : null;
+  // Cédula: se anota la de su ficha (si la tiene); la garita la verifica o la escribe.
+  const documento = entraVisitante ? (sujeto.documento || null) : null;
   const ins = await db.run(
-    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por, acompanantes, placa)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes, placaDeclarada]
+    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por, acompanantes, placa, documento)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes, placaDeclarada, documento]
   );
 
   // Empleado del propietario: también sus dependientes (pueden entrar con él).
@@ -226,6 +229,8 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     // Invitado que entra: la garita confirma acompañantes y placa.
     confirmar_entrada: entraVisitante,
     placa_declarada: placaDeclarada,
+    // Solo los últimos dígitos: el encargado la compara con el documento físico.
+    documento_registrado: ocultarDocumento(documento),
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }

@@ -5,6 +5,7 @@ import { fechaHora, Badge, edad } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
+import { revisarDocumento } from '../lib/documento.js';
 
 const ESTADOS = [
   { valor: 'pendiente', label: 'Pendiente' },
@@ -335,7 +336,9 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
     autorizado_por: visitantePre?.propietario_nombre || '',
     estado: 'pendiente',
     placa: visitantePre?.placa_vehiculo || '',
+    documento: visitantePre?.documento || '',
   });
+  const revDoc = revisarDocumento(datos.documento);
   const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', placa: '', motivo: '', estado: 'dentro' });
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -347,7 +350,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
 
   function elegirVisitante(id) {
     const v = visitantes.find((x) => String(x.id) === String(id));
-    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '' }));
+    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '', documento: v?.documento || '' }));
   }
   const setS = (k, v) => setServ((s) => ({ ...s, [k]: v }));
 
@@ -366,6 +369,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
         });
       } else {
         if (!datos.visitante_id) { setError('Selecciona el visitante.'); return; }
+        if (!revDoc.vacio && revDoc.error) { setError(revDoc.error); return; }
         setGuardando(true);
         r = await api.post('/visitas', { ...datos, propietario_id: datos.propietario_id || null });
       }
@@ -418,6 +422,12 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
                 <option value="">Seleccionar...</option>
                 {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
               </select>
+            </div>
+            <div className="campo">
+              <label>Cédula o pasaporte (recomendado)</label>
+              <input value={datos.documento} placeholder="000-0000000-0" autoComplete="off" maxLength={20}
+                onChange={(e) => setDatos((d) => ({ ...d, documento: e.target.value }))} />
+              {!revDoc.vacio && (revDoc.error || revDoc.aviso) && <p style={{ fontSize: 13, color: '#b45309', margin: '4px 0 0' }}>⚠ {revDoc.error || revDoc.aviso}</p>}
             </div>
             <div className="campo">
               <label>Placa del vehículo (si llegó en carro)</label>

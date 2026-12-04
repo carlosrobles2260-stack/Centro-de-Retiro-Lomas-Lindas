@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ocultarDocumento } from './documento.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOGO_PATH = path.join(__dirname, 'assets', 'logo.png');
@@ -63,7 +64,8 @@ export function paginaCredencialHTML(v) {
   </div>
   ${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
   <div class="nombre">${escape(v.nombre)}</div>
-  <div class="dato" style="text-transform:capitalize">${escape(v.tipo || '')}${v.documento ? ' · ' + escape(v.documento) : ''}</div>
+  <!-- La credencial es un enlace público (se comparte por WhatsApp): la cédula sale oculta. -->
+  <div class="dato" style="text-transform:capitalize">${escape(v.tipo || '')}${v.documento ? ' · ' + escape(ocultarDocumento(v.documento)) : ''}</div>
   ${v.carne ? `<div class="dato">Carné: ${escape(v.carne)}</div>` : ''}
   ${v.propietario_nombre ? `<div class="dato">Autoriza: ${escape(v.propietario_nombre)}</div>` : ''}
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:8px;font-weight:700;color:#1f2a24">👥 Viene con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}

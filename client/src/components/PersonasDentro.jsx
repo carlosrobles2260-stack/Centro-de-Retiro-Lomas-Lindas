@@ -74,6 +74,7 @@ export default function PersonasDentro() {
                       {p.extra > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{p.extra}</span>}
                       {p.puesto && <span className="dentro-suave"> · {p.puesto}</span>}
                       {p.placa && <span className="dentro-placa">🚗 {p.placa}</span>}
+                      {p.cedula && <span className="dentro-cedula" title="Cédula verificada en la garita">🪪 ✓</span>}
                       <span className="dentro-suave"> · entró {p.desde ? fechaHora(p.desde) : '—'}</span>
                       {ms(p.desde) > 0 && Date.now() - ms(p.desde) > UN_DIA && <span className="dentro-viejo"> ⚠ más de un día</span>}
                     </li>

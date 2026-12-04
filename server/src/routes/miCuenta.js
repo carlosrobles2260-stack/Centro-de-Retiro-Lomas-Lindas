@@ -5,6 +5,7 @@ import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
+import { normalizarDocumento } from '../documento.js';
 
 const router = Router();
 
@@ -114,13 +115,15 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (!nombre || !String(nombre).trim()) {
     return res.status(400).json({ error: 'El nombre del invitado es obligatorio.' });
   }
+  const doc = normalizarDocumento(documento);
+  if (doc.error) return res.status(400).json({ error: doc.error });
   // Personas que vienen con el invitado (sin contarlo a él). Tope razonable.
   const acompanantes = Math.max(0, Math.min(MAX_ACOMPANANTES, Math.trunc(Number(req.body?.acompanantes) || 0)));
   const codigo = generarCodigo();
   const info = await db.run(
     `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes)
      VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?)`,
-    [String(nombre).trim(), documento || null, telefono || null, propId, normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes]
+    [String(nombre).trim(), doc.valor, telefono || null, propId, normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes });
 }));

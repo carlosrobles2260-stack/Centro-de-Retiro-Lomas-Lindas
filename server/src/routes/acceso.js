@@ -6,6 +6,7 @@ import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
+import { normalizarDocumento, ocultarDocumento } from '../documento.js';
 import { puede } from '../permisos.js';
 
 const router = Router();
@@ -114,7 +115,7 @@ router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_g
 // Si la ficha del invitado no tenía placa, se le guarda.
 router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const a = await db.get(
-    `SELECT a.id, a.direccion, v.id AS visitante_id, v.acompanantes AS autorizados, v.placa_vehiculo FROM accesos a
+    `SELECT a.id, a.direccion, v.id AS visitante_id, v.acompanantes AS autorizados, v.placa_vehiculo, v.documento FROM accesos a
        JOIN visitantes v ON a.tipo_sujeto = 'visitante' AND v.id = a.sujeto_id
       WHERE a.id = ?`,
     [req.params.id],
@@ -136,6 +137,22 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
     if (placa.length < 4) return res.status(400).json({ error: 'La placa parece incompleta.' });
     cambios.placa = placa;
   }
+  // Cédula / pasaporte (recomendada, no obligatoria). Si la ficha no la tenía,
+  // la garita la escribe del documento físico y queda verificada.
+  let documentoNuevo = null;
+  if (req.body?.documento !== undefined && String(req.body.documento).trim()) {
+    const d = normalizarDocumento(req.body.documento);
+    if (d.error) return res.status(400).json({ error: d.error });
+    if (a.documento && d.valor !== a.documento) {
+      return res.status(400).json({ error: 'Este invitado ya tiene una cédula registrada; si no coincide, avisa a la oficina.' });
+    }
+    documentoNuevo = d.valor;
+    cambios.documento = d.valor;
+    cambios.documento_verificado = 1;
+  } else if (req.body?.documento_verificado !== undefined) {
+    if (req.body.documento_verificado && !a.documento) return res.status(400).json({ error: 'No hay cédula registrada que verificar.' });
+    cambios.documento_verificado = req.body.documento_verificado ? 1 : 0;
+  }
   const campos = Object.keys(cambios);
   if (campos.length) {
     await db.run(`UPDATE accesos SET ${campos.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...campos.map((c) => cambios[c]), a.id]);
@@ -143,7 +160,11 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
   if (cambios.placa && !normalizarPlaca(a.placa_vehiculo)) {
     await db.run('UPDATE visitantes SET placa_vehiculo = ? WHERE id = ?', [cambios.placa, a.visitante_id]);
   }
-  res.json({ ok: true, ...cambios });
+  if (documentoNuevo && !a.documento) {
+    await db.run('UPDATE visitantes SET documento = ? WHERE id = ?', [documentoNuevo, a.visitante_id]);
+  }
+  const { documento: _d, ...resto } = cambios; // la respuesta no repite el documento completo
+  res.json({ ok: true, ...resto, documento_registrado: !!(documentoNuevo || a.documento) });
 }));
 
 // POST /api/acceso/resolver  { token }
@@ -182,7 +203,8 @@ router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'a
      ${where} ORDER BY a.fecha DESC LIMIT 200`,
     params
   );
-  res.json(filas);
+  // La cédula sale oculta (solo los últimos dígitos).
+  res.json(filas.map((f) => ({ ...f, documento: ocultarDocumento(f.documento) })));
 }));
 
 export default router;

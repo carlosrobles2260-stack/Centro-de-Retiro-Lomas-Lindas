@@ -3,13 +3,14 @@ import db, { SQL, generarCodigo } from '../db.js';
 import { ah } from '../async.js';
 import { notificarPropietario } from '../notificaciones.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
+import { normalizarDocumento } from '../documento.js';
 import { responderLista } from '../paginar.js';
 
 const router = Router();
 
 const SELECT_VISITA = `
   SELECT vi.*,
-         v.nombre AS visitante_nombre, v.documento AS visitante_documento,
+         v.nombre AS visitante_nombre, COALESCE(vi.documento, v.documento) AS visitante_documento,
          v.tipo AS visitante_tipo, COALESCE(vi.placa, v.placa_vehiculo) AS placa_vehiculo,
          p.nombre AS propietario_nombre, p.propiedad,
          ${SQL.conAlias('u')} AS registrado_por_nombre
@@ -67,10 +68,14 @@ router.get('/', ah(async (req, res) => {
   }
   if (req.query.buscar) {
     // También por placa (la garita busca el carro): «a 123» encuentra A123456.
-    cond.push('(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ? OR vi.placa LIKE ? OR v.placa_vehiculo LIKE ?)');
+    // También por placa (la garita busca el carro): «a 123» encuentra A123456,
+    // y por cédula con o sin guiones: «00112345» encuentra 001-1234567-3.
+    cond.push(`(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ? OR vi.placa LIKE ? OR v.placa_vehiculo LIKE ?
+                OR REPLACE(COALESCE(vi.documento, v.documento, ''), '-', '') LIKE ?)`);
     const q = `%${req.query.buscar}%`;
     const qp = `%${normalizarPlaca(req.query.buscar) || req.query.buscar}%`;
-    params.push(q, q, q, qp, qp);
+    const qd = `%${String(req.query.buscar).replace(/-/g, '').toUpperCase()}%`;
+    params.push(q, q, q, qp, qp, qd);
   }
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
   await responderLista(req, res, SELECT_VISITA + where + ' ORDER BY vi.creado_en DESC', params);
@@ -91,13 +96,15 @@ router.post('/', ah(async (req, res) => {
   // Visita de EMPRESA DE SERVICIO / INSTITUCIÓN (Edesur, Claro, Ayuntamiento…):
   // no va donde un propietario; se crea el registro al vuelo, sin propietario.
   if (!visitante_id && servicio && String(servicio.empresa || '').trim()) {
+    const docServ = normalizarDocumento(servicio.documento);
+    if (docServ.error) return res.status(400).json({ error: docServ.error });
     const empresa = String(servicio.empresa).trim();
     const persona = String(servicio.persona || '').trim();
     const nombre = persona ? `${empresa} — ${persona}` : empresa;
     const nuevo = await db.run(
       `INSERT INTO visitantes (nombre, documento, telefono, tipo, placa_vehiculo, notas, codigo)
        VALUES (?, ?, ?, 'servicio', ?, ?, ?)`,
-      [nombre, servicio.documento || null, servicio.telefono || null, normalizarPlaca(servicio.placa), servicio.notas || null, generarCodigo()]
+      [nombre, docServ.valor || null, servicio.telefono || null, normalizarPlaca(servicio.placa), servicio.notas || null, generarCodigo()]
     );
     visitante_id = nuevo.lastID;
     propietario_id = null;
@@ -106,6 +113,17 @@ router.post('/', ah(async (req, res) => {
 
   if (!visitante_id) return res.status(400).json({ error: 'El visitante es obligatorio' });
 
+  // Cédula / pasaporte (recomendada): se guarda en la visita y, si la ficha no
+  // la tenía, también en la ficha del visitante.
+  let documento = null;
+  const docEntrada = req.body?.documento;
+  if (docEntrada != null && String(docEntrada).trim()) {
+    const d = normalizarDocumento(docEntrada);
+    if (d.error) return res.status(400).json({ error: d.error });
+    documento = d.valor;
+    await db.run("UPDATE visitantes SET documento = ? WHERE id = ? AND (documento IS NULL OR documento = '')", [documento, visitante_id]);
+  }
+
   // Placa del carro en que llegó (la de la ficha si no se indica otra).
   const placa = normalizarPlaca(req.body?.placa ?? servicio?.placa);
   if (placa) {
@@ -113,8 +131,8 @@ router.post('/', ah(async (req, res) => {
   }
 
   const info = await db.run(
-    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por, placa)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por, placa, documento)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       visitante_id,
       propietario_id ?? null,
@@ -124,6 +142,7 @@ router.post('/', ah(async (req, res) => {
       estado ?? 'pendiente',
       req.usuario?.id ?? null,
       placa,
+      documento,
     ]
   );
   notificarVisita(info.lastID, 'registrada');

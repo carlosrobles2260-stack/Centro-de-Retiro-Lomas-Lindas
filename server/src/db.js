@@ -817,6 +817,16 @@ if (!(await tieneColumna('accesos', 'placa'))) {
 if (!(await tieneColumna('visitas', 'placa'))) {
   await db.exec('ALTER TABLE visitas ADD COLUMN placa TEXT');
 }
+// Cédula / pasaporte del visitante al entrar y si la garita la verificó.
+if (!(await tieneColumna('accesos', 'documento'))) {
+  await db.exec('ALTER TABLE accesos ADD COLUMN documento TEXT');
+}
+if (!(await tieneColumna('accesos', 'documento_verificado'))) {
+  await db.exec('ALTER TABLE accesos ADD COLUMN documento_verificado INTEGER NOT NULL DEFAULT 0');
+}
+if (!(await tieneColumna('visitas', 'documento'))) {
+  await db.exec('ALTER TABLE visitas ADD COLUMN documento TEXT');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

@@ -1464,3 +1464,12 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .porton-placa-error { margin-top: 10px; background: #fff; color: #b02020; border-radius: 8px; padding: 8px; font-weight: 700; }
 .dentro-carros { font-size: 15px; font-weight: 600; color: var(--texto-suave); }
 .dentro-placa { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--borde); background: #fff; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
+
+/* Cédula del invitado al confirmar la entrada (Portón) */
+.porton-cedula-input { font-size: 24px; letter-spacing: 1px; }
+.porton-recomendado { font-weight: 400; opacity: .85; font-size: 14px; }
+.porton-cedula-ok { margin-top: 6px; font-weight: 700; color: #c8f5d6; }
+.porton-cedula-nota { font-size: 13px; opacity: .9; margin-top: 6px; }
+.porton-cedula-cambio { margin-top: 8px; background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.dentro-cedula { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--verde); }
+.porton-acomp > .porton-placa:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
