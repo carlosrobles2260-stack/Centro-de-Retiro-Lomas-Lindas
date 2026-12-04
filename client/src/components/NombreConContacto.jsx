@@ -71,7 +71,7 @@ export default function NombreConContacto({ id, value, onChange, onContacto, pla
     const lista = Array.isArray(r) ? r : (r ? [r] : []);
     const c = lista[0];
     if (!c) {
-      setAviso({ ok: false, texto: 'No llegó ningún contacto. Toca el contacto para marcarlo y después «Listo».',
+      setAviso({ ok: false, texto: 'No llegó ningún contacto. En la pantalla «Compartir un contacto» (la segunda), toca el nombre de la persona para marcarla ✓ y después «Listo».',
         detalle: detalle(`resultado ${Array.isArray(r) ? 'lista vacía' : typeof r}`), reintentar: !soloTel });
       return;
     }
