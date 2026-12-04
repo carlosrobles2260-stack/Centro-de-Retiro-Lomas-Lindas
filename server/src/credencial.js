@@ -40,24 +40,25 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${sinNombre ? 'Invitación · Lomas Lindas' : 'Credencial · ' + escape(v.nombre)}</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #2f6e4f; margin: 0; padding: 24px;
-    display: flex; min-height: 100vh; align-items: center; justify-content: center; }
-  .carnet { background: #fff; border-radius: 18px; padding: 28px; max-width: 340px; width: 100%;
-    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-  .logo { width: 150px; margin: 0 auto 6px; display: block; }
+  /* Cabe en la pantalla del celular: logo pequeño y QR según el alto disponible. */
+  body { font-family: system-ui, sans-serif; background: #2f6e4f; margin: 0; padding: 12px;
+    display: flex; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; align-items: center; justify-content: center; }
+  .carnet { background: #fff; border-radius: 18px; padding: 16px 18px; max-width: 380px; width: 100%;
+    box-sizing: border-box; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .logo { width: 84px; margin: 0 auto 2px; display: block; }
   h1 { color: #2f6e4f; font-size: 18px; margin: 0 0 2px; }
-  .sub { color: #5d6b63; font-size: 13px; margin-bottom: 18px; }
-  .qrbox { width: 240px; margin: 0 auto; }
-  .qr { width: 240px; height: 240px; display: block; }
+  .sub { color: #5d6b63; font-size: 13px; margin-bottom: 8px; }
+  .qrbox { width: min(240px, 68vw, 34vh); width: min(240px, 68vw, 34dvh); margin: 0 auto; }
+  .qr { width: 100%; height: auto; aspect-ratio: 1; display: block; }
   /* «en vivo» va DEBAJO del QR: encima tapaba una esquina de referencia del
      código y el lector de la garita no podía leerlo. */
-  .vivo { margin-top: 6px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
+  .vivo { margin-top: 4px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
   .vivo span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2f6e4f; margin-right: 4px; animation: lat 1.4s infinite; }
   @keyframes lat { 50% { opacity: .25; } }
-  .nombre { font-size: 22px; font-weight: 700; color: #1f2a24; margin: 14px 0 2px; }
+  .nombre { font-size: 21px; font-weight: 700; color: #1f2a24; margin: 8px 0 2px; line-height: 1.2; }
   .dato { color: #5d6b63; font-size: 14px; }
   /* Datos que completa el invitado (cédula y placa) */
-  .datos { margin-top: 18px; text-align: left; background: #f3f8f5; border: 1px solid #cfe3d7; border-radius: 14px; padding: 14px; }
+  .datos { margin-top: 12px; text-align: left; background: #f3f8f5; border: 1px solid #cfe3d7; border-radius: 14px; padding: 14px; }
   .datos h2 { font-size: 16px; color: #1f2a24; margin: 0 0 4px; }
   .datos p { font-size: 13px; color: #5d6b63; margin: 0 0 10px; }
   .datos label { display: block; font-size: 13px; font-weight: 700; color: #1f2a24; margin: 10px 0 4px; }
@@ -72,7 +73,12 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   .datos input#nombre { text-transform: none; letter-spacing: 0; }
   .invitado { font-size: 20px; font-weight: 800; color: #1f2a24; margin: 6px 0 4px; }
   .paso { background: #fff7e6; color: #7a4a00; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; margin-top: 12px; }
-  .listos { margin-top: 16px; background: #e8f3ec; color: #2f6e4f; border-radius: 12px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .listos { margin-top: 10px; background: #e8f3ec; color: #2f6e4f; border-radius: 12px; padding: 8px; font-weight: 700; font-size: 14px; }
+  /* Cambiar la placa: plegado en una línea para que la credencial quepa en pantalla. */
+  details.otra-placa { margin-top: 8px; }
+  details.otra-placa > summary { list-style: none; cursor: pointer; color: #2f6e4f; font-weight: 700; font-size: 14px; padding: 6px; text-decoration: underline; }
+  details.otra-placa > summary::-webkit-details-marker { display: none; }
+  details.otra-placa .datos { margin-top: 6px; }
 </style></head>
 <body><div class="carnet">
   ${logo ? `<img class="logo" src="${logo}" alt="Lomas Lindas" />` : '<h1>Centro de Retiro Lomas Lindas</h1>'}
@@ -100,7 +106,7 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   ${v.placa_vehiculo ? `<div class="dato" style="margin-top:4px;font-weight:700;color:#1f2a24">🚗 Vehículo: ${escape(v.placa_vehiculo)}</div>` : ''}
   ${v.dependientes?.length ? `<div class="dato" style="margin-top:8px">Puede entrar con: ${v.dependientes.map((d) => escape(d.nombre) + (d.parentesco ? ' (' + escape(d.parentesco) + ')' : '')).join(', ')}</div>` : ''}
   ${formularioDatos(datos, v)}
-  <p class="dato" style="margin-top:18px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
+  <p class="dato" style="margin-top:10px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
 </div>
 <script>
   // Renueva el QR periódicamente (el pase caduca en pocos segundos).
@@ -120,7 +126,7 @@ function formularioDatos(datos, v) {
   const cod = encodeURIComponent(v.codigo || '');
   // Ya completó sus datos y aún no entra: solo puede corregir la placa.
   const soloPlaca = datos.listo && !datos.puede_cedula;
-  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div>' : ''}
+  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro carro? Toca aquí</summary>' : ''}
   <form class="datos" id="datos" autocomplete="off">
     <h2>${soloPlaca ? '🚗 ¿Vienes en otro carro?' : datos.falta_nombre ? '📝 Tus datos' : '📝 Completa tus datos para entrar más rápido'}</h2>
     <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar.'}</p>
@@ -140,7 +146,7 @@ function formularioDatos(datos, v) {
       <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
     <div class="error" id="error-datos"></div>
     <button type="submit" class="guardar" id="guardar">${soloPlaca ? 'Cambiar placa' : 'Guardar mis datos'}</button>
-  </form>
+  </form>${soloPlaca ? '</details>' : ''}
   <script>
   (function () {
     var nom = document.getElementById('nombre');
