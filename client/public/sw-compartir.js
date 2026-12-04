@@ -4,6 +4,13 @@
 // celular y la app lo usa para llenar el nombre y el teléfono del invitado.
 self.addEventListener('fetch', (evento) => {
   const url = new URL(evento.request.url);
+  // El manifiesto siempre del servidor (la copia guardada solo si no hay red):
+  // al instalar la app, Chrome debe recibir el actual, con «Compartir».
+  if (evento.request.method === 'GET' && url.origin === self.location.origin && url.pathname === '/manifest.webmanifest') {
+    evento.respondWith(fetch(evento.request, { cache: 'no-store' })
+      .catch(() => caches.match(evento.request, { ignoreSearch: true })));
+    return;
+  }
   if (evento.request.method !== 'POST' || url.origin !== self.location.origin || url.pathname !== '/compartir-contacto') return;
   evento.respondWith((async () => {
     const datos = { en: Date.now() };
