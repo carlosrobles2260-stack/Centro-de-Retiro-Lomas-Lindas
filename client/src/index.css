@@ -495,18 +495,25 @@ td .acciones .acc-acceso { min-width: 104px; }
 /* El nombre ya va centrado: a la izquierda queda solo el logo. */
 .micuenta.portal .mc-marca > div { display: none; }
 @media (max-width: 680px) {
-  /* En el celular la columna del centro toma el espacio libre (no se monta
-     sobre el logo ni sobre Salir) y el texto se ajusta si no cabe. */
-  .micuenta.portal .mc-top { grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 12px; }
-  .mc-top-centro { justify-self: stretch; }
-  .mc-top-centro strong, .mc-top-centro span { overflow: hidden; text-overflow: ellipsis; }
+  /* En el celular (muchos con letra grande): el nombre va pegado al logo, a la
+     izquierda, y toma todo el espacio libre; «Portal del propietario» va en
+     letra normal y, si no cabe, baja a una segunda línea en vez de cortarse.
+     La campana y «Salir» se compactan para dejarle sitio. */
+  .micuenta.portal .mc-top { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 10px 8px 6px; min-height: 60px; }
+  .mc-top-izq { gap: 4px; }
+  .mc-ham { padding: 4px 6px; }
+  .mc-marca img { width: 38px; height: 38px; }
+  .mc-top-centro { justify-self: stretch; text-align: left; white-space: normal; }
+  .mc-top-centro strong { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mc-top-centro span { font-size: 13px; letter-spacing: 0; text-transform: none; margin-top: 1px; overflow-wrap: anywhere; }
+  .mc-user { gap: 6px; }
+  .mc-top .av-campana { padding: 4px 5px; font-size: 16px; border-radius: 8px; }
+  .mc-top .av-contador { min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; top: -4px; right: -5px; }
+  .mc-user button { padding: 5px 9px; font-size: 13px; border-radius: 8px; }
 }
-@media (max-width: 380px) {
-  .mc-top-centro strong { font-size: 16px; }
-  .mc-top-centro span { font-size: 12px; letter-spacing: 0; text-transform: none; }
-  .mc-marca img { width: 34px; height: 34px; }
-  .mc-ham { padding: 4px; }
-  .mc-user button { padding: 8px 12px; }
+@media (max-width: 300px) {
+  /* Pantallas muy angostas: sin logo, para que el nombre se lea completo. */
+  .micuenta.portal .mc-marca { display: none; }
 }
 @media (max-width: 680px) {
   /* En móvil: ☰ + logo a la izquierda, título centrado, Salir a la derecha.
@@ -870,11 +877,19 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 /* Accesos del Inicio: si queda un botón solo en la última fila, ocupa el ancho completo. */
 .mc-accesos > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
-/* Celular pequeño: «Equipo de Seguridad» (sin «Portal del») para que no se corte. */
-@media (max-width: 380px) {
+/* Celular (muchos con letra grande): el subtítulo dice solo el cargo
+   («Jefe de Garita», sin «Portal del») en letra normal, el nombre no se parte
+   en dos líneas y «Salir» y el menú se compactan para dejarle sitio. */
+@media (max-width: 720px) {
+  .topbar-movil { gap: 8px; padding: 0 10px 0 6px; }
+  .hamburguesa { padding: 4px 6px; }
+  .topbar-titulo { flex: 1 1 auto; }
+  .topbar-titulo strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-titulo .tt-largo { display: none; }
-  .topbar-titulo > span { letter-spacing: 0; }
-  .topbar-movil { gap: 8px; }
+  .topbar-titulo > span { font-size: 13px; letter-spacing: 0; text-transform: none; margin-top: 1px; }
+  .topbar-movil .av-campana { padding: 4px 5px; font-size: 16px; border-radius: 8px; }
+  .topbar-movil .av-contador { min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; top: -4px; right: -5px; }
+  .topbar-movil .salir-movil { padding: 5px 9px; font-size: 13px; }
 }
 
 /* Mapa (sincronización GPS): la URL del webhook y el JSON de ejemplo parten
