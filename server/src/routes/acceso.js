@@ -4,7 +4,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
 import { puede } from '../permisos.js';
 
@@ -106,6 +106,44 @@ router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_g
   }
   await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
   res.json({ ok: true, acompanantes: n });
+}));
+
+// PATCH /api/acceso/:id/confirmar-entrada  { acompanantes, placa, a_pie }
+// La garita confirma la entrada de un invitado: cuántos acompañantes entraron
+// (0 al máximo autorizado) y la placa del carro en que llegó (o que vino a pie).
+// Si la ficha del invitado no tenía placa, se le guarda.
+router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const a = await db.get(
+    `SELECT a.id, a.direccion, v.id AS visitante_id, v.acompanantes AS autorizados, v.placa_vehiculo FROM accesos a
+       JOIN visitantes v ON a.tipo_sujeto = 'visitante' AND v.id = a.sujeto_id
+      WHERE a.id = ?`,
+    [req.params.id],
+  );
+  if (!a || a.direccion !== 'entrada') return res.status(404).json({ error: 'Entrada no encontrada.' });
+  const cambios = {};
+  if (req.body?.acompanantes !== undefined) {
+    const n = Math.trunc(Number(req.body.acompanantes));
+    if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
+    if (n > Number(a.autorizados || 0)) {
+      return res.status(400).json({ error: `Solo están autorizados ${a.autorizados || 0} acompañantes.` });
+    }
+    cambios.acompanantes = n;
+  }
+  if (req.body?.a_pie) cambios.placa = null;
+  else if (req.body?.placa !== undefined) {
+    const placa = normalizarPlaca(req.body.placa);
+    if (!placa) return res.status(400).json({ error: 'Escribe la placa o marca «Llegó a pie».' });
+    if (placa.length < 4) return res.status(400).json({ error: 'La placa parece incompleta.' });
+    cambios.placa = placa;
+  }
+  const campos = Object.keys(cambios);
+  if (campos.length) {
+    await db.run(`UPDATE accesos SET ${campos.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...campos.map((c) => cambios[c]), a.id]);
+  }
+  if (cambios.placa && !normalizarPlaca(a.placa_vehiculo)) {
+    await db.run('UPDATE visitantes SET placa_vehiculo = ? WHERE id = ?', [cambios.placa, a.visitante_id]);
+  }
+  res.json({ ok: true, ...cambios });
 }));
 
 // POST /api/acceso/resolver  { token }

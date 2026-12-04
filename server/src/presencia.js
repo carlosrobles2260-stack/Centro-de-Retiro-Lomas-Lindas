@@ -40,7 +40,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
   const vis = await visitantesDentro();
   const idsVis = [...vis.keys()];
   const datosVis = idsVis.length
-    ? await db.all(`SELECT id, nombre, tipo, propietario_id FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
+    ? await db.all(`SELECT id, nombre, tipo, propietario_id, placa_vehiculo FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
     : [];
 
   // ---- Empleados del propietario (Portón y garita: gana el movimiento más reciente) ----
@@ -81,7 +81,9 @@ export async function personasDentro({ propietarioId = null } = {}) {
     g[clase] += 1;
     g.acompanantes += info.acompanantes;
     g.total += 1 + info.acompanantes;
-    g.personas.push({ tipo: v.tipo || 'invitado', nombre: v.nombre, extra: info.acompanantes, desde: info.desde, via: info.via });
+    // Placa: la confirmada al entrar; si entró por la garita sin indicarla, la de su ficha.
+    const placa = info.via === 'porton' ? info.placa : (info.placa || v.placa_vehiculo || null);
+    g.personas.push({ tipo: v.tipo || 'invitado', nombre: v.nombre, extra: info.acompanantes, placa, desde: info.desde, via: info.via });
   }
   for (const e of datosEmp) {
     const info = emp.get(Number(e.id));
@@ -106,10 +108,11 @@ export async function personasDentro({ propietarioId = null } = {}) {
     g.propietario_nombre = p?.nombre || null;
     g.propiedad = p?.propiedad || null;
     g.personas.sort((a, b) => ms(b.desde) - ms(a.desde));
+    g.vehiculos = new Set(g.personas.map((x) => x.placa).filter(Boolean)).size;
   }
   // Los que tienen más gente primero; «sin propietario» al final.
   lista.sort((a, b) => (a.propietario_id == null) - (b.propietario_id == null) || b.total - a.total);
-  return { total: lista.reduce((s, g) => s + g.total, 0), grupos: lista };
+  return { total: lista.reduce((s, g) => s + g.total, 0), vehiculos: lista.reduce((s, g) => s + g.vehiculos, 0), grupos: lista };
 }
 
 // Visitantes que están dentro ahora. Cada uno puede entrar y salir por el
@@ -124,7 +127,7 @@ async function visitantesDentro(ids = null) {
   const filtroA = ids ? ` AND a.sujeto_id IN (${enLista(ids)})` : '';
   const filtroV = ids ? ` AND v.visitante_id IN (${enLista(ids)})` : '';
   const porton = await db.all(
-    `SELECT a.sujeto_id, a.direccion, a.acompanantes, a.fecha
+    `SELECT a.sujeto_id, a.direccion, a.acompanantes, a.placa, a.fecha
        FROM accesos a
       WHERE a.tipo_sujeto = 'visitante'${filtroA}
         AND a.id = (SELECT MAX(b.id) FROM accesos b WHERE b.tipo_sujeto = 'visitante' AND b.sujeto_id = a.sujeto_id)`,
@@ -132,7 +135,7 @@ async function visitantesDentro(ids = null) {
   );
   // Última visita de garita de cada visitante que entró (dentro) o ya salió (finalizada).
   const garita = await db.all(
-    `SELECT v.visitante_id, v.propietario_id, v.estado, v.fecha_entrada, v.fecha_salida, v.creado_en
+    `SELECT v.visitante_id, v.propietario_id, v.estado, v.placa, v.fecha_entrada, v.fecha_salida, v.creado_en
        FROM visitas v
       WHERE v.estado IN ('dentro', 'finalizada')${filtroV}
         AND v.id = (SELECT MAX(b.id) FROM visitas b WHERE b.visitante_id = v.visitante_id AND b.estado IN ('dentro', 'finalizada'))`,
@@ -140,7 +143,7 @@ async function visitantesDentro(ids = null) {
   );
   const ultimo = new Map(); // id -> { dir, fecha, acompanantes, propietario_id, via }
   for (const a of porton) {
-    ultimo.set(Number(a.sujeto_id), { dir: a.direccion, fecha: a.fecha, acompanantes: Number(a.acompanantes) || 0, propietario_id: null, via: 'porton' });
+    ultimo.set(Number(a.sujeto_id), { dir: a.direccion, fecha: a.fecha, acompanantes: Number(a.acompanantes) || 0, placa: a.placa || null, propietario_id: null, via: 'porton' });
   }
   for (const v of garita) {
     const id = Number(v.visitante_id);
@@ -153,12 +156,13 @@ async function visitantesDentro(ids = null) {
       continue;
     }
     // Si entró por el Portón y la garita también lo marcó dentro, conserva los acompañantes.
-    const acompanantes = ev.dir === 'entrada' && previo?.dir === 'entrada' ? previo.acompanantes : 0;
-    ultimo.set(id, { ...ev, acompanantes, propietario_id: v.propietario_id, via: 'garita' });
+    const mismaEntrada = ev.dir === 'entrada' && previo?.dir === 'entrada';
+    const acompanantes = mismaEntrada ? previo.acompanantes : 0;
+    ultimo.set(id, { ...ev, acompanantes, placa: v.placa || (mismaEntrada ? previo.placa : null), propietario_id: v.propietario_id, via: 'garita' });
   }
   const res = new Map();
   for (const [id, u] of ultimo) {
-    if (u.dir === 'entrada') res.set(id, { desde: u.fecha, acompanantes: u.acompanantes, propietario_id: u.propietario_id, via: u.via });
+    if (u.dir === 'entrada') res.set(id, { desde: u.fecha, acompanantes: u.acompanantes, placa: u.placa, propietario_id: u.propietario_id, via: u.via });
   }
   return res;
 }

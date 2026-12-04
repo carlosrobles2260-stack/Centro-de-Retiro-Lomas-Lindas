@@ -72,6 +72,12 @@ export function verificarPase(token) {
   return { tipo: p.t, codigo: String(p.c), jti: p.jti };
 }
 
+// Placa en formato uniforme: mayúsculas, solo letras y números (A 123-456 → A123456).
+export function normalizarPlaca(p) {
+  const s = String(p ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  return s || null;
+}
+
 // Resuelve el sujeto por su código.
 async function resolverSujeto(tipo, codigo) {
   const t = TIPOS[tipo];
@@ -199,12 +205,15 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 
   // Invitado con acompañantes: al entrar se registran los autorizados; el
   // guardia confirma después cuántos entraron de verdad (nunca más).
-  const acompanantes = pase.tipo === 'visitante' && direccion === 'entrada' && Number(sujeto.acompanantes) > 0
-    ? Number(sujeto.acompanantes) : null;
+  const entraVisitante = pase.tipo === 'visitante' && direccion === 'entrada';
+  const acompanantes = entraVisitante && Number(sujeto.acompanantes) > 0 ? Number(sujeto.acompanantes) : null;
+  // Placa: de entrada se anota la que declaró el propietario; la garita la
+  // confirma o corrige enseguida (llegó en otro carro, o a pie).
+  const placaDeclarada = entraVisitante ? normalizarPlaca(sujeto.placa_vehiculo) : null;
   const ins = await db.run(
-    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por, acompanantes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes]
+    `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, jti, barrera, registrado_por, acompanantes, placa)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes, placaDeclarada]
   );
 
   // Empleado del propietario: también sus dependientes (pueden entrar con él).
@@ -214,6 +223,9 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   return {
     acceso_id: ins.lastID, direccion, barrera,
     acompanantes_autorizados: acompanantes || 0,
+    // Invitado que entra: la garita confirma acompañantes y placa.
+    confirmar_entrada: entraVisitante,
+    placa_declarada: placaDeclarada,
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }

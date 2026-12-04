@@ -28,19 +28,28 @@ export default function Porton() {
   const scannerRef = useRef(null);
   const contId = useRef('porton-qr-' + Math.random().toString(36).slice(2));
 
-  // Acompañantes que el guardia cuenta al entrar un invitado.
+  // Entrada de un invitado: el guardia cuenta los acompañantes y anota la placa.
   const [entraron, setEntraron] = useState(0);
+  const [placa, setPlaca] = useState('');
+  const [aPie, setAPie] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  async function confirmarAcompanantes() {
-    if (!resultado?.acomp) return;
-    setGuardando(true);
+  const [errorConf, setErrorConf] = useState(null);
+  async function confirmarEntrada() {
+    const c = resultado?.confirmar;
+    if (!c) return;
+    const limpia = placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!aPie && limpia.length < 4) { setErrorConf('Escribe la placa del carro o marca «Llegó a pie».'); return; }
+    setGuardando(true); setErrorConf(null);
     try {
-      await api.patch(`/acceso/${resultado.acomp.id}/acompanantes`, { cantidad: entraron });
+      const cuerpo = aPie ? { a_pie: true } : { placa: limpia };
+      if (c.max > 0) cuerpo.acompanantes = entraron;
+      await api.patch(`/acceso/${c.id}/confirmar-entrada`, cuerpo);
       const total = entraron + 1;
-      setResultado((r) => ({ ...r, acomp: null, extra: `Entraron ${total} persona${total === 1 ? '' : 's'} (${r.nombre}${entraron ? ` + ${entraron}` : ''})` }));
+      const personas = `Entraron ${total} persona${total === 1 ? '' : 's'}${entraron ? ` (${resultado.nombre} + ${entraron})` : ''}`;
+      setResultado((r) => ({ ...r, confirmar: null, extra: `${personas} · ${aPie ? 'a pie' : `🚗 ${limpia}`}` }));
       setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, 2500);
     } catch (e) {
-      alert(e.message);
+      setErrorConf(e.message);
     } finally { setGuardando(false); }
   }
 
@@ -63,11 +72,14 @@ export default function Porton() {
         extra: r.sujeto?.propiedad || '',
         foto: r.sujeto?.foto || null,
         dependientes: r.sujeto?.dependientes || [],
-        // Invitado con acompañantes: el guardia cuenta y confirma cuántos entran.
-        acomp: max > 0 ? { id: r.acceso_id, max } : null,
+        // Invitado que entra: el guardia confirma acompañantes y placa.
+        confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null } : null,
       });
       setEntraron(max);
-      if (max > 0) return; // la pantalla queda abierta hasta que confirme
+      setPlaca(r.placa_declarada || '');
+      setAPie(false);
+      setErrorConf(null);
+      if (r.confirmar_entrada) return; // la pantalla queda abierta hasta que confirme
     } catch (e) {
       setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
     }
@@ -135,29 +147,51 @@ export default function Porton() {
 
         {resultado && (
           <div style={{
-            position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', overflowY: 'auto',
-            background: resultado.tipo === 'ok' ? 'rgba(16,122,54,0.94)' : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
+            // Al confirmar la entrada de un invitado (acompañantes y placa) ocupa
+            // toda la pantalla del celular: así se ven el campo y el botón sin
+            // tener que desplazarse dentro del recuadro de la cámara.
+            position: resultado.confirmar ? 'fixed' : 'absolute', inset: 0, zIndex: resultado.confirmar ? 2000 : 'auto',
+            display: 'flex', flexDirection: 'column', textAlign: 'center', overflowY: 'auto',
+            background: resultado.tipo === 'ok' ? (resultado.confirmar ? 'rgb(16,122,54)' : 'rgba(16,122,54,0.94)') : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
           }}>
-            <div>
+            <div style={{ margin: 'auto 0', width: '100%', maxWidth: 520, alignSelf: 'center' }}>
               {resultado.foto && (
                 <img src={resultado.foto} alt="" style={{ width: 130, height: 130, objectFit: 'cover', borderRadius: '50%', border: '4px solid #fff', marginBottom: 12 }} />
               )}
               <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
               <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
               {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}
-              {resultado.acomp && (
+              {resultado.confirmar && (
                 <div className="porton-acomp">
-                  <div className="porton-acomp-titulo">+ {resultado.acomp.max} acompañante{resultado.acomp.max === 1 ? '' : 's'} autorizado{resultado.acomp.max === 1 ? '' : 's'}</div>
-                  <div className="porton-acomp-pregunta">¿Cuántos entran con él/ella?</div>
-                  <div className="porton-acomp-contador">
-                    <button type="button" aria-label="Uno menos" onClick={() => setEntraron((n) => Math.max(0, n - 1))} disabled={entraron <= 0}>−</button>
-                    <span>{entraron}</span>
-                    <button type="button" aria-label="Uno más" onClick={() => setEntraron((n) => Math.min(resultado.acomp.max, n + 1))} disabled={entraron >= resultado.acomp.max}>+</button>
+                  {resultado.confirmar.max > 0 && (
+                    <>
+                      <div className="porton-acomp-titulo">+ {resultado.confirmar.max} acompañante{resultado.confirmar.max === 1 ? '' : 's'} autorizado{resultado.confirmar.max === 1 ? '' : 's'}</div>
+                      <div className="porton-acomp-pregunta">¿Cuántos entran con él/ella?</div>
+                      <div className="porton-acomp-contador">
+                        <button type="button" aria-label="Uno menos" onClick={() => setEntraron((n) => Math.max(0, n - 1))} disabled={entraron <= 0}>−</button>
+                        <span>{entraron}</span>
+                        <button type="button" aria-label="Uno más" onClick={() => setEntraron((n) => Math.min(resultado.confirmar.max, n + 1))} disabled={entraron >= resultado.confirmar.max}>+</button>
+                      </div>
+                      {entraron >= resultado.confirmar.max && <div className="porton-acomp-nota">Es el máximo que autorizó el propietario.</div>}
+                    </>
+                  )}
+                  <div className="porton-placa">
+                    <div className="porton-placa-titulo">🚗 {resultado.confirmar.declarada ? <>Placa declarada: <b>{resultado.confirmar.declarada}</b></> : 'El propietario no indicó placa'}</div>
+                    <label className="porton-placa-pregunta" htmlFor="porton-placa">Placa del carro en que llegó</label>
+                    <input
+                      id="porton-placa" className="porton-placa-input" value={aPie ? '' : placa} disabled={aPie}
+                      onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder={aPie ? 'Llegó a pie' : 'Ej.: A123456'}
+                      autoCapitalize="characters" autoComplete="off" maxLength={12}
+                    />
+                    {!aPie && resultado.confirmar.declarada && placa && placa.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== resultado.confirmar.declarada && (
+                      <div className="porton-placa-aviso">⚠ Distinta a la declarada ({resultado.confirmar.declarada})</div>
+                    )}
+                    <label className="porton-placa-pie"><input type="checkbox" checked={aPie} onChange={(e) => setAPie(e.target.checked)} /> Llegó a pie (sin vehículo)</label>
                   </div>
-                  <button type="button" className="porton-acomp-ok" onClick={confirmarAcompanantes} disabled={guardando}>
+                  {errorConf && <div className="porton-placa-error">{errorConf}</div>}
+                  <button type="button" className="porton-acomp-ok" onClick={confirmarEntrada} disabled={guardando}>
                     {guardando ? 'Guardando…' : `Confirmar: entran ${entraron + 1} persona${entraron + 1 === 1 ? '' : 's'}`}
                   </button>
-                  {entraron >= resultado.acomp.max && <div className="porton-acomp-nota">Es el máximo que autorizó el propietario.</div>}
                 </div>
               )}
               {resultado.dependientes?.length > 0 && (

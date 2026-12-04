@@ -334,6 +334,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
     motivo: '',
     autorizado_por: visitantePre?.propietario_nombre || '',
     estado: 'pendiente',
+    placa: visitantePre?.placa_vehiculo || '',
   });
   const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', placa: '', motivo: '', estado: 'dentro' });
   const [error, setError] = useState(null);
@@ -346,7 +347,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
 
   function elegirVisitante(id) {
     const v = visitantes.find((x) => String(x.id) === String(id));
-    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id }));
+    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '' }));
   }
   const setS = (k, v) => setServ((s) => ({ ...s, [k]: v }));
 
@@ -417,6 +418,11 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
                 <option value="">Seleccionar...</option>
                 {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
               </select>
+            </div>
+            <div className="campo">
+              <label>Placa del vehículo (si llegó en carro)</label>
+              <input value={datos.placa} placeholder="Ej.: A123456 · vacío = a pie" autoCapitalize="characters" maxLength={12}
+                onChange={(e) => setDatos((d) => ({ ...d, placa: e.target.value.toUpperCase() }))} />
             </div>
             <div className="campo">
               <label>Motivo de la visita</label>

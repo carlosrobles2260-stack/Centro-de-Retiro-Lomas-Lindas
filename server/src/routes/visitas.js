@@ -2,7 +2,7 @@ import { Router } from 'express';
 import db, { SQL, generarCodigo } from '../db.js';
 import { ah } from '../async.js';
 import { notificarPropietario } from '../notificaciones.js';
-import { abrirBarreraPara } from '../acceso.js';
+import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
 import { responderLista } from '../paginar.js';
 
 const router = Router();
@@ -10,7 +10,7 @@ const router = Router();
 const SELECT_VISITA = `
   SELECT vi.*,
          v.nombre AS visitante_nombre, v.documento AS visitante_documento,
-         v.tipo AS visitante_tipo, v.placa_vehiculo,
+         v.tipo AS visitante_tipo, COALESCE(vi.placa, v.placa_vehiculo) AS placa_vehiculo,
          p.nombre AS propietario_nombre, p.propiedad,
          ${SQL.conAlias('u')} AS registrado_por_nombre
   FROM visitas vi
@@ -66,9 +66,11 @@ router.get('/', ah(async (req, res) => {
     params.push(req.query.tipo);
   }
   if (req.query.buscar) {
-    cond.push('(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ?)');
+    // También por placa (la garita busca el carro): «a 123» encuentra A123456.
+    cond.push('(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ? OR vi.placa LIKE ? OR v.placa_vehiculo LIKE ?)');
     const q = `%${req.query.buscar}%`;
-    params.push(q, q, q);
+    const qp = `%${normalizarPlaca(req.query.buscar) || req.query.buscar}%`;
+    params.push(q, q, q, qp, qp);
   }
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
   await responderLista(req, res, SELECT_VISITA + where + ' ORDER BY vi.creado_en DESC', params);
@@ -95,7 +97,7 @@ router.post('/', ah(async (req, res) => {
     const nuevo = await db.run(
       `INSERT INTO visitantes (nombre, documento, telefono, tipo, placa_vehiculo, notas, codigo)
        VALUES (?, ?, ?, 'servicio', ?, ?, ?)`,
-      [nombre, servicio.documento || null, servicio.telefono || null, servicio.placa || null, servicio.notas || null, generarCodigo()]
+      [nombre, servicio.documento || null, servicio.telefono || null, normalizarPlaca(servicio.placa), servicio.notas || null, generarCodigo()]
     );
     visitante_id = nuevo.lastID;
     propietario_id = null;
@@ -104,9 +106,15 @@ router.post('/', ah(async (req, res) => {
 
   if (!visitante_id) return res.status(400).json({ error: 'El visitante es obligatorio' });
 
+  // Placa del carro en que llegó (la de la ficha si no se indica otra).
+  const placa = normalizarPlaca(req.body?.placa ?? servicio?.placa);
+  if (placa) {
+    await db.run("UPDATE visitantes SET placa_vehiculo = ? WHERE id = ? AND (placa_vehiculo IS NULL OR placa_vehiculo = '')", [placa, visitante_id]);
+  }
+
   const info = await db.run(
-    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por, placa)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       visitante_id,
       propietario_id ?? null,
@@ -115,6 +123,7 @@ router.post('/', ah(async (req, res) => {
       notas ?? null,
       estado ?? 'pendiente',
       req.usuario?.id ?? null,
+      placa,
     ]
   );
   notificarVisita(info.lastID, 'registrada');

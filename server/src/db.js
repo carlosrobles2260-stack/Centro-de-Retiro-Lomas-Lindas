@@ -810,6 +810,13 @@ if (!(await tieneColumna('visitantes', 'acompanantes'))) {
 if (!(await tieneColumna('accesos', 'acompanantes'))) {
   await db.exec('ALTER TABLE accesos ADD COLUMN acompanantes INTEGER');
 }
+// Placa del vehículo con que entró el visitante (la confirma la garita).
+if (!(await tieneColumna('accesos', 'placa'))) {
+  await db.exec('ALTER TABLE accesos ADD COLUMN placa TEXT');
+}
+if (!(await tieneColumna('visitas', 'placa'))) {
+  await db.exec('ALTER TABLE visitas ADD COLUMN placa TEXT');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

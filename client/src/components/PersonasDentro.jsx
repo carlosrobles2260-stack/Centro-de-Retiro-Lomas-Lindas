@@ -47,7 +47,8 @@ export default function PersonasDentro() {
   return (
     <section className="card dentro-card">
       <div className="dentro-cab">
-        <h3>👥 Personas dentro ahora: <span className="dentro-total">{datos.total}</span></h3>
+        <h3>👥 Personas dentro ahora: <span className="dentro-total">{datos.total}</span>
+          {datos.vehiculos > 0 && <span className="dentro-carros"> · 🚗 {plural(datos.vehiculos, 'carro', 'carros')}</span>}</h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
       {datos.grupos.length === 0 ? (
@@ -62,7 +63,7 @@ export default function PersonasDentro() {
                   <span className="dentro-prop">
                     <strong>{g.propietario_nombre || 'Sin propietario (servicio / áreas comunes)'}</strong>
                     {g.propiedad && <span className="dentro-suave"> · {g.propiedad}</span>}
-                    <span className="dentro-desglose">{desglose(g)}{viejo && <span className="dentro-viejo"> · ⚠ alguien lleva más de un día dentro</span>}</span>
+                    <span className="dentro-desglose">{desglose(g)}{g.vehiculos > 0 && ` · 🚗 ${plural(g.vehiculos, 'carro', 'carros')}`}{viejo && <span className="dentro-viejo"> · ⚠ alguien lleva más de un día dentro</span>}</span>
                   </span>
                   <span className="dentro-num" title="Personas dentro">{g.total}</span>
                 </summary>
@@ -72,6 +73,7 @@ export default function PersonasDentro() {
                       {ICONO[p.tipo] || '•'} <strong>{p.nombre}</strong>
                       {p.extra > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{p.extra}</span>}
                       {p.puesto && <span className="dentro-suave"> · {p.puesto}</span>}
+                      {p.placa && <span className="dentro-placa">🚗 {p.placa}</span>}
                       <span className="dentro-suave"> · entró {p.desde ? fechaHora(p.desde) : '—'}</span>
                       {ms(p.desde) > 0 && Date.now() - ms(p.desde) > UN_DIA && <span className="dentro-viejo"> ⚠ más de un día</span>}
                     </li>

@@ -4,6 +4,7 @@ import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
+import { normalizarPlaca } from '../acceso.js';
 
 const router = Router();
 
@@ -119,7 +120,7 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   const info = await db.run(
     `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes)
      VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?)`,
-    [String(nombre).trim(), documento || null, telefono || null, propId, placa_vehiculo || null, notas || null, codigo, deQuien(req).valor, acompanantes]
+    [String(nombre).trim(), documento || null, telefono || null, propId, normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes });
 }));
