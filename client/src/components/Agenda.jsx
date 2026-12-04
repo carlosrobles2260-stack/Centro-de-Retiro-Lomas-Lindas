@@ -106,7 +106,44 @@ function Formulario({ inicial, alGuardar, alCerrar }) {
   );
 }
 
-function Tarjeta({ a, puedeEditar, onEditar }) {
+const esFoto = (doc) => /\.(jpe?g|png|webp|gif)$/i.test(doc?.archivo || '');
+// Palabras con significado de un título (sin tildes ni palabras cortas), para emparejar fotos.
+const palabras = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 4 && !['para', 'entre', 'desde', 'lomas', 'lindas', 'actividad'].includes(w));
+
+// Detalles de una actividad que ya pasó: sus datos y las fotos de ese día
+// (las de «Actividades realizadas» con la misma fecha).
+function Detalle({ a, fotos, verRealizadas, alCerrar }) {
+  const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
+  return (
+    <div className="modal-fondo" onClick={alCerrar}>
+      <div className="modal ag-detalle" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={a.titulo}>
+        <h3><span aria-hidden="true">{tipo.i}</span> {a.titulo}</h3>
+        <div className="ag-meta">📅 {fechaLarga(a.fecha)} · 🕒 {horario(a)}{a.lugar ? <> · 📍 {a.lugar}</> : null}</div>
+        {a.descripcion && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
+        {fotos === null ? <div className="cargando">Cargando fotos…</div>
+          : fotos.length === 0 ? <p className="descripcion">Aún no hay fotos de esta actividad.</p>
+            : fotos.map((f) => (
+              <figure key={f.id} className="ag-foto">
+                <a href={f.archivo} target="_blank" rel="noreferrer"><img src={f.archivo} alt={f.titulo || a.titulo} loading="lazy" /></a>
+                {(() => {
+                  // Pie de foto solo si dice algo distinto de lo que ya está arriba.
+                  const tit = f.titulo && f.titulo !== a.titulo ? f.titulo : null;
+                  const desc = f.descripcion && f.descripcion !== a.descripcion ? f.descripcion : null;
+                  return tit || desc ? <figcaption>{tit ? <strong>{tit}. </strong> : null}{desc}</figcaption> : null;
+                })()}
+              </figure>
+            ))}
+        <div className="pie-modal">
+          {verRealizadas && <button type="button" className="secundario" onClick={() => { alCerrar(); verRealizadas(); }}>Ver todas las realizadas</button>}
+          <button type="button" onClick={alCerrar}>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
   const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
   const d = new Date(a.fecha + 'T12:00:00');
   const pasada = a.fecha < hoyISO();
@@ -122,6 +159,7 @@ function Tarjeta({ a, puedeEditar, onEditar }) {
         {a.descripcion && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
         <div className="ag-acciones">
           {!a.cancelada && !pasada && <button type="button" className="av-link" onClick={() => descargarIcs(a)}>📅 Agregar a mi calendario</button>}
+          {!a.cancelada && pasada && <button type="button" className="av-link" onClick={() => onDetalle(a)}>{conFotos ? '📸 Ver detalles y fotos' : '📋 Ver detalles'}</button>}
           {puedeEditar && <button type="button" className="av-link" onClick={() => onEditar(a)}>✏️ Editar</button>}
         </div>
       </div>
@@ -129,13 +167,30 @@ function Tarjeta({ a, puedeEditar, onEditar }) {
   );
 }
 
-export default function Agenda({ puedeEditar = false }) {
+// fotosDe(fecha): fotos de «Actividades realizadas» de ese día (el portal ya
+// las tiene). Si no se pasa (panel del personal), se piden a la API.
+export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas }) {
   const hoy = hoyISO();
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [lista, setLista] = useState(null);
   const [dia, setDia] = useState(null);
   const [editando, setEditando] = useState(null);
   const [error, setError] = useState(null);
+  const [detalle, setDetalle] = useState(null);
+  const [fotosApi, setFotosApi] = useState(fotosDe ? [] : null);
+  useEffect(() => {
+    if (fotosDe) return;
+    api.get('/documentos?categoria=actividades').then((r) => setFotosApi(Array.isArray(r) ? r : [])).catch(() => setFotosApi([]));
+  }, []);
+  // Fotos de una actividad: las de «Actividades realizadas» de su mismo día. Si
+  // ese día hubo varias actividades, solo las fotos cuyo título se le parece.
+  const fotosDeActividad = (a) => {
+    const delDia = (fotosDe ? fotosDe(a.fecha) : (fotosApi || []).filter((d) => d.fecha === a.fecha && d.publicado !== 0)).filter(esFoto);
+    const mismoDia = (lista || []).filter((x) => x.fecha === a.fecha && !x.cancelada);
+    if (mismoDia.length <= 1) return delDia;
+    const clave = palabras(a.titulo);
+    return delDia.filter((d) => palabras(d.titulo).some((w) => clave.includes(w)));
+  };
 
   const cargar = () => api.get(`/agenda?mes=${mes}`).then((r) => { setLista(r); setError(null); }).catch((e) => setError(e.message));
   useEffect(() => { setLista(null); setDia(null); cargar(); }, [mes]);
@@ -192,9 +247,10 @@ export default function Agenda({ puedeEditar = false }) {
       {!lista ? <div className="cargando">Cargando…</div>
         : visibles.length === 0
           ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{dia ? 'No hay actividades este día.' : 'No hay actividades programadas este mes.'}</p></div>
-          : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} />)}
+          : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} onDetalle={setDetalle} conFotos={fotosDeActividad(a).length > 0} />)}
 
       {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); }} />}
+      {detalle && <Detalle a={detalle} fotos={fotosDe || fotosApi ? fotosDeActividad(detalle) : null} verRealizadas={verRealizadas} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

@@ -1065,6 +1065,12 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .ag-meta { color: var(--texto-suave); font-size: 14px; margin-top: 2px; }
 .ag-desc { margin: 6px 0 0; font-size: 15px; white-space: pre-line; }
 .ag-acciones { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+/* Detalles de una actividad pasada: sus datos y las fotos de ese día. */
+.ag-detalle .pie-modal { margin-top: auto; }
+.ag-detalle h3 { margin-top: 0; }
+.ag-foto { margin: 12px 0 0; }
+.ag-foto img { display: block; width: 100%; max-height: 60vh; object-fit: cover; border-radius: 10px; }
+.ag-foto figcaption { font-size: 14px; color: var(--texto-suave); margin-top: 6px; }
 .ag-check { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 14px; }
 .ag-check input { width: auto; }
 .ag-eliminar { margin-right: auto; color: var(--rojo) !important; border-color: #f0c4bf !important; }

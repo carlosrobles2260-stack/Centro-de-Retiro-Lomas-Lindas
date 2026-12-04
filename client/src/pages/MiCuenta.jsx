@@ -857,7 +857,9 @@ export default function MiCuenta() {
     !esInq && { clave: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { clave: 'familia', t: 'Núcleo familiar', i: '👪' },
     { clave: 'invitados', t: 'Invitados', i: '✉️' },
+    // Primero la agenda (lo que viene) y justo debajo las fotos de lo ya realizado.
     { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
+    { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
     { clave: 'proveedores', t: 'Proveedores de servicios', i: '🛠️' },
     { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
@@ -865,7 +867,6 @@ export default function MiCuenta() {
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
-    { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);
 
@@ -925,7 +926,9 @@ export default function MiCuenta() {
             {vista === 'pase' && <PaseAcceso />}
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}
             {vista === 'familia' && <NucleoFamiliar />}
-            {vista === 'agenda' && <Agenda />}
+            {/* Si la actividad ya pasó, la agenda abre sus detalles con las fotos de ese día. */}
+            {vista === 'agenda' && <Agenda fotosDe={(f) => docsCat('actividades').filter((d) => d.fecha === f)} verRealizadas={() => ir('actividades')} />}
+            {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
             {vista === 'servicios' && <MisServicios />}
             {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}
             {vista === 'denuncias' && <Denuncias irA={ir} />}
@@ -936,7 +939,6 @@ export default function MiCuenta() {
               ? <NormativasVista docs={docsNormativas} fundamentos={datos.fundamentos} />
               : <Vacio texto="Aún no hay normativas publicadas." />)}
             {vista === 'historia' && <ContenidoCategoria docs={docsCat('historia')} vacioTexto="El administrador aún no ha publicado la historia y evolución del proyecto." />}
-            {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
             {vista === 'contactos' && <ContenidoCategoria lineas docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}
           </>
         )}

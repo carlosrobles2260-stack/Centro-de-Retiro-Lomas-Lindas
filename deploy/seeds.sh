@@ -68,6 +68,7 @@ seed-convertir-frank.js
 seed-clave-meneses.js
 seed-clave-orlando.js
 seed-energia-circuito.js
+seed-agenda-diciembre-2026.js
 "
 
 for SEED in $SEEDS; do
