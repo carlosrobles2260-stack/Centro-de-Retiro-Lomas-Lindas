@@ -10,6 +10,7 @@ import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
 import DirectorioProveedores from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
+import TelefonoContacto from '../components/TelefonoContacto.jsx';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -276,7 +277,7 @@ function AutorizarInvitado() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim() });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono });
       setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
       cargar();
     } catch (err) { setError(err.message); }
@@ -286,13 +287,14 @@ function AutorizarInvitado() {
     if (!confirm('¿Eliminar esta autorización? El invitado ya no podrá entrar con esa credencial.')) return;
     try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
-  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false) {
+  // Con teléfono, WhatsApp abre directo el chat de esa persona; sin él, deja elegir a quién.
+  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '') {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
     const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del carro para entrar más rápido.' : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con}${completa} Preséntala en la entrada: ${credUrl(codigo)}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    window.open(`https://wa.me/${numeroWhatsApp(telefono) || ''}?text=${encodeURIComponent(texto)}`, '_blank');
   }
   function copiar(codigo) {
     try { navigator.clipboard.writeText(credUrl(codigo)); } catch (_) { /* ignore */ }
@@ -307,7 +309,8 @@ function AutorizarInvitado() {
           <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
         </div>
         <div className="fila">
-          <div className="campo"><label>Teléfono (opcional)</label><input value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Teléfono" /></div>
+          <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label>
+            <TelefonoContacto id="inv-tel" value={form.telefono} onChange={(t) => set('telefono', t)} onNombre={(n) => setForm((f) => (f.nombre.trim() ? f : { ...f, nombre: n }))} /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
         <div className="campo">
@@ -323,7 +326,7 @@ function AutorizarInvitado() {
           <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
             <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
           </div>
@@ -344,7 +347,7 @@ function AutorizarInvitado() {
                 <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo)}>WhatsApp</button>
+                <button className="wa chico" onClick={() => compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono)}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
               </div>
@@ -382,7 +385,7 @@ function NucleoFamiliar() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/familia', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, telefono: form.telefono });
       setForm({ nombre: '', parentesco: 'conyuge', documento: '', telefono: '' });
       cargar();
     } catch (err) { setError(err.message); }
@@ -392,9 +395,9 @@ function NucleoFamiliar() {
     if (!confirm('¿Quitar este familiar? Perderá su credencial de acceso.')) return;
     try { await api.del(`/mi-cuenta/familia/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
-  function compartir(nombre, codigo) {
+  function compartir(nombre, codigo, telefono = '') {
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas. Preséntala en la entrada: ${credUrl(codigo)}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    window.open(`https://wa.me/${numeroWhatsApp(telefono) || ''}?text=${encodeURIComponent(texto)}`, '_blank');
   }
 
   return (
@@ -411,7 +414,8 @@ function NucleoFamiliar() {
         </div>
         <div className="fila">
           <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
-          <div className="campo"><label>Teléfono (opcional)</label><input value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Teléfono" /></div>
+          <div className="campo"><label htmlFor="fam-tel">Teléfono (opcional)</label>
+            <TelefonoContacto id="fam-tel" value={form.telefono} onChange={(t) => set('telefono', t)} onNombre={(n) => setForm((f) => (f.nombre.trim() ? f : { ...f, nombre: n }))} /></div>
         </div>
         {error && <p className="error">{error}</p>}
         <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Guardando...' : 'Agregar familiar'}</button>
@@ -422,7 +426,7 @@ function NucleoFamiliar() {
           <strong>✓ Credencial lista para {nuevo.nombre}</strong>
           <p className="descripcion">Compártela para que entre al proyecto.</p>
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.telefono)}>Compartir por WhatsApp</button>
             <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
           </div>
         </div>
@@ -438,7 +442,7 @@ function NucleoFamiliar() {
                 <span className="mc-inv-sub">{etiquetaParentesco(f.parentesco)}{f.documento ? ` · ${f.documento}` : ''}</span>
               </div>
               <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => compartir(f.nombre, f.codigo)}>WhatsApp</button>
+                <button className="wa chico" onClick={() => compartir(f.nombre, f.codigo, f.telefono)}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(f.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(f.id)}>Quitar</button>
               </div>
