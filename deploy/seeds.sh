@@ -69,6 +69,7 @@ seed-clave-meneses.js
 seed-clave-orlando.js
 seed-energia-circuito.js
 seed-agenda-diciembre-2026.js
+seed-asoprololi-dic-2026.js
 "
 
 for SEED in $SEEDS; do
