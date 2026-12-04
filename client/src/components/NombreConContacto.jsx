@@ -42,22 +42,37 @@ const USA_CHROME = 'Abre lomaslindas.duckdns.org en Google Chrome (no en Samsung
 // llama a onContacto({ nombre, telefono }) con los dos datos.
 export default function NombreConContacto({ id, value, onChange, onContacto, placeholder = 'Nombre y apellido', required }) {
   const disponible = puedeElegirContacto();
-  const [aviso, setAviso] = useState(null); // { ok, texto }
+  const [aviso, setAviso] = useState(null); // { ok, texto, detalle, reintentar }
 
-  async function elegir() {
+  // soloTel: segundo intento pidiendo únicamente el teléfono (algunos
+  // celulares devuelven vacío cuando se piden nombre y teléfono a la vez).
+  async function elegir(soloTel = false) {
     setAviso(null);
+    // Cierra el teclado antes de abrir la lista (si queda abierto, algunos
+    // Android cierran la lista al volver y no entregan el contacto).
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    let pedir = soloTel ? ['tel'] : ['name', 'tel'];
+    let admite = [];
+    try {
+      admite = (await navigator.contacts.getProperties?.()) || [];
+      if (admite.length) pedir = pedir.filter((p) => admite.includes(p));
+    } catch { /* si no responde, se piden igual */ }
+    const inicio = Date.now();
+    const detalle = (extra) => `Detalle: ${nombreNavegador()} ${(navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || ''} · pidió ${pedir.join('+') || '—'} · admite ${admite.join(',') || '?'} · ${((Date.now() - inicio) / 1000).toFixed(1)} s · ${extra}`;
     let r;
     try {
-      r = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+      r = await navigator.contacts.select(pedir, { multiple: false });
     } catch (e) {
       setAviso({ ok: false, texto: esSamsung()
         ? `Samsung Internet no permite abrir los contactos. ${USA_CHROME}`
-        : `No se pudo abrir la lista de contactos (${nombreNavegador()}${e?.message ? ': ' + e.message : ''}). Escribe los datos a mano.` });
+        : 'No se pudo abrir la lista de contactos. Escribe los datos a mano.', detalle: detalle(`error ${e?.name || ''} ${e?.message || ''}`) });
       return;
     }
-    const c = Array.isArray(r) ? r[0] : r;
+    const lista = Array.isArray(r) ? r : (r ? [r] : []);
+    const c = lista[0];
     if (!c) {
-      setAviso({ ok: false, texto: 'No llegó ningún contacto. Toca el contacto para marcarlo y después «Listo».' });
+      setAviso({ ok: false, texto: 'No llegó ningún contacto. Toca el contacto para marcarlo y después «Listo».',
+        detalle: detalle(`resultado ${Array.isArray(r) ? 'lista vacía' : typeof r}`), reintentar: !soloTel });
       return;
     }
     const nombre = textos(c.name)[0] || '';
@@ -67,13 +82,14 @@ export default function NombreConContacto({ id, value, onChange, onContacto, pla
     if (!nombre && !tel) {
       setAviso({ ok: false, texto: esSamsung()
         ? `El celular no entregó los datos del contacto. ${USA_CHROME}`
-        : 'El celular no entregó los datos del contacto. Revisa que estén marcados «Nombres» y «Números de teléfono» arriba de la lista, o escríbelos a mano.' });
+        : 'El celular no entregó los datos del contacto. Revisa que estén marcados «Nombres» y «Números de teléfono» arriba de la lista, o escríbelos a mano.',
+        detalle: detalle(`campos ${Object.keys(c).join(',') || 'ninguno'}`) });
       return;
     }
     onContacto({ nombre, telefono: tel ? formatoTelefono(tel) : '' });
-    setAviso(tel
-      ? { ok: true, texto: `✓ Se trajo ${nombre ? 'el nombre y ' : ''}el teléfono desde tus contactos.` }
-      : { ok: false, texto: 'Se trajo el nombre, pero ese contacto no tiene número de teléfono: escríbelo a mano.' });
+    if (tel && nombre) setAviso({ ok: true, texto: '✓ Se trajo el nombre y el teléfono desde tus contactos.' });
+    else if (tel) setAviso({ ok: true, texto: '✓ Se trajo el teléfono. Escribe el nombre del invitado.' });
+    else setAviso({ ok: false, texto: 'Se trajo el nombre, pero ese contacto no tiene número de teléfono: escríbelo a mano.' });
   }
 
   return (
@@ -81,10 +97,18 @@ export default function NombreConContacto({ id, value, onChange, onContacto, pla
       <div className="tel-contacto">
         <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} autoComplete="name" />
         {disponible && (
-          <button type="button" className="secundario tel-contacto-btn" onClick={elegir} title="Elegir de mis contactos (trae nombre y teléfono)">📇 Contactos</button>
+          <button type="button" className="secundario tel-contacto-btn" onClick={() => elegir()} title="Elegir de mis contactos (trae nombre y teléfono)">📇 Contactos</button>
         )}
       </div>
-      {aviso && <p className={aviso.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{aviso.texto}</p>}
+      {aviso && (
+        <div className={aviso.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">
+          {aviso.texto}
+          {aviso.reintentar && (
+            <button type="button" className="secundario chico tel-contacto-reintentar" onClick={() => elegir(true)}>📇 Intentar solo con el teléfono</button>
+          )}
+          {aviso.detalle && <small className="tel-contacto-detalle">{aviso.detalle}</small>}
+        </div>
+      )}
     </>
   );
 }
