@@ -5,6 +5,7 @@ import Clima from '../components/Clima.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
+import { PreferenciasTemas } from '../components/Temas.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
@@ -629,6 +630,7 @@ function MiPerfil({ datos, usuario }) {
           {fila('Usuario', usuario.email)}
           <p className="descripcion">Tu pase de acceso (QR) es personal y está en «Mi pase de acceso». Se renueva solo; no lo compartas.</p>
         </div>
+        <PreferenciasTemas />
       </div>
     );
   }
@@ -659,6 +661,7 @@ function MiPerfil({ datos, usuario }) {
         {fila('Usuario', usuario.email)}
         <p className="descripcion">Tu pase de acceso (QR) está en la sección «Mi pase de acceso». Se renueva solo; no lo compartas.</p>
       </div>
+      <PreferenciasTemas />
     </div>
   );
 }
@@ -927,7 +930,7 @@ export default function MiCuenta() {
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}
             {vista === 'familia' && <NucleoFamiliar />}
             {/* Si la actividad ya pasó, la agenda abre sus detalles con las fotos de ese día. */}
-            {vista === 'agenda' && <Agenda fotosDe={(f) => docsCat('actividades').filter((d) => d.fecha === f)} verRealizadas={() => ir('actividades')} />}
+            {vista === 'agenda' && <Agenda fotosDe={(f) => docsCat('actividades').filter((d) => d.fecha === f)} verRealizadas={() => ir('actividades')} irPreferencias={() => ir('perfil')} />}
             {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
             {vista === 'servicios' && <MisServicios />}
             {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}

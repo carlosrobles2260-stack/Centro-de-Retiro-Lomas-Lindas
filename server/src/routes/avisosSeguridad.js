@@ -6,6 +6,7 @@ import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { avisar } from '../alertas.js';
+import { temaDe, temasOcultos, sqlSinTemas, quiereTema } from '../temas.js';
 
 const router = Router();
 const PUBLICAN = requiereRol('administracion', 'supervisor', 'jefe_garita');
@@ -14,10 +15,12 @@ const ICONO = { informativo: 'ℹ️', precaucion: '⚠️', urgente: '🚨' };
 
 router.get('/', ah(async (req, res) => {
   const vigentes = req.query.vigentes === '1';
+  // Religión / política: se oculta a los residentes que lo desactivaron en su perfil.
+  const filtro = sqlSinTemas('a', await temasOcultos(req.usuario));
   const filas = await db.all(
     `SELECT a.*, ${SQL.conAlias('u')} AS publicado_por_nombre FROM avisos_seguridad a LEFT JOIN usuarios u ON u.id = a.publicado_por
-      WHERE a.activo = 1${vigentes ? ' AND (a.vigente_hasta IS NULL OR a.vigente_hasta >= ?)' : ''} ORDER BY a.id DESC LIMIT 50`,
-    vigentes ? [hoyRD()] : []
+      WHERE a.activo = 1${vigentes ? ' AND (a.vigente_hasta IS NULL OR a.vigente_hasta >= ?)' : ''}${filtro.sql} ORDER BY a.id DESC LIMIT 50`,
+    [...(vigentes ? [hoyRD()] : []), ...filtro.params]
   );
   // Los residentes no ven quién lo publicó.
   const residente = ['propietario', 'inquilino'].includes(req.usuario?.rol);
@@ -33,15 +36,18 @@ function datos(b) {
   };
   if (!d.titulo) return { error: 'Escribe un título corto.' };
   if (d.mensaje.length < 10) return { error: 'Escribe el mensaje para los residentes.' };
+  d.tema = temaDe(b, d);
   return { d };
 }
 
 router.post('/', PUBLICAN, ah(async (req, res) => {
   const { d, error } = datos(req.body);
   if (error) return res.status(400).json({ error });
-  const info = await db.run('INSERT INTO avisos_seguridad (titulo, mensaje, nivel, vigente_hasta, publicado_por) VALUES (?, ?, ?, ?, ?)',
-    [d.titulo, d.mensaje, d.nivel, d.vigente_hasta, req.usuario?.id ?? null]);
-  const residentes = await db.all("SELECT id FROM usuarios WHERE activo = 1 AND rol IN ('propietario', 'inquilino')");
+  const info = await db.run('INSERT INTO avisos_seguridad (titulo, mensaje, nivel, vigente_hasta, tema, publicado_por) VALUES (?, ?, ?, ?, ?, ?)',
+    [d.titulo, d.mensaje, d.nivel, d.vigente_hasta, d.tema, req.usuario?.id ?? null]);
+  const todos = await db.all("SELECT id, rol FROM usuarios WHERE activo = 1 AND rol IN ('propietario', 'inquilino')");
+  const residentes = [];
+  for (const u of todos) if (await quiereTema(u, d.tema)) residentes.push(u);
   for (const u of residentes) {
     avisar(u.id, { tipo: 'seguridad', clave: `avs:${info.lastID}`, enlace: '/?vista=avisos-seguridad', titulo: `${ICONO[d.nivel]} ${d.titulo}`, mensaje: d.mensaje.slice(0, 160) }).catch(() => {});
   }
@@ -51,7 +57,7 @@ router.post('/', PUBLICAN, ah(async (req, res) => {
 router.put('/:id', PUBLICAN, ah(async (req, res) => {
   const { d, error } = datos(req.body);
   if (error) return res.status(400).json({ error });
-  const r = await db.run('UPDATE avisos_seguridad SET titulo = ?, mensaje = ?, nivel = ?, vigente_hasta = ? WHERE id = ?', [d.titulo, d.mensaje, d.nivel, d.vigente_hasta, req.params.id]);
+  const r = await db.run('UPDATE avisos_seguridad SET titulo = ?, mensaje = ?, nivel = ?, vigente_hasta = ?, tema = ? WHERE id = ?', [d.titulo, d.mensaje, d.nivel, d.vigente_hasta, d.tema, req.params.id]);
   if (!r.changes) return res.status(404).json({ error: 'Aviso no encontrado.' });
   res.json({ ok: true });
 }));

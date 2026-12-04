@@ -8,6 +8,7 @@
 // La «clave» de cada aviso evita repetirlo aunque la revisión corra varias veces.
 import db from './db.js';
 import { enviarPush } from './push.js';
+import { quiereTema } from './temas.js';
 
 // Fecha y hora actuales en República Dominicana (UTC-4, sin horario de verano).
 export function ahoraRD() {
@@ -55,18 +56,24 @@ export async function avisar(usuarioId, { tipo = 'general', titulo, mensaje, enl
 // recordatorios (un día antes y el mismo día), no el aviso de «nueva».
 const EQUIPO_SEGURIDAD = ['supervisor', 'jefe_garita', 'patrullero', 'seguridad'];
 const ORGANIZADORES = ['directiva', 'presidente'];
-async function destinatariosActividad({ recordatorio = false } = {}) {
+// Las de religión o política no llegan a los residentes que las desactivaron en su perfil.
+async function destinatariosActividad({ recordatorio = false, tema = null } = {}) {
   const roles = ['propietario', 'inquilino', ...EQUIPO_SEGURIDAD, ...(recordatorio ? ORGANIZADORES : [])];
   const lista = await db.all(
     `SELECT id, rol FROM usuarios WHERE activo = 1 AND rol IN (${roles.map(() => '?').join(', ')})`,
     roles
   );
-  return lista.map((u) => ({ id: u.id, enlace: ['propietario', 'inquilino'].includes(u.rol) ? '/?vista=agenda' : '/agenda' }));
+  const salida = [];
+  for (const u of lista) {
+    if (!(await quiereTema(u, tema))) continue;
+    salida.push({ id: u.id, enlace: ['propietario', 'inquilino'].includes(u.rol) ? '/?vista=agenda' : '/agenda' });
+  }
+  return salida;
 }
 
 // Aviso inmediato de una actividad nueva a todos los residentes.
 export async function avisarActividadNueva(a) {
-  for (const u of await destinatariosActividad()) {
+  for (const u of await destinatariosActividad({ tema: a.tema })) {
     await avisar(u.id, {
       tipo: 'actividad', clave: `act:${a.id}:nueva`, enlace: u.enlace,
       titulo: `Nueva actividad: ${a.titulo}`,
@@ -127,7 +134,7 @@ async function revisarActividades(hoy) {
     // Recién publicada (menos de 12 h): el aviso de «nueva» ya trae la fecha y
     // la hora; no se manda además el recordatorio, para no avisar dos veces seguidas.
     if (horasDesde(a.creado_en) < 12) continue;
-    for (const u of await destinatariosActividad({ recordatorio: true })) {
+    for (const u of await destinatariosActividad({ recordatorio: true, tema: a.tema })) {
       if (await avisar(u.id, {
         tipo: 'actividad', clave: `act:${a.id}:${d === 0 ? 'hoy' : 'manana'}`, enlace: u.enlace,
         titulo: `${d === 0 ? 'Hoy' : 'Mañana'}: ${a.titulo}`,

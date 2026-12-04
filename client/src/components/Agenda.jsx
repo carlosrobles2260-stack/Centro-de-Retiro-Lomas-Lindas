@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { TextoConTelefonos } from '../lib/telefonos.jsx';
+import { TEMAS, NotaTemasOcultos } from './Temas.jsx';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -56,7 +57,8 @@ function descargarIcs(a) {
 }
 
 function Formulario({ inicial, alGuardar, alCerrar }) {
-  const [f, setF] = useState(() => ({ titulo: '', tipo: 'misa', fecha: hoyISO(), hora: '', hora_fin: '', lugar: '', descripcion: '', cancelada: 0, ...inicial }));
+  // Tema: «auto» en las nuevas (el servidor reconoce misas, elecciones…); en las existentes, el que tienen.
+  const [f, setF] = useState(() => ({ titulo: '', tipo: 'misa', fecha: hoyISO(), hora: '', hora_fin: '', lugar: '', descripcion: '', cancelada: 0, ...inicial, tema: inicial?.id ? (inicial.tema || 'general') : 'auto' }));
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const cambia = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value }));
@@ -88,6 +90,13 @@ function Formulario({ inicial, alGuardar, alCerrar }) {
           <div className="campo"><label>Fecha *</label><input type="date" value={f.fecha} onChange={cambia('fecha')} required /></div>
           <div className="campo"><label>Hora</label><input type="time" value={f.hora || ''} onChange={cambia('hora')} /></div>
           <div className="campo"><label>Termina</label><input type="time" value={f.hora_fin || ''} onChange={cambia('hora_fin')} /></div>
+        </div>
+        <div className="campo"><label>Tema</label>
+          <select value={f.tema} onChange={cambia('tema')}>
+            {!f.id && <option value="auto">✨ Automático (reconoce misas, elecciones…)</option>}
+            <option value="general">📢 General: la ven todos</option>
+            {Object.entries(TEMAS).map(([k, v]) => <option key={k} value={k}>{v.i} {v.t}: la ocultan quienes lo desactivaron</option>)}
+          </select>
         </div>
         <div className="campo"><label>Lugar</label><input value={f.lugar || ''} onChange={cambia('lugar')} placeholder="Ej.: Capilla, Club, Entrada principal" maxLength={120} /></div>
         <div className="campo"><label>Detalles</label><textarea rows={4} value={f.descripcion || ''} onChange={cambia('descripcion')} placeholder="Qué llevar, a quién va dirigida, orden del día…" maxLength={1500} /></div>
@@ -154,7 +163,7 @@ function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
         <strong>{d.getDate()}</strong>
       </div>
       <div className="ag-info">
-        <div className="ag-tit"><span aria-hidden="true">{tipo.i}</span> <strong>{a.titulo}</strong>{a.cancelada ? <span className="badge rojo">Cancelada</span> : null}</div>
+        <div className="ag-tit"><span aria-hidden="true">{tipo.i}</span> <strong>{a.titulo}</strong>{a.cancelada ? <span className="badge rojo">Cancelada</span> : null}{puedeEditar && TEMAS[a.tema] ? <span className="badge tema-badge">{TEMAS[a.tema].i} {TEMAS[a.tema].t}</span> : null}</div>
         <div className="ag-meta">🕒 {horario(a)}{a.lugar ? <> · 📍 {a.lugar}</> : null}</div>
         {a.descripcion && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
         <div className="ag-acciones">
@@ -169,7 +178,8 @@ function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
 
 // fotosDe(fecha): fotos de «Actividades realizadas» de ese día (el portal ya
 // las tiene). Si no se pasa (panel del personal), se piden a la API.
-export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas }) {
+// irPreferencias: en el portal, lleva a Mi perfil si el residente ocultó algún tema.
+export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, irPreferencias }) {
   const hoy = hoyISO();
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [lista, setLista] = useState(null);
@@ -244,6 +254,7 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas }) 
         {puedeEditar && <button type="button" className="ag-nueva" onClick={() => setEditando({ fecha: dia || (mes === hoy.slice(0, 7) ? hoy : `${mes}-01`) })}>+ Nueva actividad</button>}
       </div>
       {error && <p className="error">{error}</p>}
+      {irPreferencias && <NotaTemasOcultos alCambiar={irPreferencias} />}
       {!lista ? <div className="cargando">Cargando…</div>
         : visibles.length === 0
           ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{dia ? 'No hay actividades este día.' : 'No hay actividades programadas este mes.'}</p></div>

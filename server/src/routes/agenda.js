@@ -5,6 +5,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { avisarActividadNueva } from '../alertas.js';
+import { temaDe, temasOcultos, sqlSinTemas } from '../temas.js';
 
 const router = Router();
 const PROGRAMAN = requiereRol('administracion', 'presidente', 'directiva');
@@ -24,26 +25,35 @@ function datos(b) {
   };
   if (!d.titulo) return { error: 'El título es obligatorio.' };
   if (!FECHA.test(d.fecha)) return { error: 'La fecha no es válida.' };
+  // Religión / política: se oculta a los residentes que lo desactivaron en su perfil.
+  d.tema = temaDe(b, d);
   return { d };
 }
 
 // GET /api/agenda?mes=yyyy-mm  (o ?desde=yyyy-mm-dd para las próximas)
+// A un residente no se le envían las de religión o política que desactivó en
+// su perfil (Mi perfil → Mis preferencias; ver /api/temas).
 router.get('/', ah(async (req, res) => {
   const SEL = `SELECT a.*, ${SQL.conAlias('u')} AS creado_por_nombre FROM actividades_programadas a LEFT JOIN usuarios u ON u.id = a.creado_por`;
+  const ocultos = await temasOcultos(req.usuario);
+  const filtro = sqlSinTemas('a', ocultos);
+  let donde; let params;
   if (/^\d{4}-\d{2}$/.test(req.query.mes || '')) {
-    return res.json(await db.all(`${SEL} WHERE a.fecha LIKE ? ORDER BY a.fecha, a.hora`, [req.query.mes + '-%']));
+    donde = 'a.fecha LIKE ?'; params = [req.query.mes + '-%'];
+  } else {
+    const desde = FECHA.test(req.query.desde || '') ? req.query.desde : new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
+    donde = 'a.fecha >= ? AND a.cancelada = 0'; params = [desde];
   }
-  const desde = FECHA.test(req.query.desde || '') ? req.query.desde : new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
-  const limite = Math.min(50, Number(req.query.limite) || 10);
-  res.json(await db.all(`${SEL} WHERE a.fecha >= ? AND a.cancelada = 0 ORDER BY a.fecha, a.hora LIMIT ?`, [desde, limite]));
+  const limite = req.query.mes ? '' : ` LIMIT ${Math.min(50, Number(req.query.limite) || 10)}`;
+  res.json(await db.all(`${SEL} WHERE ${donde}${filtro.sql} ORDER BY a.fecha, a.hora${limite}`, [...params, ...filtro.params]));
 }));
 
 router.post('/', PROGRAMAN, ah(async (req, res) => {
   const { d, error } = datos(req.body);
   if (error) return res.status(400).json({ error });
   const info = await db.run(
-    'INSERT INTO actividades_programadas (titulo, tipo, fecha, hora, hora_fin, lugar, descripcion, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [d.titulo, d.tipo, d.fecha, d.hora, d.hora_fin, d.lugar, d.descripcion, req.usuario.id]
+    'INSERT INTO actividades_programadas (titulo, tipo, fecha, hora, hora_fin, lugar, descripcion, tema, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [d.titulo, d.tipo, d.fecha, d.hora, d.hora_fin, d.lugar, d.descripcion, d.tema, req.usuario.id]
   );
   const a = await db.get('SELECT * FROM actividades_programadas WHERE id = ?', [info.lastID]);
   // Aviso a los residentes (sin esperar: no bloquea la respuesta).
@@ -56,8 +66,8 @@ router.put('/:id', PROGRAMAN, ah(async (req, res) => {
   if (error) return res.status(400).json({ error });
   const cancelada = req.body?.cancelada ? 1 : 0;
   const info = await db.run(
-    'UPDATE actividades_programadas SET titulo = ?, tipo = ?, fecha = ?, hora = ?, hora_fin = ?, lugar = ?, descripcion = ?, cancelada = ? WHERE id = ?',
-    [d.titulo, d.tipo, d.fecha, d.hora, d.hora_fin, d.lugar, d.descripcion, cancelada, req.params.id]
+    'UPDATE actividades_programadas SET titulo = ?, tipo = ?, fecha = ?, hora = ?, hora_fin = ?, lugar = ?, descripcion = ?, tema = ?, cancelada = ? WHERE id = ?',
+    [d.titulo, d.tipo, d.fecha, d.hora, d.hora_fin, d.lugar, d.descripcion, d.tema, cancelada, req.params.id]
   );
   if (!info.changes) return res.status(404).json({ error: 'Actividad no encontrada.' });
   res.json(await db.get('SELECT * FROM actividades_programadas WHERE id = ?', [req.params.id]));

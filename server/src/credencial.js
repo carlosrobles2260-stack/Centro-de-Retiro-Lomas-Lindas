@@ -41,6 +41,9 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
 <title>${sinNombre ? 'Invitación · Lomas Lindas' : 'Credencial · ' + escape(v.nombre)}</title>
 <style>
   /* Cabe en la pantalla del celular: logo pequeño y QR según el alto disponible. */
+  /* Al dejar el dedo apretado no se selecciona el texto (sí en los campos para escribir). */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   body { font-family: system-ui, sans-serif; background: #2f6e4f; margin: 0; padding: 12px;
     display: flex; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; align-items: center; justify-content: center; }
   .carnet { background: #fff; border-radius: 18px; padding: 16px 18px; max-width: 380px; width: 100%;

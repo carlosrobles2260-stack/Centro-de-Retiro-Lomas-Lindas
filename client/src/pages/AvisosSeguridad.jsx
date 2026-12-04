@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import TextoDictado from '../components/TextoDictado.jsx';
 import { AvisoTarjeta, NIVEL } from '../components/AvisosSeguridad.jsx';
+import { TEMAS } from '../components/Temas.jsx';
 
 export default function AvisosSeguridadPagina() {
   const [lista, setLista] = useState(null);
-  const [f, setF] = useState({ titulo: '', mensaje: '', nivel: 'precaucion', vigente_hasta: '' });
+  const VACIO = { titulo: '', mensaje: '', nivel: 'precaucion', vigente_hasta: '', tema: 'auto' };
+  const [f, setF] = useState(VACIO);
   const [abierto, setAbierto] = useState(false);
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
@@ -19,7 +21,7 @@ export default function AvisosSeguridadPagina() {
     try {
       const r = await api.post('/avisos-seguridad', f);
       setMsg(`✅ Aviso publicado. Les llegó a ${r.avisados} residentes en la campanita.`);
-      setF({ titulo: '', mensaje: '', nivel: 'precaucion', vigente_hasta: '' }); setAbierto(false); cargar();
+      setF(VACIO); setAbierto(false); cargar();
     } catch (err) { setError(err.message); }
   }
   async function retirar(a) {
@@ -40,6 +42,12 @@ export default function AvisosSeguridadPagina() {
           </div>
           <div className="campo"><label>Título *</label><input value={f.titulo} onChange={(e) => pon('titulo', e.target.value)} maxLength={120} required placeholder="Ej.: Personas sospechosas en la calle 3" /></div>
           <div className="campo"><label>Mensaje *</label><TextoDictado rows={3} value={f.mensaje} onChange={(v) => pon('mensaje', v)} required placeholder="Qué pasa y qué deben hacer los residentes." /></div>
+          <div className="campo"><label>Tema</label>
+            <div className="pv-chips">{[['auto', '✨ Automático'], ['general', '📢 General'], ...Object.entries(TEMAS).map(([k, v]) => [k, `${v.i} ${v.t}`])].map(([k, t]) => (
+              <button type="button" key={k} className={`pv-chip ${f.tema === k ? 'sel' : ''}`} onClick={() => pon('tema', k)}>{t}</button>
+            ))}</div>
+            <small className="descripcion">Los avisos de religión o política no les llegan a los residentes que los desactivaron en su perfil. «Automático» los reconoce por el texto.</small>
+          </div>
           <div className="campo"><label>Mostrar en el Inicio hasta (opcional)</label><input type="date" value={f.vigente_hasta} onChange={(e) => pon('vigente_hasta', e.target.value)} /></div>
           {error && <p className="error">{error}</p>}
           <div className="pv-botones"><button type="submit">📢 Publicar a los residentes</button><button type="button" className="secundario" onClick={() => setAbierto(false)}>Cancelar</button></div>

@@ -629,6 +629,25 @@ for (const col of ['anio_desde', 'anio_hasta']) {
     await db.exec(`ALTER TABLE directiva ADD COLUMN ${col} INTEGER`);
   }
 }
+// Temas sensibles (religión, política): cada residente elige en «Mi perfil» si
+// quiere ver esas actividades y avisos. Al crear la columna se clasifica lo que
+// ya existe (misas, elecciones…) con la misma regla que usa la agenda.
+await db.exec(`CREATE TABLE IF NOT EXISTS preferencias_temas (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  tema       TEXT NOT NULL,
+  ver        INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (usuario_id, tema)
+)`);
+for (const [tabla, campos] of [['actividades_programadas', 'id, tipo, titulo, descripcion'], ['avisos_seguridad', 'id, titulo, mensaje']]) {
+  if (!(await tieneColumna(tabla, 'tema'))) {
+    await db.exec(`ALTER TABLE ${tabla} ADD COLUMN tema TEXT`);
+    const { temaSugerido } = await import('./temas.js');
+    for (const f of await db.all(`SELECT ${campos} FROM ${tabla}`)) {
+      const tema = temaSugerido(f);
+      if (tema) await db.run(`UPDATE ${tabla} SET tema = ? WHERE id = ?`, [tema, f.id]);
+    }
+  }
+}
 // Alias (apodo con que se conoce a la persona, p. ej. «Wilson»).
 for (const t of ['empleados', 'usuarios']) {
   if (!(await tieneColumna(t, 'alias'))) await db.exec(`ALTER TABLE ${t} ADD COLUMN alias TEXT`);
