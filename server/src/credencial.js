@@ -126,9 +126,9 @@ function formularioDatos(datos, v) {
   const cod = encodeURIComponent(v.codigo || '');
   // Ya completó sus datos y aún no entra: solo puede corregir la placa.
   const soloPlaca = datos.listo && !datos.puede_cedula;
-  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro carro? Toca aquí</summary>' : ''}
+  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro auto? Toca aquí</summary>' : ''}
   <form class="datos" id="datos" autocomplete="off">
-    <h2>${soloPlaca ? '🚗 ¿Vienes en otro carro?' : datos.falta_nombre ? '📝 Tus datos' : '📝 Completa tus datos para entrar más rápido'}</h2>
+    <h2>${soloPlaca ? '🚗 ¿Vienes en otro auto?' : datos.falta_nombre ? '📝 Tus datos' : '📝 Completa tus datos para entrar más rápido'}</h2>
     <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar.'}</p>
     ${datos.falta_nombre ? `
       <label for="nombre">👤 Tu nombre y apellido</label>
@@ -141,7 +141,7 @@ function formularioDatos(datos, v) {
       <p style="margin:4px 0 0">La cédula solo se puede escribir una vez.</p>` : `
       <div class="dato" style="margin-top:6px">🪪 Cédula registrada ✓</div>`}
     ${datos.puede_placa ? `
-      <label for="placa">🚗 Placa del carro en que vienes</label>
+      <label for="placa">🚗 Placa del auto en que vienes</label>
       <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" value="${escape(v.placa_vehiculo || '')}" />
       <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
     <div class="error" id="error-datos"></div>

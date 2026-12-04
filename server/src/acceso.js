@@ -213,7 +213,7 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   const entraVisitante = pase.tipo === 'visitante' && direccion === 'entrada';
   const acompanantes = entraVisitante && Number(sujeto.acompanantes) > 0 ? Number(sujeto.acompanantes) : null;
   // Placa: de entrada se anota la que declaró el propietario; la garita la
-  // confirma o corrige enseguida (llegó en otro carro, o a pie).
+  // confirma o corrige enseguida (llegó en otro auto, o a pie).
   const placaDeclarada = entraVisitante ? normalizarPlaca(sujeto.placa_vehiculo) : null;
   // Cédula: se anota la de su ficha (si la tiene); la garita la verifica o la escribe.
   const documento = entraVisitante ? (sujeto.documento || null) : null;

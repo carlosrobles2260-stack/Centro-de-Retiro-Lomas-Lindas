@@ -308,7 +308,7 @@ function AutorizarInvitado() {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
-    const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del carro para entrar más rápido.' : '';
+    const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del auto para entrar más rápido.' : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con}${completa} Preséntala en la entrada: ${credUrl(codigo)}`;
     window.open(`https://wa.me/${numeroWhatsApp(telefono) || ''}?text=${encodeURIComponent(texto)}`, '_blank');
   }

@@ -44,7 +44,7 @@ export default function Porton() {
     const c = resultado?.confirmar;
     if (!c) return;
     const limpia = placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!aPie && limpia.length < 4) { setErrorConf('Escribe la placa del carro o marca «Llegó a pie».'); return; }
+    if (!aPie && limpia.length < 4) { setErrorConf('Escribe la placa del auto o marca «Llegó a pie».'); return; }
     if (!c.documento && !revCedula.vacio && revCedula.error) { setErrorConf(revCedula.error); return; }
     setGuardando(true); setErrorConf(null);
     try {
@@ -189,7 +189,7 @@ export default function Porton() {
                   )}
                   <div className="porton-placa">
                     <div className="porton-placa-titulo">🚗 {resultado.confirmar.declarada ? <>Placa declarada: <b>{resultado.confirmar.declarada}</b></> : 'El propietario no indicó placa'}</div>
-                    <label className="porton-placa-pregunta" htmlFor="porton-placa">Placa del carro en que llegó</label>
+                    <label className="porton-placa-pregunta" htmlFor="porton-placa">Placa del auto en que llegó</label>
                     <input
                       id="porton-placa" className="porton-placa-input" value={aPie ? '' : placa} disabled={aPie}
                       onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder={aPie ? 'Llegó a pie' : 'Ej.: A123456'}

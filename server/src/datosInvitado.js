@@ -1,4 +1,4 @@
-// El invitado completa su cédula y la placa del carro desde su credencial
+// El invitado completa su cédula y la placa del auto desde su credencial
 // (enlace público que recibe por WhatsApp), para entrar más rápido.
 //
 // Reglas (el enlace se puede reenviar):

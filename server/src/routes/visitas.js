@@ -67,8 +67,8 @@ router.get('/', ah(async (req, res) => {
     params.push(req.query.tipo);
   }
   if (req.query.buscar) {
-    // También por placa (la garita busca el carro): «a 123» encuentra A123456.
-    // También por placa (la garita busca el carro): «a 123» encuentra A123456,
+    // También por placa (la garita busca el auto): «a 123» encuentra A123456.
+    // También por placa (la garita busca el auto): «a 123» encuentra A123456,
     // y por cédula con o sin guiones: «00112345» encuentra 001-1234567-3.
     cond.push(`(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ? OR vi.placa LIKE ? OR v.placa_vehiculo LIKE ?
                 OR REPLACE(COALESCE(vi.documento, v.documento, ''), '-', '') LIKE ?)`);
@@ -124,7 +124,7 @@ router.post('/', ah(async (req, res) => {
     await db.run("UPDATE visitantes SET documento = ? WHERE id = ? AND (documento IS NULL OR documento = '')", [documento, visitante_id]);
   }
 
-  // Placa del carro en que llegó (la de la ficha si no se indica otra).
+  // Placa del auto en que llegó (la de la ficha si no se indica otra).
   const placa = normalizarPlaca(req.body?.placa ?? servicio?.placa);
   if (placa) {
     await db.run("UPDATE visitantes SET placa_vehiculo = ? WHERE id = ? AND (placa_vehiculo IS NULL OR placa_vehiculo = '')", [placa, visitante_id]);

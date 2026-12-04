@@ -430,7 +430,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
               {!revDoc.vacio && (revDoc.error || revDoc.aviso) && <p style={{ fontSize: 13, color: '#b45309', margin: '4px 0 0' }}>⚠ {revDoc.error || revDoc.aviso}</p>}
             </div>
             <div className="campo">
-              <label>Placa del vehículo (si llegó en carro)</label>
+              <label>Placa del vehículo (si llegó en auto)</label>
               <input value={datos.placa} placeholder="Ej.: A123456 · vacío = a pie" autoCapitalize="characters" maxLength={12}
                 onChange={(e) => setDatos((d) => ({ ...d, placa: e.target.value.toUpperCase() }))} />
             </div>

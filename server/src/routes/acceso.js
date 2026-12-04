@@ -111,7 +111,7 @@ router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_g
 
 // PATCH /api/acceso/:id/confirmar-entrada  { acompanantes, placa, a_pie }
 // La garita confirma la entrada de un invitado: cuántos acompañantes entraron
-// (0 al máximo autorizado) y la placa del carro en que llegó (o que vino a pie).
+// (0 al máximo autorizado) y la placa del auto en que llegó (o que vino a pie).
 // Si la ficha del invitado no tenía placa, se le guarda.
 router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const a = await db.get(
