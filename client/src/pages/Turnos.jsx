@@ -226,7 +226,7 @@ export default function Turnos() {
             {t.motivo && <span className="tu-motivo">{t.estado === 'cancelado' ? '🚫' : '✏️'} {t.motivo}</span>}
           </button>
         ))}
-        {escribe && !soloMios && <button type="button" className="av-link" onClick={() => setModalTurno({ fecha, tipo: cod === 'N' ? 'nocturno' : 'diurno' })}>＋ Agregar a este turno</button>}
+        {escribe && !soloMios && <button type="button" className="av-link" onClick={() => setModalTurno({ fecha, tipo: cod === 'N' ? 'nocturno' : 'diurno', ...(sinJefe ? { puesto: 'jefe_garita' } : {}) })}>＋ Agregar a este turno</button>}
       </div>
     );
   };

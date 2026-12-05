@@ -80,6 +80,7 @@ seed-informes-asoprololi-2026.js
 seed-aviso-colecta-bancos-capilla.js
 seed-turno-jhon-garita-2026-12-05.js
 seed-rotaciones-jefes-garita-2026-12.js
+seed-domingo-noche-sin-cubrir-2026-12-06.js
 "
 
 for SEED in $SEEDS; do
