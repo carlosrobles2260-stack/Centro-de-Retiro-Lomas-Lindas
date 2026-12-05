@@ -82,6 +82,8 @@ seed-rotaciones-jefes-garita-2026-12.js
 seed-domingo-noche-sin-cubrir-2026-12-06.js
 seed-galeria-presidentes-2026-12.js
 seed-balances-2026-10.js
+seed-unir-ficha-carlos-265.js
+seed-pagos-2025-2027.js
 "
 
 for SEED in $SEEDS; do
