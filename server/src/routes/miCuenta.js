@@ -11,15 +11,21 @@ import { NOMBRE_PENDIENTE, normalizarNombre } from '../datosInvitado.js';
 const router = Router();
 
 // Máximo de acompañantes por invitación.
-const MAX_ACOMPANANTES = 30;
+// Máximo de acompañantes por invitación (alcanza para un autobús de 50).
+// El portal usa el mismo número: client/src/lib/limites.js.
+const MAX_ACOMPANANTES = 60;
+// Cada aviso dice qué hacer, para que el propietario lo resuelva solo
+// (sin llamar a la administración).
+const DEMASIADOS = `El máximo por invitación es ${MAX_ACOMPANANTES} acompañantes. ¿Son más (un autobús grande)? Pon ${MAX_ACOMPANANTES} en esta invitación y crea otra para el resto, por ejemplo a nombre del chofer o de otro responsable del grupo.`;
+const SIN_PROPIEDAD = 'Tu cuenta todavía no está unida a tu casa, por eso no puedes hacer esto aún. Escríbele a la administración para que la una (sus datos están en el menú ☰, en «Contactos de interés»).';
 
 // GET /api/mi-cuenta  -> portal del residente (propietario o inquilino).
 router.get('/', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
 
   const propietario = await db.get('SELECT id, nombre, propiedad, tipo_propiedad, carnet, documento, telefono, movil, email, direccion, token_cuenta, fotos_propiedad FROM propietarios WHERE id = ?', [propId]);
-  if (!propietario) return res.status(404).json({ error: 'Propiedad no encontrada' });
+  if (!propietario) return res.status(404).json({ error: SIN_PROPIEDAD });
   // Las fotos van como arreglo para el cliente (foto del carnet/frente).
   try { propietario.fotos = propietario.fotos_propiedad ? JSON.parse(propietario.fotos_propiedad) : []; } catch { propietario.fotos = []; }
   delete propietario.fotos_propiedad;
@@ -92,7 +98,7 @@ function deQuien(req) {
 // GET /api/mi-cuenta/invitados -> invitados que el propietario ha autorizado.
 router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
     `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente
        FROM visitantes
@@ -111,18 +117,22 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
 // POST /api/mi-cuenta/invitados -> crea la credencial de acceso de un invitado.
 router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const { nombre, documento, telefono, placa_vehiculo, notas } = req.body || {};
   // «Invitar por WhatsApp»: el propietario no escribe nada; el invitado pone
   // su nombre (y cédula y placa) al abrir el enlace.
   const porWhatsapp = !!req.body?.por_whatsapp;
   if (!porWhatsapp && (!nombre || !String(nombre).trim())) {
-    return res.status(400).json({ error: 'El nombre del invitado es obligatorio.' });
+    return res.status(400).json({ error: 'Falta el nombre del invitado: escríbelo arriba. Si no lo sabes, usa «Invitar por WhatsApp» y él mismo lo escribe.' });
   }
   const doc = normalizarDocumento(documento);
   if (doc.error) return res.status(400).json({ error: doc.error });
-  // Personas que vienen con el invitado (sin contarlo a él). Tope razonable.
-  const acompanantes = Math.max(0, Math.min(MAX_ACOMPANANTES, Math.trunc(Number(req.body?.acompanantes) || 0)));
+  // Personas que vienen con el invitado (sin contarlo a él). Si pasa del tope
+  // se avisa (antes se recortaba en silencio y el invitado quedaba con menos).
+  const acompanantes = Math.max(0, Math.trunc(Number(req.body?.acompanantes) || 0));
+  if (acompanantes > MAX_ACOMPANANTES) {
+    return res.status(400).json({ error: DEMASIADOS });
+  }
   const codigo = generarCodigo();
   const info = await db.run(
     `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente)
@@ -136,12 +146,12 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
 // DELETE /api/mi-cuenta/invitados/:id -> el propietario revoca una credencial suya.
 router.delete('/invitados/:id', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a un propietario' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const info = await db.run(
     "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
     [req.params.id, propId, ...deQuien(req).params]
   );
-  if (info.changes === 0) return res.status(404).json({ error: 'Invitado no encontrado' });
+  if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.' });
   res.json({ ok: true });
 }));
 
@@ -150,7 +160,7 @@ router.delete('/invitados/:id', requiereRol('propietario', 'inquilino'), ah(asyn
 // No aplica a invitaciones que aún esperan el nombre del invitado.
 async function corregirNombre(req, res, tipo, noEncontrado) {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const n = normalizarNombre(req.body?.nombre);
   if (n.error) return res.status(400).json({ error: n.error.replace(/tu nombre y apellido/i, 'el nombre y el apellido') });
   const info = await db.run(
@@ -161,14 +171,33 @@ async function corregirNombre(req, res, tipo, noEncontrado) {
   res.json({ ok: true, nombre: n.valor });
 }
 router.put('/invitados/:id/nombre', requiereRol('propietario', 'inquilino'),
-  ah((req, res) => corregirNombre(req, res, 'invitado', 'Invitado no encontrado')));
+  ah((req, res) => corregirNombre(req, res, 'invitado', 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.')));
+
+// PUT /api/mi-cuenta/invitados/:id/acompanantes  { acompanantes }
+// Cambia cuántos acompañantes puede traer (p. ej., eran 4 y ahora son 5). El
+// enlace y el QR del invitado no cambian: su credencial y la garita leen el
+// número nuevo al momento.
+router.put('/invitados/:id/acompanantes', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const n = Math.trunc(Number(req.body?.acompanantes));
+  if (!Number.isFinite(n) || n < 0 || n > MAX_ACOMPANANTES) {
+    return res.status(400).json({ error: Number(req.body?.acompanantes) > MAX_ACOMPANANTES ? DEMASIADOS : `Escribe cuántos acompañantes vienen: un número de 0 a ${MAX_ACOMPANANTES}.` });
+  }
+  const info = await db.run(
+    `UPDATE visitantes SET acompanantes = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'` + deQuien(req).sql,
+    [n, req.params.id, propId, ...deQuien(req).params]
+  );
+  if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.' });
+  res.json({ ok: true, acompanantes: n });
+}));
 
 // ===== Núcleo familiar: cónyuge e hijos del residente (con credencial de acceso) =====
 
 // GET /api/mi-cuenta/familia -> miembros del núcleo familiar.
 router.get('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const familia = await db.all(
     `SELECT id, nombre, parentesco, documento, telefono, codigo, creado_en
        FROM visitantes
@@ -182,10 +211,10 @@ router.get('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, r
 // POST /api/mi-cuenta/familia -> agrega un familiar y genera su credencial.
 router.post('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const { nombre, parentesco, documento, telefono } = req.body || {};
   if (!nombre || !String(nombre).trim()) {
-    return res.status(400).json({ error: 'El nombre del familiar es obligatorio.' });
+    return res.status(400).json({ error: 'Falta el nombre del familiar: escríbelo arriba y vuelve a tocar «Guardar».' });
   }
   const codigo = generarCodigo();
   const info = await db.run(
@@ -199,17 +228,17 @@ router.post('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, 
 // DELETE /api/mi-cuenta/familia/:id -> quita un familiar.
 router.delete('/familia/:id', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
-  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const info = await db.run(
     "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'familiar'" + deQuien(req).sql,
     [req.params.id, propId, ...deQuien(req).params]
   );
-  if (info.changes === 0) return res.status(404).json({ error: 'Familiar no encontrado' });
+  if (info.changes === 0) return res.status(404).json({ error: 'Ese familiar ya no está en tu lista. Cierra y vuelve a abrir «Núcleo familiar»; si hace falta, agrégalo de nuevo.' });
   res.json({ ok: true });
 }));
 
 // PUT /api/mi-cuenta/familia/:id/nombre -> corregir el nombre de un familiar.
 router.put('/familia/:id/nombre', requiereRol('propietario', 'inquilino'),
-  ah((req, res) => corregirNombre(req, res, 'familiar', 'Familiar no encontrado')));
+  ah((req, res) => corregirNombre(req, res, 'familiar', 'Ese familiar ya no está en tu lista. Cierra y vuelve a abrir «Núcleo familiar»; si hace falta, agrégalo de nuevo.')));
 
 export default router;

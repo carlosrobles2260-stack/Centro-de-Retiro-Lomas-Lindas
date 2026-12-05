@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { enviarPorWhatsApp, esAndroid } from '../lib/compartir.js';
+import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
 
 export const credencialUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
 
@@ -88,9 +89,14 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
       <p className="inv-wa-texto">¿Cuántas personas vienen <strong>además</strong> de tu invitado?</p>
       <div className="inv-wa-contador">
         <button type="button" aria-label="Menos" onClick={() => setPersonas((n) => Math.max(0, n - 1))} disabled={personas === 0}>−</button>
-        <span aria-live="polite">{personas === 0 ? 'Viene solo' : personas}</span>
-        <button type="button" aria-label="Más" onClick={() => setPersonas((n) => Math.min(30, n + 1))}>+</button>
+        {/* Se puede tocar el número y escribirlo (p. ej., un autobús de 50). */}
+        <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} aria-label="Personas además del invitado" aria-live="polite"
+          className="inv-wa-numero" value={personas} onFocus={(e) => e.target.select()}
+          onChange={(e) => setPersonas(acotarAcompanantes(e.target.value))} />
+        <button type="button" aria-label="Más" onClick={() => setPersonas((n) => Math.min(MAX_ACOMPANANTES, n + 1))} disabled={personas >= MAX_ACOMPANANTES}>+</button>
       </div>
+      <p className="inv-wa-nota">{personas === 0 ? 'Viene solo.' : `Vienen ${personas + 1} en total (tu invitado y ${personas} más).`}</p>
+      {personas >= MAX_ACOMPANANTES && <p className="aviso-limite">ℹ️ {AVISO_MAXIMO}</p>}
       {error && <p className="error">{error}</p>}
       <button type="button" className="inv-wa-enviar" onClick={enviar} disabled={enviando}>{enviando ? 'Preparando…' : 'Enviar por WhatsApp'}</button>
       <button type="button" className="inv-wa-cancelar" onClick={reiniciar}>Cancelar</button>

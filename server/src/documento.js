@@ -10,7 +10,7 @@ export function normalizarDocumento(entrada) {
   if (!s) return { valor: null };
   const digitos = s.replace(/\D/g, '');
   if (!/[A-Z]/.test(s)) {
-    if (digitos.length !== 11) return { error: 'La cédula debe tener 11 dígitos.' };
+    if (digitos.length !== 11) return { error: 'La cédula debe tener 11 números. Cópiala tal como sale en el carnet (los guiones no importan). Si es extranjero, escribe el pasaporte.' };
     return {
       valor: `${digitos.slice(0, 3)}-${digitos.slice(3, 10)}-${digitos.slice(10)}`,
       tipo: 'cedula',

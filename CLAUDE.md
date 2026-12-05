@@ -48,3 +48,8 @@ frase empezó en inglés, reescribirla en español antes de enviarla.
 2. **Propagar las mejoras.** Cuando corregimos o mejoramos un proceso en un
    módulo, revisar si ese mismo cambio aplica a **otros módulos** de la app y
    proponerlo/aplicarlo, para avanzar más rápido y mantener consistencia.
+3. **Cada límite dice la solución.** Carlos no quiere que lo llamen por cada
+   restricción. Todo aviso de error o límite (servidor y pantalla) debe decir
+   en lenguaje sencillo **qué hacer** para resolverlo solo. Ej.: no «Máximo
+   60», sino «Máximo 60 por invitación. ¿Son más? Deja 60 aquí y crea otra
+   invitación para el resto». Nunca recortar un número en silencio.

@@ -21,6 +21,7 @@ import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
+import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
 
 const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -304,6 +305,58 @@ function NombreCorregible({ ruta, nombre, alGuardar }) {
   );
 }
 
+// Acompañantes de una invitación: se pueden cambiar después (eran 4 y ahora son 5).
+// Su enlace y su QR siguen iguales: la credencial muestra el número nuevo.
+function AcompanantesCorregibles({ ruta, valor, alGuardar }) {
+  const actual = Number(valor) || 0;
+  const [editando, setEditando] = useState(false);
+  const [n, setN] = useState(actual);
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const [listo, setListo] = useState(null);
+  const texto = (k) => `${k} acompañante${k === 1 ? '' : 's'}`;
+  if (!editando) {
+    return (
+      <>
+        {actual > 0 && <span className="badge azul">+{texto(actual)}</span>}
+        <button type="button" className="mc-inv-editar" title="Cambiar los acompañantes"
+          aria-label={actual > 0 ? `Cambiar los ${texto(actual)}` : 'Agregar acompañantes'}
+          onClick={() => { setN(actual); setError(null); setListo(null); setEditando(true); }}>
+          {actual > 0 ? '✏️' : '👥 Agregar acompañantes'}
+        </button>
+        {listo && <span className="mc-inv-listo">{listo}</span>}
+      </>
+    );
+  }
+  async function guardar(e) {
+    e.preventDefault(); setGuardando(true); setError(null);
+    try {
+      await api.put(ruta, { acompanantes: n });
+      setEditando(false);
+      setListo(n > 0 ? `✓ Ahora puede venir con ${texto(n)}. No hay que enviarle nada.` : '✓ Ahora viene solo.');
+      alGuardar?.();
+    } catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
+  }
+  return (
+    <form className="mc-inv-acomp-form" onSubmit={guardar}>
+      <span>¿Cuántos acompañantes?</span>
+      <div className="mc-inv-contador">
+        <button type="button" className="secundario" aria-label="Uno menos" disabled={n <= 0} onClick={() => setN((x) => Math.max(0, x - 1))}>−</button>
+        <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} aria-label="Cantidad de acompañantes" value={n}
+          onFocus={(e) => e.target.select()} onChange={(e) => setN(acotarAcompanantes(e.target.value))} />
+        <button type="button" className="secundario" aria-label="Uno más" disabled={n >= MAX_ACOMPANANTES} onClick={() => setN((x) => Math.min(MAX_ACOMPANANTES, x + 1))}>+</button>
+      </div>
+      {n >= MAX_ACOMPANANTES && <p className="aviso-limite">ℹ️ {AVISO_MAXIMO}</p>}
+      {error && <p className="error">{error}</p>}
+      <div className="mc-inv-item-acc">
+        <button className="primario chico" disabled={guardando || n === actual}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        <button type="button" className="secundario chico" onClick={() => setEditando(false)}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
   const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
@@ -386,7 +439,7 @@ function AutorizarInvitado() {
         </div>
         <div className="campo">
           <label>¿Cuántas personas vienen con él o ella? (sin contarlo)</label>
-          <input type="number" inputMode="numeric" min="0" max="30" value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
+          <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
         </div>
         {error && <p className="error">{error}</p>}
         <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
@@ -418,13 +471,11 @@ function AutorizarInvitado() {
                   ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
                   : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
                 {/* Las etiquetas van en su propia línea, separadas del nombre. */}
-                {(Number(v.acompanantes) > 0 || v.datos_invitado_en || v.dentro) && (
-                  <div className="mc-inv-etiquetas">
-                    {Number(v.acompanantes) > 0 && <span className="badge azul">+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
+                <div className="mc-inv-etiquetas">
+                    <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
                     {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
                     {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
-                  </div>
-                )}
+                </div>
                 <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">

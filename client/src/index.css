@@ -1616,3 +1616,18 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .crud-buscar-fila { display: flex; gap: 8px; align-items: center; }
 .crud-buscar-fila input { flex: 1; max-width: 420px; font-size: 1rem; }
 .crud-cuenta { margin: 6px 0 0; color: var(--muted, #5d6b63); font-size: .92rem; }
+
+/* Cambiar los acompañantes de una invitación (portal). */
+.mc-inv-etiquetas { align-items: center; }
+.mc-inv-etiquetas .mc-inv-editar { color: var(--verde, #2f6e4f); font-weight: 600; font-size: .95rem; margin-left: 0; }
+.mc-inv-listo { flex-basis: 100%; color: var(--verde, #2f6e4f); font-weight: 600; font-size: .92rem; }
+.mc-inv-acomp-form { flex-basis: 100%; background: #f4f8f5; border: 1px solid #d9e3dc; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.mc-inv-contador { display: flex; align-items: center; gap: 14px; }
+.mc-inv-contador button { width: 48px; height: 44px; font-size: 1.5rem; padding: 0; line-height: 1; }
+.mc-inv-contador strong { font-size: 1.5rem; min-width: 32px; text-align: center; }
+.mc-inv-contador input { width: 76px; text-align: center; font-size: 1.4rem; font-weight: 700; padding: 6px; }
+.inv-wa-contador .inv-wa-numero { width: 84px; text-align: center; font-size: 1.5rem; font-weight: 700; padding: 6px; }
+.inv-wa-nota { text-align: center; margin: 4px 0 8px; color: var(--muted, #5d6b63); }
+
+/* Aviso de un límite con la solución, para que el usuario lo resuelva solo. */
+.aviso-limite { background: #fff6dc; border-left: 4px solid #e3b505; border-radius: 8px; padding: 6px 10px; margin: 8px 0 0; font-size: .9rem; line-height: 1.35; color: #4a3b00; }
