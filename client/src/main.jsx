@@ -8,7 +8,10 @@ import { VisorProvider } from './components/Visor.jsx';
 import './index.css';
 import { activarTablasResponsivas } from './lib/tablasResponsivas.js';
 
+import { activarLimpiezaNotificaciones } from './lib/limpiarNotificaciones.js';
+
 activarTablasResponsivas();
+activarLimpiezaNotificaciones();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
