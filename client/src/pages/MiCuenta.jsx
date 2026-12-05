@@ -265,6 +265,9 @@ function ResumenInvitados({ lista }) {
   );
 }
 
+// Icono del documento de identidad: 🛂 si es pasaporte (lleva letras), 🪪 si es cédula.
+const iconoDocumento = (doc) => (/[a-z]/i.test(doc || '') ? '🛂' : '🪪');
+
 // Nombre de un invitado o familiar con ✏️ para corregirlo (p. ej., el invitado
 // lo escribió incompleto al llenar sus datos).
 function NombreCorregible({ ruta, nombre, alGuardar }) {
@@ -422,7 +425,7 @@ function AutorizarInvitado() {
                     {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
                   </div>
                 )}
-                <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
+                <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
@@ -528,7 +531,7 @@ function NucleoFamiliar() {
             <div key={f.id} className="mc-inv-item">
               <div className="mc-inv-datos">
                 <NombreCorregible ruta={`/mi-cuenta/familia/${f.id}/nombre`} nombre={f.nombre} alGuardar={cargar} />
-                <span className="mc-inv-sub">{etiquetaParentesco(f.parentesco)}{f.documento ? ` · ${f.documento}` : ''}</span>
+                <span className="mc-inv-sub">{etiquetaParentesco(f.parentesco)}{f.documento ? ` · ${iconoDocumento(f.documento)} ${f.documento}` : ''}</span>
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => compartir(f.nombre, f.codigo, f.telefono)}>WhatsApp</button>
