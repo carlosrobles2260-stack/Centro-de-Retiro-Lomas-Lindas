@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
@@ -118,29 +118,42 @@ function GrupoCategoria({ categoria, docs, fundamento, estatutoHref }) {
 function PaseAcceso() {
   const [pase, setPase] = useState(null);
   const [error, setError] = useState(null);
+  const [ultimoBien, setUltimoBien] = useState(0);
+  const [ahora, setAhora] = useState(() => Date.now());
+
+  const cargar = useCallback(() => api.get('/acceso/mi-qr')
+    .then((p) => { setPase(p); setError(null); setUltimoBien(Date.now()); })
+    .catch((e) => setError(e.message)), []);
 
   useEffect(() => {
-    let vivo = true;
-    const cargar = () => api.get('/acceso/mi-qr')
-      .then((p) => { if (vivo) { setPase(p); setError(null); } })
-      .catch((e) => { if (vivo) setError(e.message); });
     cargar();
     // Renueva el pase antes de que caduque (ttl ~45 s).
-    const id = setInterval(cargar, 25000);
-    const onVis = () => { if (!document.hidden) cargar(); };
+    const id = setInterval(cargar, 15000);
+    const reloj = setInterval(() => setAhora(Date.now()), 2000);
+    const onVis = () => { if (!document.hidden) { setAhora(Date.now()); cargar(); } };
     document.addEventListener('visibilitychange', onVis);
-    return () => { vivo = false; clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
-  }, []);
+    return () => { clearInterval(id); clearInterval(reloj); document.removeEventListener('visibilitychange', onVis); };
+  }, [cargar]);
 
-  if (error) return <div className="card"><p className="descripcion">No se pudo generar tu pase. {error}</p></div>;
+  if (!pase && error) return <div className="card"><p className="descripcion">No se pudo generar tu pase. {error} Revisa que el celular tenga internet y vuelve a abrir esta pantalla.</p></div>;
   if (!pase) return <div className="card"><div className="cargando">Generando pase...</div></div>;
+
+  // Sin señal, el QR deja de renovarse y la garita lo rechaza: se avisa en grande.
+  const ttl = Number(pase.ttl) || 45;
+  const vencido = ahora - ultimoBien > (ttl - 5) * 1000;
 
   return (
     <div className="card mc-pase">
       <div className="mc-pase-qr">
-        <img src={pase.qr} alt="Pase de acceso (QR dinámico)" />
-        <span className="mc-pase-vivo"><i></i>en vivo</span>
+        <img src={pase.qr} alt="Pase de acceso (QR dinámico)" style={{ opacity: vencido ? 0.15 : 1, filter: vencido ? 'blur(6px)' : 'none' }} />
+        {!vencido && <span className="mc-pase-vivo"><i></i>en vivo</span>}
       </div>
+      {vencido && (
+        <div className="mc-pase-vencido">
+          ⚠ Este código ya venció porque el celular no tiene internet. Conéctate a datos o Wi-Fi y toca:
+          <button type="button" onClick={cargar}>🔄 Actualizar código</button>
+        </div>
+      )}
       <div className="mc-pase-info">
         <strong>{pase.titular}</strong>
         {pase.detalle && <div className="mc-perfil-carnet">{pase.detalle}</div>}

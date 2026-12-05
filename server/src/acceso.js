@@ -179,7 +179,19 @@ export async function confirmarComandoBridge(id, resultado = 'ok') {
 export async function registrarAcceso(token, registradoPor = null, punto = null, opciones = {}) {
   let pase;
   try { pase = verificarPase(token); }
-  catch { const e = new Error('Pase no válido o expirado'); e.code = 'pase'; throw e; }
+  catch (err) {
+    // Cada aviso dice al guardia qué hacer (no solo «no válido»).
+    const MANUAL = ' Si no puede, regístralo a mano: Visitas › «+ Registrar visita».';
+    let msg;
+    if (err?.name === 'TokenExpiredError') {
+      msg = 'Este QR ya venció (cada uno dura menos de un minuto; quizás el celular no tiene señal). Pide que abra su pase otra vez con internet y muestre el QR nuevo que dice «en vivo».' + MANUAL;
+    } else if (await esCodigoFijo(token)) {
+      msg = 'Ese QR es fijo (como el de un correo) y no abre el portón. Pide que abra su pase desde el enlace que le enviaron y muestre el QR que dice «en vivo».' + MANUAL;
+    } else {
+      msg = 'Este QR no es un pase de Lomas Lindas. Pide que abra su pase desde el enlace que le enviaron y muestre el QR que dice «en vivo».' + MANUAL;
+    }
+    const e = new Error(msg); e.code = 'pase'; throw e;
+  }
 
   // Carril restringido (p. ej. kiosco de propietarios): solo ciertos tipos.
   if (opciones.tiposPermitidos && !opciones.tiposPermitidos.includes(pase.tipo)) {
@@ -249,6 +261,16 @@ export async function estadoSujeto(tipo, codigo) {
 }
 
 // Dado un código suelto, determina de qué tipo de sujeto es (para la página pública de credencial).
+// ¿Lo leído es el código fijo de una credencial (QR del correo, o el enlace
+// /credencial/<código>) en vez de un pase en vivo?
+async function esCodigoFijo(texto) {
+  const t = String(texto ?? '').trim();
+  if (!t || t.length > 300) return false;
+  const m = t.match(/\/credencial\/([^/?#\s]+)/);
+  const codigo = m ? decodeURIComponent(m[1]) : t;
+  try { return !!(await tipoDeCodigo(codigo)); } catch { return false; }
+}
+
 export async function tipoDeCodigo(codigo) {
   for (const [tipo, t] of Object.entries(TIPOS)) {
     if (t.publico === false) continue;

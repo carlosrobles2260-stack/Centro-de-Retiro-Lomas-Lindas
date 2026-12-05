@@ -13,7 +13,7 @@ const CARRILES = [
   { id: 'propietarios', label: 'Propietarios' },
 ];
 const COOLDOWN_OK = 8000;   // tras abrir, ignora lecturas unos segundos (evita doble conteo)
-const COOLDOWN_ERR = 2500;
+const COOLDOWN_ERR = 7000; // el aviso dice qué hacer: tiempo para leerlo (o tocar para cerrar)
 
 export default function Porton() {
   const [carril, setCarril] = useState(() => {
@@ -27,6 +27,7 @@ export default function Porton() {
   const activoRef = useRef(activo);
   const bloqueadoRef = useRef(false);
   const scannerRef = useRef(null);
+  const temporizadorRef = useRef(null);
   const contId = useRef('porton-qr-' + Math.random().toString(36).slice(2));
 
   // Entrada de un invitado: el guardia cuenta los acompañantes y anota la placa.
@@ -93,9 +94,10 @@ export default function Porton() {
       setErrorConf(null);
       if (r.confirmar_entrada) return; // la pantalla queda abierta hasta que confirme
     } catch (e) {
-      setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido' });
+      setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido', cerrable: true });
     }
-    setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, espera);
+    clearTimeout(temporizadorRef.current);
+    temporizadorRef.current = setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, espera);
   }, []);
 
   // Inicia la cámara una sola vez y escanea en continuo.
@@ -158,7 +160,7 @@ export default function Porton() {
         {camError && <p className="error" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 16, textAlign: 'center' }}>{camError}</p>}
 
         {resultado && (
-          <div style={{
+          <div onClick={resultado.cerrable ? () => { clearTimeout(temporizadorRef.current); bloqueadoRef.current = false; setResultado(null); } : undefined} style={{
             // Al confirmar la entrada de un invitado (acompañantes y placa) ocupa
             // toda la pantalla del celular: así se ven el campo y el botón sin
             // tener que desplazarse dentro del recuadro de la cámara.
@@ -173,6 +175,7 @@ export default function Porton() {
               <div style={{ fontSize: 54, fontWeight: 800, lineHeight: 1 }}>{resultado.linea}</div>
               <div style={{ fontSize: 26, fontWeight: 700, marginTop: 10 }}>{resultado.nombre}</div>
               {resultado.extra && <div style={{ fontSize: 18, opacity: 0.9, marginTop: 6 }}>{resultado.extra}</div>}
+              {resultado.cerrable && <div style={{ fontSize: 14, opacity: 0.8, marginTop: 12 }}>Toca para escanear otro</div>}
               {resultado.confirmar && (
                 <div className="porton-acomp">
                   {resultado.confirmar.max > 0 && (

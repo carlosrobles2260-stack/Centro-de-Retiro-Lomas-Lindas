@@ -3,7 +3,7 @@ import db, { generarCodigo, SQL } from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { enviarEmail } from '../notificaciones.js';
-import { generarQrBuffer, emailCredencialHTML, logoBuffer } from '../credencial.js';
+import { emailCredencialHTML, logoBuffer } from '../credencial.js';
 
 const router = Router();
 
@@ -33,16 +33,17 @@ router.post('/:id/enviar-credencial', ah(async (req, res) => {
   }
 
   const urlPublica = `${process.env.PUBLIC_URL || 'http://localhost:4000'}/credencial/${v.codigo}`;
-  const qr = await generarQrBuffer(v.codigo);
+  // Sin QR fijo en el correo: la garita solo acepta el pase «en vivo» de la
+  // credencial en línea (un QR fijo siempre sale «No autorizado»).
   const logo = logoBuffer();
 
-  const attachments = [{ filename: 'credencial.png', content: qr, cid: 'qr' }];
+  const attachments = [];
   if (logo) attachments.push({ filename: 'logo.png', content: logo, cid: 'logo' });
 
   const resultado = await enviarEmail({
     to: destino,
     subject: `Tu credencial de visitante · Centro de Retiro Lomas Lindas`,
-    text: `Hola ${v.nombre}, tu código de acceso es ${v.codigo}. Preséntalo en la entrada. Credencial: ${urlPublica}`,
+    text: `Hola ${v.nombre}, abre tu pase aquí: ${urlPublica} . En la entrada muestra el código que dice «en vivo» (se renueva solo; una foto o captura no sirve). Necesitas internet en el celular al llegar.`,
     html: emailCredencialHTML(v, urlPublica),
     attachments,
   });

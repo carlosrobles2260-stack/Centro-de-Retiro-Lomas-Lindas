@@ -58,6 +58,8 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   .vivo { margin-top: 4px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
   .vivo span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2f6e4f; margin-right: 4px; animation: lat 1.4s infinite; }
   @keyframes lat { 50% { opacity: .25; } }
+  .sin-senal { display: none; margin-top: 8px; background: #fde8e8; color: #9b1c1c; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; }
+  .sin-senal button { display: block; width: 100%; margin-top: 8px; background: #2f6e4f; color: #fff; border: 0; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 800; }
   .nombre { font-size: 21px; font-weight: 700; color: #1f2a24; margin: 8px 0 2px; line-height: 1.2; }
   .dato { color: #5d6b63; font-size: 14px; }
   /* Datos que completa el invitado (cédula y placa) */
@@ -99,6 +101,8 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
     <img class="qr" id="qr" src="/pase/${cod}.png" alt="Código QR dinámico" />
     <div class="vivo"><span></span>en vivo</div>
   </div>
+  <div id="sin-senal" class="sin-senal">⚠ Este código ya venció porque el celular no tiene internet.<br />Conéctate a datos o Wi-Fi y toca:
+    <button type="button" id="actualizar">🔄 Actualizar código</button></div>
   ${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
   <div class="nombre">${escape(v.nombre)}</div>
   <!-- La credencial es un enlace público (se comparte por WhatsApp): la cédula sale oculta. -->
@@ -112,10 +116,31 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   <p class="dato" style="margin-top:10px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
 </div>
 <script>
-  // Renueva el QR periódicamente (el pase caduca en pocos segundos).
+  // Renueva el QR periódicamente (el pase caduca en menos de un minuto).
+  // El QR nuevo se descarga aparte y solo se cambia cuando llegó bien: si el
+  // celular se queda sin señal, se avisa en grande en vez de mostrar un QR
+  // vencido que la garita rechaza sin que el invitado sepa por qué.
   var img = document.getElementById('qr');
-  setInterval(function () { img.src = '/pase/${cod}.png?t=' + Date.now(); }, 25000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) img.src = '/pase/${cod}.png?t=' + Date.now(); });
+  var vivo = document.querySelector('.vivo');
+  var aviso = document.getElementById('sin-senal');
+  var ultimoBien = Date.now();
+  function marcar() {
+    var vencido = Date.now() - ultimoBien > 40000;
+    img.style.opacity = vencido ? '0.15' : '1';
+    img.style.filter = vencido ? 'blur(6px)' : 'none';
+    vivo.style.visibility = vencido ? 'hidden' : 'visible';
+    aviso.style.display = vencido ? 'block' : 'none';
+  }
+  function renovar() {
+    var nueva = new Image();
+    nueva.onload = function () { img.src = nueva.src; ultimoBien = Date.now(); marcar(); };
+    nueva.onerror = marcar;
+    nueva.src = '/pase/${cod}.png?t=' + Date.now();
+  }
+  setInterval(renovar, 15000);
+  setInterval(marcar, 2000);
+  document.getElementById('actualizar').addEventListener('click', renovar);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { marcar(); renovar(); } });
 </script></body></html>`;
 }
 
@@ -230,17 +255,17 @@ function formularioDatos(datos, v) {
   </script>`;
 }
 
-// Cuerpo HTML del correo con la credencial (el QR va como imagen adjunta cid:qr).
+// Cuerpo HTML del correo con la credencial. No lleva QR fijo: la garita solo
+// acepta el pase «en vivo» que se abre con el botón.
 export function emailCredencialHTML(v, urlPublica) {
   return `<div style="font-family:system-ui,sans-serif;max-width:360px;margin:auto;text-align:center;border:1px solid #dfe4e0;border-radius:14px;padding:24px">
     <img src="cid:logo" alt="Lomas Lindas" width="150" style="display:block;margin:0 auto 6px" />
     <p style="color:#5d6b63;font-size:13px;margin:0 0 16px">Tu credencial de visitante</p>
-    <img src="cid:qr" alt="Código QR" width="220" height="220" />
-    <p style="font-size:20px;font-weight:700;color:#1f2a24;margin:12px 0 2px">${escape(v.nombre)}</p>
+    <p style="font-size:20px;font-weight:700;color:#1f2a24;margin:0 0 2px">${escape(v.nombre)}</p>
     <p style="color:#5d6b63;margin:0;text-transform:capitalize">${escape(v.tipo || '')}</p>
-    <p style="font-family:monospace;font-size:16px;letter-spacing:1px;margin-top:12px">${escape(v.codigo || '')}</p>
-    <p style="color:#5d6b63;font-size:13px;margin-top:16px">Presenta este código QR en la entrada del centro.</p>
-    ${urlPublica ? `<p style="font-size:12px;margin-top:12px"><a href="${urlPublica}" style="color:#2f6e4f">Ver credencial en línea</a></p>` : ''}
+    ${urlPublica ? `<p style="margin:18px 0 6px"><a href="${urlPublica}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:14px 22px;border-radius:10px">Abrir mi pase de entrada</a></p>` : ''}
+    <p style="color:#1f2a24;font-size:14px;margin-top:14px">Al llegar a la garita, abre tu pase y muestra el código que dice <b>«en vivo»</b>. Se renueva solo: <b>una foto o captura no sirve</b>.</p>
+    <p style="color:#5d6b63;font-size:13px;margin-top:10px">Necesitas internet en el celular al llegar. Si no tienes señal, dile tu nombre al guardia.</p>
   </div>`;
 }
 
