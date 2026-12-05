@@ -1553,3 +1553,14 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .interruptor:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
 .tema-nota { margin: 0 0 10px; }
 .badge.tema-badge { background: #efe9f7; color: #5b3f86; margin-left: 6px; }
+
+/* Tarjetas plegables (avisos): recogidas muestran solo el título. */
+.plegable > summary { list-style: none; }
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; min-height: 32px; }
+.plegable-tit { line-height: 1.35; }
+.plegable-flecha { flex: 0 0 auto; font-size: 26px; line-height: 1; color: var(--texto-suave); transition: transform .2s; }
+.plegable[open] .plegable-flecha { transform: rotate(90deg); }
+.plegable-cuerpo { margin-top: 8px; }
+.avs-etiquetas { display: flex; gap: 6px; flex-wrap: wrap; }
+.avs-etiquetas .badge.tema-badge { margin-left: 0; }

@@ -156,6 +156,9 @@ function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
   const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
   const d = new Date(a.fecha + 'T12:00:00');
   const pasada = a.fecha < hoyISO();
+  // Los detalles van recogidos: se despliegan al tocar «Más información».
+  // (Las ya pasadas los muestran en «Ver detalles».)
+  const [abierta, setAbierta] = useState(false);
   return (
     <div className={`ag-item card ${a.cancelada ? 'cancelada' : ''} ${pasada ? 'pasada' : ''}`}>
       <div className={`ag-fecha t-${a.tipo}`}>
@@ -165,8 +168,13 @@ function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
       <div className="ag-info">
         <div className="ag-tit"><span aria-hidden="true">{tipo.i}</span> <strong>{a.titulo}</strong>{a.cancelada ? <span className="badge rojo">Cancelada</span> : null}{puedeEditar && TEMAS[a.tema] ? <span className="badge tema-badge">{TEMAS[a.tema].i} {TEMAS[a.tema].t}</span> : null}</div>
         <div className="ag-meta">🕒 {horario(a)}{a.lugar ? <> · 📍 {a.lugar}</> : null}</div>
-        {a.descripcion && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
+        {a.descripcion && !pasada && abierta && <p className="ag-desc"><TextoConTelefonos texto={a.descripcion} /></p>}
         <div className="ag-acciones">
+          {a.descripcion && !pasada && (
+            <button type="button" className="av-link" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+              {abierta ? '▴ Menos información' : 'ℹ️ Más información'}
+            </button>
+          )}
           {!a.cancelada && !pasada && <button type="button" className="av-link" onClick={() => descargarIcs(a)}>📅 Agregar a mi calendario</button>}
           {!a.cancelada && pasada && <button type="button" className="av-link" onClick={() => onDetalle(a)}>{conFotos ? '📸 Ver detalles y fotos' : '📋 Ver detalles'}</button>}
           {puedeEditar && <button type="button" className="av-link" onClick={() => onEditar(a)}>✏️ Editar</button>}

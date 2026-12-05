@@ -7,15 +7,23 @@ import { TEMAS } from './Temas.jsx';
 
 export const NIVEL = { informativo: ['ℹ️', 'Informativo', 'azul'], precaucion: ['⚠️', 'Precaución', 'amarillo'], urgente: ['🚨', 'Urgente', 'rojo'] };
 
+// Recogido: solo el título; al tocarlo se despliega el detalle. Los urgentes
+// vienen abiertos para que se lean sin tocar.
 export function AvisoTarjeta({ a, acciones }) {
   const [i, t, c] = NIVEL[a.nivel] || NIVEL.precaucion;
   return (
-    <div className={`card avs-item n-${a.nivel}`}>
-      <div className="den-cab"><strong>{i} {a.titulo}</strong><span className={`badge ${c}`}>{t}</span>{acciones && TEMAS[a.tema] ? <span className="badge tema-badge">{TEMAS[a.tema].i} {TEMAS[a.tema].t}</span> : null}</div>
-      <p className="ag-desc"><TextoConTelefonos texto={a.mensaje} /></p>
-      <small className="ag-meta">{fechaHora(a.creado_en)}{a.vigente_hasta ? ` · vigente hasta el ${new Date(a.vigente_hasta + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}` : ''}{a.publicado_por_nombre ? ` · ${a.publicado_por_nombre}` : ''}</small>
-      {acciones}
-    </div>
+    <details className={`card avs-item plegable n-${a.nivel}`} open={a.nivel === 'urgente'}>
+      <summary className="plegable-cab">
+        <strong className="plegable-tit"><span aria-hidden="true">{i}</span> {a.titulo}</strong>
+        <span className="plegable-flecha" aria-hidden="true">›</span>
+      </summary>
+      <div className="plegable-cuerpo">
+        <div className="avs-etiquetas"><span className={`badge ${c}`}>{t}</span>{acciones && TEMAS[a.tema] ? <span className="badge tema-badge">{TEMAS[a.tema].i} {TEMAS[a.tema].t}</span> : null}</div>
+        <p className="ag-desc"><TextoConTelefonos texto={a.mensaje} /></p>
+        <small className="ag-meta">{fechaHora(a.creado_en)}{a.vigente_hasta ? ` · vigente hasta el ${new Date(a.vigente_hasta + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}` : ''}{a.publicado_por_nombre ? ` · ${a.publicado_por_nombre}` : ''}</small>
+        {acciones}
+      </div>
+    </details>
   );
 }
 
@@ -40,8 +48,8 @@ export function AvisosVigentes({ alVerTodo }) {
   if (!lista.length) return null;
   return (
     <div className="avs-vigentes">
-      {lista.slice(0, 2).map((a) => <AvisoTarjeta key={a.id} a={a} />)}
-      {lista.length > 2 && <button type="button" className="av-link" onClick={alVerTodo}>Ver los {lista.length} avisos →</button>}
+      {lista.slice(0, 3).map((a) => <AvisoTarjeta key={a.id} a={a} />)}
+      {lista.length > 3 && <button type="button" className="av-link" onClick={alVerTodo}>Ver los {lista.length} avisos →</button>}
     </div>
   );
 }
