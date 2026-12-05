@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del Administrador · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  /* Capturas de computadora: la foto va arriba, a todo lo ancho, y la explicación debajo. */
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:1fr;gap:14px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:12px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){ body{font-size:17px;} }
+  @media print{
+    body{background:#fff;font-size:11pt;line-height:1.4;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    /* Al imprimir: foto a la izquierda y explicación a la derecha, para que quepan varios pasos por hoja. */
+    .paso{border-color:#ccc;padding:9px 11px;margin:7px 0;gap:12px;grid-template-columns:104mm 1fr;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    .paso img{width:100%;max-height:none;}
+    ol.marcas li{margin:5px 0;}
+    .paso h3{margin:0 0 4px;}
+    .tip,.ojo{margin-top:8px;padding:7px 12px;font-size:10.5pt;}
+    section.parte{margin-top:16px;}
+    section.parte>h2{break-after:avoid;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+<style>
+  /* Capturas de computadora: en pantallas anchas la foto ocupa más espacio. */
+  @media screen and (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    .pg-cuerpo { max-width: 1260px; }
+    .pg-foto { flex: 0 0 62%; }
+    .pg-texto { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía del Administrador</h1><p>Usuarios, permisos y configuración de la plataforma de Lomas Lindas</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#papel">1. Tu papel</a><a href="#usuarios">2. Usuarios y roles</a><a href="#permisos">3. Permisos</a><a href="#correo-bot">4. Correo y Telegram</a><a href="#turnos">5. Turnos y acceso</a><a href="#perimetro">6. Perímetro</a><a href="#otras">7. Otros ajustes</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>; junto a la foto te digo qué hacer en cada uno, en orden.</p>
+    <p>El administrador ve <b>todo</b>. El trabajo diario de la oficina está en la <a href="/guia-oficina.html"><b>Guía de la Oficina</b></a>.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="parte primera" id="papel">
+    <h2><span class="n">1</span> Tu papel y el menú</h2>
+    <div class="paso solo-texto">
+      <div>
+        <h3>¿Qué hace el administrador?</h3>
+        <ul>
+          <li>Crea las <b>cuentas</b> de todas las personas y les asigna su <b>rol</b>.</li>
+          <li>Decide qué puede <b>ver y editar</b> cada rol.</li>
+          <li>Configura el <b>correo</b>, el <b>bot de Telegram</b>, el <b>control de acceso por turno</b> y el <b>perímetro</b> del residencial.</li>
+          <li>Además puede hacer todo lo de la oficina: propietarios, cobros, personal, avisos y reportes. Eso está explicado en la <a href="/guia-oficina.html">Guía de la Oficina</a>.</li>
+        </ul>
+        <div class="tip">Para entrar, crear tu contraseña y vincular Telegram, sigue la parte <b>1. Entrar</b> de la Guía de la Oficina: es igual para ti.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/01-menu.jpg" alt="Menú del administrador">
+      <div>
+        <h3>Tu menú</h3>
+        <p>Ves todos los grupos del menú. Lo exclusivo del administrador está al final:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Abre el grupo <b>Sistema</b>.</span></li>
+          <li><b class="m">2</b><span><b>Usuarios</b>: las cuentas de acceso.</span></li>
+          <li><b class="m">3</b><span><b>Permisos por rol</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="parte" id="usuarios">
+    <h2><span class="n">2</span> Usuarios y roles</h2>
+    <div class="paso">
+      <img src="guia-administrador/02-usuarios.jpg" alt="Usuarios del sistema">
+      <div>
+        <h3>La lista de usuarios</h3>
+        <p>Menú → <b>Sistema → Usuarios</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b> usuario.</span></li>
+          <li><b class="m">2</b><span><b>«Falta su primer acceso»</b>: esa persona todavía no ha entrado a crear su propia contraseña. Tócale <b>🔗 Enlace de acceso</b> y envíaselo de nuevo.</span></li>
+          <li><b class="m">3</b><span><b>Editar</b>: cambiar el rol, poner una contraseña nueva o desactivar la cuenta.</span></li>
+        </ol>
+        <div class="tip">📲 junto al estado quiere decir que la persona <b>vinculó su Telegram</b> y puede recuperar su contraseña sola.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/03-usuario-nuevo.jpg" alt="Nuevo usuario">
+      <div>
+        <h3>Crear un usuario</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nombre completo</b>. Debajo, el <b>alias</b> (como lo conocen; sale entre paréntesis).</span></li>
+          <li><b class="m">2</b><span><b>Correo</b>: es su usuario para entrar. Debe ser único.</span></li>
+          <li><b class="m">3</b><span><b>Contraseña</b>: déjala <b>vacía</b> y el sistema genera una temporal.</span></li>
+          <li><b class="m">4</b><span>El <b>rol</b> (ver la lista abajo). Si es <b>Propietario</b> o <b>Inquilino</b>, elige también la <b>propiedad vinculada</b>.</span></li>
+          <li><b class="m">5</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <p>Sale la ventana del <b>enlace de primer acceso</b>, con su <b>QR</b> y los botones <b>📤 Compartir tarjeta (imagen + enlace)</b> (en el celular: la tarjeta con su nombre y su rol, y el enlace debajo), <b>WhatsApp</b> (abre su chat si su ficha de empleado tiene teléfono), <b>Copiar mensaje</b>, <b>Copiar solo el enlace</b>, <b>Copiar solo el QR</b>, <b>Copiar tarjeta (imagen)</b> e <b>Imprimir tarjeta con QR</b>. La persona abre el enlace, crea su contraseña y entra directamente, sin escribir ninguna clave temporal. Sirve una sola vez y vence en 7 días. Si el correo del sistema está activo, también se le envía por correo.</p>
+        <p>Si se le vence o no lo usó, en la lista toca <b>🔗 Enlace de acceso</b> en su fila y se genera uno nuevo. La clave temporal queda como plan B en «¿No le funciona el enlace?».</p>
+        <div class="ojo">🔑 Envía el enlace <b>solo a la persona</b> (chat privado, QR o tarjeta), nunca en un grupo de WhatsApp.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>Los roles</h3>
+        <ul>
+          <li><b>Administrador</b>: todo, más usuarios, permisos y configuración.</li>
+          <li><b>Administración</b> (oficina): propietarios, cobros, finanzas, personal, avisos, documentos y reportes.</li>
+          <li><b>Presidencia</b> y <b>Directiva</b>: consultan finanzas, reportes, propietarios, documentos y el monitoreo de proveedores.</li>
+          <li><b>Supervisor de seguridad</b>: turnos y rotaciones, incidentes, denuncias, rondas y avisos de seguridad.</li>
+          <li><b>Jefe de garita</b>: portón, visitas, incidentes y avisos de seguridad. <b>Patrullero</b>: rondas e incidentes.</li>
+          <li><b>Propietario</b> e <b>Inquilino</b>: su portal (estado de cuenta, visitas, denuncias, proveedores, agenda).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/04-usuario-editar.jpg" alt="Editar usuario">
+      <div>
+        <h3>Cambiar la contraseña o desactivar</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Contraseña</b>: vacía = no cambia. Si escribes una nueva, la persona <b>deberá cambiarla</b> al entrar.</span></li>
+          <li><b class="m">2</b><span>El <b>rol</b>.</span></li>
+          <li><b class="m">3</b><span><b>Activo</b>: pon <b>0</b> para cerrar la cuenta de alguien que ya no trabaja aquí (no se borra su historial).</span></li>
+        </ol>
+        <div class="tip">Si la persona vinculó Telegram, no hace falta cambiarle la contraseña: ella misma la recupera con <b>«¿Olvidaste tu contraseña?» → Recuperar por Telegram</b>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="parte" id="permisos">
+    <h2><span class="n">3</span> Permisos por rol</h2>
+    <div class="paso">
+      <img src="guia-administrador/05-permisos.jpg" alt="Permisos por rol">
+      <div>
+        <h3>Qué puede ver y editar cada rol</h3>
+        <p>Menú → <b>Sistema → Permisos por rol</b>. Cada fila es una pantalla (módulo) y cada columna un rol, con dos casillas: <b>Ver</b> y <b>Editar</b>.</p>
+        <p>Los cambios se aplican <b>de inmediato</b>. El Administrador siempre tiene acceso total.</p>
+        <div class="ojo">⚠️ Cambia los permisos con cuidado: por ejemplo, quitarle «Editar» de Turnos al supervisor le impide cargar las rotaciones.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="parte" id="correo-bot">
+    <h2><span class="n">4</span> Correo y bot de Telegram</h2>
+    <div class="paso">
+      <img src="guia-administrador/07-correo.jpg" alt="Correo saliente">
+      <div>
+        <h3>Correo saliente (Brevo)</h3>
+        <p>Menú → <b>Seguridad y accesos → Notificaciones</b> → <b>Correo saliente (SMTP)</b> → <b>Configurar</b>. Con él se envían los accesos, los recordatorios de cuotas y los avisos a los propietarios.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Activar envío real</b>: mientras diga «No», los correos quedan como «simulada».</span></li>
+          <li><b class="m">2</b><span><b>Servidor</b> (smtp-relay.brevo.com), puerto 587 y el <b>usuario SMTP</b> que da Brevo.</span></li>
+          <li><b class="m">3</b><span>La <b>clave SMTP</b> de Brevo. Después, el <b>remitente</b>: debe ser un correo <b>verificado</b> en Brevo. Toca <b>Guardar</b>.</span></li>
+          <li><b class="m">4</b><span>Envía un <b>correo de prueba</b> para confirmar que funciona.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/06-telegram.jpg" alt="Bot de Telegram">
+      <div>
+        <h3>Bot de Telegram (recuperar contraseñas)</h3>
+        <p>En la misma pantalla, <b>Bot de Telegram</b> → <b>Configurar</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El estado: <b>🟢 activo</b> y cuántas personas lo han vinculado.</span></li>
+          <li><b class="m">2</b><span><b>Clave del bot</b>: solo hace falta si se crea un bot nuevo o se <b>revoca</b> la clave. En Telegram, abre <b>@BotFather</b>: para un bot nuevo escribe <b>/newbot</b>; para el actual, <b>/mybots</b> → el bot → <b>API Token</b> (o <b>Revoke</b> para generar otra). Copia la clave y pégala aquí.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y conectar</b>. El sistema conecta el bot solo.</span></li>
+        </ol>
+        <div class="ojo">🔒 La clave del bot es <b>secreta</b>: pégala <b>solo en esta pantalla</b>. No la mandes por chat, correo ni WhatsApp. Si se filtra, revócala en BotFather y pon la nueva.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="parte" id="turnos">
+    <h2><span class="n">5</span> Turnos, rotaciones y acceso solo en turno</h2>
+    <div class="paso">
+      <img src="guia-administrador/09-rotaciones.jpg" alt="Rotaciones">
+      <div>
+        <h3>Rotaciones</h3>
+        <p>Menú → <b>Personal → Turnos → 🔁 Rotaciones</b>. Cada persona de seguridad tiene una <b>rotación</b>: con ella los turnos (día y noche) se crean solos.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nueva rotación</b>. Arriba salen las personas a las que les <b>falta</b> su rotación: toca <b>Cargar</b>.</span></li>
+          <li><b class="m">2</b><span><b>Cambiar rotación</b> (pide la razón del cambio).</span></li>
+        </ol>
+        <div class="tip">Normalmente las carga el <b>supervisor</b> (ver la Guía del Supervisor). El administrador y la oficina también pueden.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/10-rotacion-nueva.jpg" alt="Nueva rotación">
+      <div>
+        <h3>Cargar una rotación</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La <b>persona</b> (el puesto se llena solo).</span></li>
+          <li><b class="m">2</b><span>El <b>patrón</b>, por ejemplo «2 días · 2 noches · 2 libres». Toca cada día del ciclo para cambiarlo: ☀️ día → 🌙 noche → 💤 libre.</span></li>
+          <li><b class="m">3</b><span>Qué fecha es el <b>día 1 del ciclo</b>.</span></li>
+          <li><b class="m">4</b><span>Revisa los <b>próximos 14 días</b>.</span></li>
+          <li><b class="m">5</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/08-regla-turno.jpg" alt="Acceso solo en turno">
+      <div>
+        <h3>🔒 Acceso solo en turno</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Los <b>patrulleros</b> y <b>jefes de garita</b> solo pueden usar la app <b>desde 30 minutos antes</b> de su turno <b>hasta 1 hora después</b>.</span></li>
+        </ol>
+        <ul>
+          <li>El <b>supervisor</b>, la oficina y el administrador entran siempre.</li>
+          <li>A quien todavía <b>no tiene rotación ni turnos</b> no se le bloquea.</li>
+          <li>Un <b>turno extra</b> o un cambio registrado en Turnos le abre el acceso en ese horario.</li>
+          <li>Si alguien intenta entrar fuera de turno, el supervisor y el administrador reciben <b>un aviso al día</b>.</li>
+        </ul>
+        <div class="tip">Si alguna vez hace falta apagar este control (por ejemplo, mientras se cargan todas las rotaciones), lo hace el soporte técnico en la configuración del sistema. No tiene botón en la pantalla.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/11-fuera-de-turno.jpg" alt="Pantalla fuera de turno">
+      <div>
+        <h3>Lo que ve el patrullero fuera de su turno</h3>
+        <p>En vez de la app, ve su <b>próximo turno</b> y desde qué hora podrá entrar. La pantalla vuelve a revisar sola cada minuto, y tiene el botón para <b>leer su guía</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="parte" id="perimetro">
+    <h2><span class="n">6</span> Perímetro del residencial</h2>
+    <div class="paso">
+      <img src="guia-administrador/12-perimetro.jpg" alt="Perímetro en Rondas">
+      <div>
+        <h3>Para qué sirve</h3>
+        <p>Las <b>rondas</b> de seguridad solo se guardan si el celular está <b>dentro del residencial</b>. Menú → <b>Seguridad y accesos → Rondas de vigilancia</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Perímetro del residencial</b>: dice cuántos puntos tiene.</span></li>
+          <li><b class="m">2</b><span><b>Ver o cambiar</b> abre el mapa.</span></li>
+        </ol>
+        <ul>
+          <li>Se acepta un margen de <b>30 m</b> en el borde por el error del GPS.</li>
+          <li>Si la ubicación es poco precisa (más de <b>±100 m</b>), la app pide repetirla.</li>
+          <li>Lo deben cumplir el supervisor, los jefes de garita y los patrulleros. La oficina no.</li>
+          <li>Pueden cambiarlo el administrador, la oficina y el supervisor.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-administrador/13-perimetro-editor.jpg" alt="Editor del perímetro">
+      <div>
+        <h3>Ajustar el límite</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El mapa con la figura. <b>Arrastra las esquinas amarillas</b> para moverlas. <b>Tocar</b> el mapa agrega una esquina en el borde más cercano. Los puntos verdes (si salen) son los recorridos de la patrulla del último mes: deja todas las calles <b>dentro</b>.</span></li>
+          <li><b class="m">2</b><span><b>↶ Deshacer</b> el último cambio.</span></li>
+          <li><b class="m">3</b><span><b>📍 Dónde estoy</b>: centra el mapa en tu ubicación (útil si caminas el borde).</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar perímetro</b>.</span></li>
+        </ol>
+        <div class="tip">🛰️ En tu celular o computadora el mapa se ve con la <b>foto satelital</b> y las calles. El perímetro inicial se calculó con el recorrido GPS de la moto patrulla (Systrack).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="parte" id="otras">
+    <h2><span class="n">7</span> Otros ajustes de la plataforma</h2>
+    <div class="paso solo-texto">
+      <div>
+        <h3>Dónde se cambia cada cosa</h3>
+        <ul>
+          <li><b>Montos de la cuota</b> (solar y edificado): Cuentas por cobrar → <b>Montos de cuota</b>.</li>
+          <li><b>Instrucciones de pago</b> que ve el propietario, WhatsApp y correo de la oficina: <b>Cuentas bancarias</b>.</li>
+          <li><b>Tasas de ley</b> de la nómina (AFP, SFS, ISR): Nómina → <b>Tasas de ley</b>.</li>
+          <li><b>Tipos de incidencia</b>: Seguridad y accesos → Tipos de incidencia.</li>
+          <li><b>Barrera del portón</b> (QR, relé y tiempos): Seguridad y accesos → <b>Control de acceso (QR)</b>. Solo con el técnico.</li>
+          <li><b>Fundamento estatutario</b> de las normas: Normas y reglamentos → botón <b>Fundamento estatutario</b>.</li>
+          <li><b>Estado de la energía</b> (Edesur): tarjeta de energía del panel → <b>Cambiar estado</b>.</li>
+          <li><b>Vehículos y geocercas</b> del GPS: grupo <b>Flota y GPS</b>.</li>
+        </ul>
+        <p>Cada una se explica paso a paso en la <a href="/guia-oficina.html">Guía de la Oficina</a>.</p>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📘 Guías para cada persona</h3>
+        <p>En <b>Capacitación</b> están las guías del supervisor, del jefe de garita, del patrullero y de la oficina, y la capacitación de los propietarios. Compártelas con cada persona cuando le crees su cuenta.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>👤 <b>Una cuenta por persona</b>, con el rol justo. Desactiva (Activo = 0) a quien deje de trabajar aquí.</li>
+      <li>🔑 <b>El enlace de primer acceso, solo a la persona</b>, nunca en grupos. Pide a todos que vinculen su <b>Telegram</b>.</li>
+      <li>🔒 La <b>clave del bot</b> y la <b>clave SMTP</b> se pegan solo en su pantalla. Nunca por chat.</li>
+      <li>🔁 Revisa que todo el personal de seguridad tenga su <b>rotación</b>: sin ella, el acceso solo en turno no los controla.</li>
+      <li>🗺️ Si se amplía el residencial o cambian las calles de la ronda, <b>ajusta el perímetro</b>.</li>
+      <li>⚠️ Cambia los <b>permisos</b> con cuidado: se aplican de inmediato.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía del Administrador · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>

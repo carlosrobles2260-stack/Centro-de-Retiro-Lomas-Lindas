@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del Inquilino · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía del Inquilino</h1><p>Cómo usar tu portal de Lomas Lindas, paso a paso</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar por primera vez</a><a href="#inicio">2. Tu inicio y tus avisos</a><a href="#pase">3. Tu pase y tus visitas</a><a href="#familia">4. Tu familia</a><a href="#denuncias">5. Denuncias y seguridad</a><a href="#agenda">6. La agenda</a><a href="#servicios">7. Los servicios de tu casa</a><a href="#proveedores">8. Proveedores de servicios</a><a href="#info">9. Información y tu perfil</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>. Debajo te digo qué hacer en cada número, en orden: primero el 1, después el 2…</p>
+    <p>Lo que más vas a usar: <b>tu pase de acceso</b>, <b>los invitados</b> y <b>las denuncias</b>. No tienes que escribir mucho: donde veas <b>🎤 Dictar</b>, puedes hablar.</p>
+    <p>Como <b>inquilino</b>, tu portal tiene casi todo lo del propietario. Las <b>cuotas</b> y la <b>votación</b> de la Directiva son del propietario.</p>
+  </div>
+
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-inquilino/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre tu portal</h3>
+        <p>En tu celular, abre este enlace: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>correo electrónico</b>: es tu usuario.</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>contraseña</b> que te llegó por correo o que te dio la oficina. Toca el ojito 👁️ para ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+        <div class="tip">Deja marcado <b>«Mantener la sesión iniciada»</b> en tu celular: así no tienes que escribir la contraseña cada vez.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, el portal te pide cambiar la contraseña temporal.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe la contraseña temporal (la que te enviamos).</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b>, fácil de recordar para ti, y repítela abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Tu contraseña es <b>solo tuya</b>. Nadie de la oficina te la va a pedir.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/02b-telegram.jpg" alt="Vincular Telegram">
+      <div>
+        <h3>📲 Vincula tu Telegram</h3>
+        <p>Se hace <b>una sola vez</b> y sirve para recuperar tu contraseña si se te olvida. Necesitas Telegram en el celular.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el Inicio, toca <b>Vincular Telegram</b>. Se abre el bot <b>@Asoprololibot</b>: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <div class="tip">El bot te responde <b>«✅ Listo»</b>. ¿No tienes Telegram? Instálalo desde Play Store o App Store y vuelve a tocar el botón. <b>Hazlo pronto:</b> si no lo vinculas, el bot no te puede reconocer.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/02c-recuperar.jpg" alt="Recuperar la contraseña">
+      <div>
+        <h3>🔑 Si se te olvida la contraseña</h3>
+        <p>En la pantalla de entrada, toca <b>«¿Olvidaste tu contraseña?»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Recuperar por Telegram</b>. Se abre el bot: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <div class="tip">El bot te manda el botón <b>«Crear contraseña nueva»</b>: tócalo y escribe la nueva dos veces. Sirve <b>1 hora</b> y una sola vez.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📲 Ponlo en la pantalla de tu celular</h3>
+        <p>Así lo abres como cualquier aplicación, sin buscar el enlace:</p>
+        <div class="tip"><b>Android:</b> abre el menú <b>☰</b> y toca <b>«📲 Instalar aplicación»</b> (arriba del todo), o los 3 puntitos <b>⋮</b> → <b>«Agregar a la pantalla principal»</b>.<br><b>iPhone:</b> en Safari, botón de compartir <b>⬆️</b> → <b>«Agregar a inicio»</b> (el menú <b>☰</b> también lo explica).</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="inicio">
+    <h2><span class="n">2</span> Tu inicio y tus avisos</h2>
+    <div class="paso">
+      <img src="guia-inquilino/03-inicio.jpg" alt="Inicio del portal">
+      <div>
+        <h3>Lo primero que ves</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>El menú ☰:</b> desde aquí vas a todas las partes del portal.</span></li>
+          <li><b class="m">2</b><span><b>La campanita 🔔:</b> aquí llegan tus avisos. El número rojo dice cuántos son nuevos.</span></li>
+          <li><b class="m">3</b><span><b>Avisos de seguridad</b> vigentes: lee lo que pide seguridad.</span></li>
+          <li><b class="m">4</b><span><b>Reportar a la garita:</b> para una urgencia.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/04-garita.jpg" alt="Reportar a la garita">
+      <div>
+        <h3>🚨 Si pasa algo ahora</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📞 Llamar:</b> llama a la garita, abierta las 24 horas.</span></li>
+          <li><b class="m">2</b><span><b>WhatsApp:</b> abre el chat con un mensaje que ya dice tu nombre y tu solar. Solo escribe qué pasa.</span></li>
+          <li><b class="m">3</b><span>¿No es urgente? Haz una <b>denuncia</b> con fotos (parte 5).</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/05-accesos.jpg" alt="Accesos rápidos">
+      <div>
+        <h3>Los botones grandes</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Los <b>6 botones</b> te llevan a lo que más se usa: tu pase, invitados, tu familia, denuncias, agenda y proveedores.</span></li>
+          <li><b class="m">2</b><span><b>Ver todas las opciones</b> abre el menú completo.</span></li>
+        </ol>
+        <div class="tip">Más abajo están la <b>luz de Edesur</b> (parte 7) y la tarjeta para <b>activar los recordatorios</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/06-menu.jpg" alt="Menú del portal">
+      <div>
+        <h3>El menú ☰</h3>
+        <p>Toca una opción para abrirla. Las más usadas:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Mi pase de acceso</b>: tu código para entrar.</span></li>
+          <li><b class="m">2</b><span><b>Invitados</b>: para dar acceso a tus visitas.</span></li>
+          <li><b class="m">3</b><span><b>Mis denuncias</b>: reportar algo y ver la respuesta.</span></li>
+          <li><b class="m">4</b><span><b>Contactos de interés</b>: teléfonos de la garita, emergencias, Edesur…</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/07-campanita.jpg" alt="Avisos">
+      <div>
+        <h3>Tus avisos 🔔</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca un aviso para verlo: actividades, respuestas a tus denuncias, avisos de seguridad y pagos de tus servicios.</span></li>
+        </ol>
+        <div class="tip">🔔 <b>Muy importante:</b> en el Inicio, en <b>«Recordatorios en tu celular»</b>, toca <b>Activar notificaciones</b> y luego <b>Permitir</b>. Así te llegan aunque el portal esté cerrado.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="pase">
+    <h2><span class="n">3</span> Tu pase y tus visitas</h2>
+    <div class="paso">
+      <img src="guia-inquilino/09-pase.jpg" alt="Tu pase de acceso">
+      <div>
+        <h3>Tu pase para entrar</h3>
+        <p>Menú ☰ → <b>Mi pase de acceso</b>. Muéstralo en el portón.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Tu <b>código QR</b>: el vigilante lo lee y se levanta la barrera.</span></li>
+          <li><b class="m">2</b><span><b>«en vivo»</b>: el código cambia solo cada pocos segundos.</span></li>
+        </ol>
+        <div class="ojo">📵 Una <b>foto o captura</b> del código <b>no sirve</b>. Ábrelo en el portal al llegar. No lo compartas: es personal.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-breve/r2-invitar-cuantos.jpg" alt="Invitar por WhatsApp">
+      <div>
+        <h3>La forma más fácil: Invitar por WhatsApp</h3>
+        <p>En el Inicio (o en Invitados) toca el botón verde <b>«Invitar por WhatsApp»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Con <b>−</b> y <b>+</b> indica cuántas personas vienen <b>además</b> de tu invitado.</span></li>
+          <li><b class="m">2</b><span>Toca <b>«Enviar por WhatsApp»</b>, elige a la persona y envía. En iPhone, primero toca <b>WhatsApp</b> en la lista que aparece.</span></li>
+        </ol>
+        <div class="tip">Tu invitado abre el enlace y escribe <b>su nombre, su cédula y la placa</b>; ahí le aparece su código para entrar. Mientras tanto verás «Invitación enviada · esperando sus datos».</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/10-invitado.jpg" alt="Autorizar un invitado">
+      <div>
+        <h3>O escribe tú sus datos</h3>
+        <p>Menú ☰ → <b>Invitados</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe el <b>nombre y apellido</b> del invitado.</span></li>
+          <li><b class="m">2</b><span>Si viene en auto, la <b>placa</b> (opcional). También puedes poner su cédula y teléfono.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Generar credencial</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/11-invitado-listo.jpg" alt="Credencial lista">
+      <div>
+        <h3>Envíale su credencial</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Compartir por WhatsApp:</b> elige a tu invitado y envíale el enlace.</span></li>
+          <li><b class="m">2</b><span><b>Copiar enlace:</b> para mandarlo por otra aplicación.</span></li>
+          <li><b class="m">3</b><span><b>Ver credencial:</b> para ver lo que recibe.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/12-invitados-lista.jpg" alt="Lista de invitados">
+      <div>
+        <h3>Tus invitados autorizados</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>WhatsApp:</b> vuelve a enviar la credencial.</span></li>
+          <li><b class="m">2</b><span><b>Ver:</b> abre su credencial.</span></li>
+          <li><b class="m">3</b><span><b>Quitar:</b> cuando ya no venga. Esa credencial deja de servir.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/13-credencial.jpg" alt="Credencial del invitado">
+      <div>
+        <h3>Lo que recibe tu invitado</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Su <b>código QR</b>. Lo muestra en el portón con su nombre y quién lo autoriza.</span></li>
+        </ol>
+        <div class="tip">Dile que <b>abra el enlace al llegar</b>: el código se renueva solo y una captura no sirve.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="familia">
+    <h2><span class="n">4</span> Tu familia</h2>
+    <div class="paso">
+      <img src="guia-inquilino/14-familia.jpg" alt="Núcleo familiar">
+      <div>
+        <h3>Registra a tu familia</h3>
+        <p>Menú ☰ → <b>Núcleo familiar</b>. Para quienes viven contigo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe el <b>nombre</b> del familiar.</span></li>
+          <li><b class="m">2</b><span>Elige el <b>parentesco</b>: cónyuge, hijo, hija, padre…</span></li>
+          <li><b class="m">3</b><span>Toca <b>Agregar familiar</b>.</span></li>
+          <li><b class="m">4</b><span>Envíale su <b>credencial</b> por WhatsApp para que entre al proyecto.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="denuncias">
+    <h2><span class="n">5</span> Denuncias y seguridad</h2>
+    <div class="paso">
+      <img src="guia-inquilino/18-denuncias.jpg" alt="Mis denuncias">
+      <div>
+        <h3>Tus denuncias</h3>
+        <p>Menú ☰ → <b>Mis denuncias</b>. Para ruidos, basura, mascotas sueltas, construcción fuera de horario…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Hacer una denuncia</b>.</span></li>
+          <li><b class="m">2</b><span>Cada denuncia dice cómo va: <b>Recibida</b>, <b>En proceso</b> o <b>Resuelta</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/19-denuncia-nueva.jpg" alt="Nueva denuncia">
+      <div>
+        <h3>Cuenta qué pasa</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige <b>qué pasó</b>.</span></li>
+          <li><b class="m">2</b><span>Cuenta los detalles: qué, dónde y desde qué hora.</span></li>
+          <li><b class="m">3</b><span>No tienes que escribir: toca <b>🎤 Dictar</b> y habla.</span></li>
+          <li><b class="m">4</b><span>Marca <b>«Es urgente»</b> si está pasando ahora.</span></li>
+        </ol>
+        <div class="ojo">🔒 <b>Tu identidad es reservada.</b> El vecino denunciado nunca sabe quién fue.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/20-denuncia-pruebas.jpg" alt="Pruebas de la denuncia">
+      <div>
+        <h3>Agrega pruebas y envía</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Adjuntar mi ubicación:</b> la patrulla llega directo.</span></li>
+          <li><b class="m">2</b><span><b>Fotos:</b> puedes poner varias.</span></li>
+          <li><b class="m">3</b><span><b>Video con voz:</b> graba y explica hablando.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Enviar denuncia</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/21-denuncia-respuesta.jpg" alt="Respuesta a la denuncia">
+      <div>
+        <h3>La respuesta</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>estado</b> cambia cuando la atienden.</span></li>
+          <li><b class="m">2</b><span>Aquí lees la <b>respuesta</b> de la administración. También te llega a la campanita 🔔.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/22-avisos-seguridad.jpg" alt="Avisos de seguridad">
+      <div>
+        <h3>Avisos de seguridad</h3>
+        <p>Menú ☰ → <b>Avisos de seguridad</b>. Los publica el equipo de seguridad o la oficina.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cada aviso dice qué pasa y qué hacer. <b>Urgente</b> en rojo.</span></li>
+          <li><b class="m">2</b><span>Toca el <b>número</b> para llamar.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="agenda">
+    <h2><span class="n">6</span> La agenda</h2>
+    <div class="paso">
+      <img src="guia-inquilino/23-agenda.jpg" alt="Agenda">
+      <div>
+        <h3>La agenda de actividades</h3>
+        <p>Menú ☰ → <b>Agenda de actividades</b>: misas, asambleas, jornadas, reuniones…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Los días con <b>puntitos</b> tienen actividades. Toca el día para verlas.</span></li>
+          <li><b class="m">2</b><span>Toca <b>›</b> para ver el mes siguiente.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/23b-agenda-lista.jpg" alt="Actividades del mes">
+      <div>
+        <h3>Las actividades del mes</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cada actividad con su <b>hora y lugar</b>.</span></li>
+          <li><b class="m">2</b><span><b>Agregar a mi calendario:</b> la guarda en el calendario de tu celular.</span></li>
+        </ol>
+        <div class="tip">Te llega un aviso 🔔 el día antes de cada actividad.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="servicios">
+    <h2><span class="n">7</span> Los servicios de tu casa</h2>
+    <div class="paso">
+      <img src="guia-inquilino/24-servicios.jpg" alt="Mis servicios">
+      <div>
+        <h3>Recordatorio de pagos</h3>
+        <p>Menú ☰ → <b>Mis servicios</b>. Anota la luz, el agua, el internet… y te avisamos para que no se te pase.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cuántos días faltan para pagar.</span></li>
+          <li><b class="m">2</b><span>Cuando pagues, toca <b>Marcar pagado</b>.</span></li>
+          <li><b class="m">3</b><span>Toca <b>+ Agregar servicio</b> para anotar uno.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/25-servicio-nuevo.jpg" alt="Agregar servicio">
+      <div>
+        <h3>Anota un servicio</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>servicio</b>: luz, agua, internet…</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>empresa</b>.</span></li>
+          <li><b class="m">3</b><span>El <b>día del mes</b> en que pagas.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="tip">🔔 Te avisamos <b>3 días antes</b> y el día de pago.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/28-energia.jpg" alt="Luz de Edesur">
+      <div>
+        <h3>⚡ La luz (Edesur)</h3>
+        <p>En el Inicio, más abajo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cómo está la <b>luz del sector</b>: normal, avería o mantenimiento. La garita lo actualiza.</span></li>
+          <li><b class="m">2</b><span><b>Mi suministro:</b> escribe una sola vez tu <b>NIC</b> (está en tu factura de Edesur).</span></li>
+          <li><b class="m">3</b><span><b>Consultar mi luz:</b> llama a Edesur y marca tu NIC solo.</span></li>
+          <li><b class="m">4</b><span><b>WhatsApp Edesur:</b> para reportar con tu NIC.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="proveedores">
+    <h2><span class="n">8</span> Proveedores de servicios</h2>
+    <div class="paso">
+      <img src="guia-inquilino/26-proveedores.jpg" alt="Proveedores">
+      <div>
+        <h3>Proveedores recomendados</h3>
+        <p>Menú ☰ → <b>Proveedores de servicios</b>: plomería, electricidad, gas…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca una <b>categoría</b> para filtrar.</span></li>
+          <li><b class="m">2</b><span><b>Llamar</b> al proveedor.</span></li>
+          <li><b class="m">3</b><span><b>WhatsApp:</b> el mensaje ya dice quién eres y tu solar.</span></li>
+          <li><b class="m">4</b><span>Después del trabajo, toca <b>Calificar servicio</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/27-calificar.jpg" alt="Calificar">
+      <div>
+        <h3>Califica el servicio</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Qué <b>servicio</b> recibiste.</span></li>
+          <li><b class="m">2</b><span>Toca las <b>estrellas</b> (5 es excelente). Puedes calificar también la puntualidad, la calidad, el precio y la limpieza.</span></li>
+          <li><b class="m">3</b><span>¿Lo <b>recomendarías</b>?</span></li>
+          <li><b class="m">4</b><span>Toca <b>Enviar calificación</b>.</span></li>
+        </ol>
+        <div class="tip">🔒 Tu comentario lo ven solo la oficina y la Directiva. Los vecinos ven el promedio de estrellas.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="info">
+    <h2><span class="n">9</span> Información y tu perfil</h2>
+    <div class="paso">
+      <img src="guia-inquilino/29-contactos.jpg" alt="Contactos de interés">
+      <div>
+        <h3>Teléfonos útiles</h3>
+        <p>Menú ☰ → <b>Contactos de interés</b>: garita, oficina, emergencias, Edesur, CAASD…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca el <b>número</b> para llamar.</span></li>
+          <li><b class="m">2</b><span>Toca <b>WhatsApp</b> para escribir.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/30-normativas.jpg" alt="Normativas">
+      <div>
+        <h3>Reglamentos y normas</h3>
+        <p>Menú ☰ → <b>Normativas</b>: estatutos, reglamento, normas de convivencia, resoluciones…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca una <b>categoría</b> para abrirla.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Leer</b> o <b>Ver documento</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-inquilino/31-perfil.jpg" alt="Mi perfil">
+      <div>
+        <h3>Tu perfil</h3>
+        <p>Menú ☰ → <b>Mi perfil</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La <b>propiedad que ocupas</b> y su propietario. Si algo está mal, avisa a la oficina.</span></li>
+          <li><b class="m">2</b><span><b>Salir</b>: ciérralo si usas un celular prestado.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>🎫 <b>Tu pase es personal</b>: ábrelo en el portal al llegar al portón. Una captura no sirve.</li>
+      <li>✉️ <b>Autoriza a tus visitas</b> desde «Invitados» y envíales su credencial por WhatsApp.</li>
+      <li>🚨 <b>Urgencias:</b> llama a la garita: <a href="tel:8093504505"><b>809-350-4505</b></a>. Si no es urgente, haz una denuncia.</li>
+      <li>🤫 Tu identidad en las denuncias es <b>reservada</b>.</li>
+      <li>🔔 <b>Activa las notificaciones</b> para recibir tus avisos.</li>
+      <li>📲 <b>Vincula tu Telegram</b> para recuperar tu contraseña.</li>
+      <li>🔒 <b>Tu contraseña es solo tuya.</b></li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía del Inquilino · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>

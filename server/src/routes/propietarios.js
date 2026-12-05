@@ -1,0 +1,320 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import db, { generarCodigo, client } from '../db.js';
+import { ah } from '../async.js';
+import { requiereRol, firmarInvitacion, olvidarUsuario } from '../auth.js';
+
+// Nombre de cada rol tal como lo ve la oficina (para los avisos).
+const NOMBRE_ROL = {
+  administracion: 'Administración / Oficina', presidente: 'Presidencia', directiva: 'Directiva (consulta)',
+  supervisor: 'Supervisor de seguridad', seguridad: 'Seguridad', patrullero: 'Patrullero',
+  jefe_garita: 'Jefe de garita', inquilino: 'Inquilino', propietario: 'Propietario',
+};
+import { enlaceDeAcceso } from '../urlPublica.js';
+import { guardarImagenBase64 } from '../fotos.js';
+
+import { veFinanzas } from '../permisos.js';
+
+// Quien no ve finanzas (p. ej. seguridad) no recibe saldos ni el enlace privado
+// del estado de cuenta del propietario.
+function sinFinanzas(req, fila) {
+  if (veFinanzas(req.usuario?.rol)) return fila;
+  const { saldo, token_cuenta, ...resto } = fila;
+  return resto;
+}
+
+const router = Router();
+
+const nuevoToken = () => generarCodigo() + generarCodigo().slice(3);
+
+const CAMPOS = [
+  'nombre', 'propiedad', 'tipo_propiedad', 'carnet',
+  'tipo_documento', 'documento', 'fecha_nacimiento', 'nacionalidad',
+  'telefono', 'movil', 'email', 'direccion',
+  'vive_fuera', 'pais_residencia',
+  'representante', 'representante_telefono', 'representante_documento',
+  'localizable', 'nic_edesur',
+  'activo',
+];
+
+// Convierte el texto JSON de fotos en un arreglo para el cliente.
+function conFotos(fila) {
+  if (!fila) return fila;
+  let fotos = [];
+  try { fotos = fila.fotos_propiedad ? JSON.parse(fila.fotos_propiedad) : []; } catch { fotos = []; }
+  return { ...fila, fotos };
+}
+
+// Arma la lista final de fotos: conserva las enviadas en `fotos` (URLs ya guardadas)
+// y agrega las nuevas de `fotos_base64` (imágenes en base64).
+function resolverFotos(body, actuales = []) {
+  const conservar = Array.isArray(body.fotos) ? body.fotos.filter((f) => typeof f === 'string') : actuales;
+  const nuevas = Array.isArray(body.fotos_base64) ? body.fotos_base64 : [];
+  const guardadas = nuevas.map((b64) => guardarImagenBase64(b64, 'propiedades')).filter(Boolean);
+  return [...conservar, ...guardadas];
+}
+
+function soloCampos(body) {
+  const datos = {};
+  for (const c of CAMPOS) if (body[c] !== undefined) datos[c] = body[c];
+  return datos;
+}
+
+// Listar propietarios.
+// - Sin parámetros: devuelve todo (compatibilidad con los menús desplegables).
+// - Con ?pagina: devuelve { datos, total, pagina, limite, paginas } y admite
+//   ?q para buscar por nombre, propiedad, carnet, documento o correo.
+router.get('/', ah(async (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const cond = [];
+  const params = [];
+  if (q) {
+    cond.push('(LOWER(p.nombre) LIKE ? OR LOWER(p.propiedad) LIKE ? OR LOWER(p.carnet) LIKE ? OR LOWER(p.documento) LIKE ? OR LOWER(p.email) LIKE ?)');
+    const like = `%${q}%`;
+    params.push(like, like, like, like, like);
+  }
+  // Filtro opcional por localizable (?localizable=1 | 0).
+  if (req.query.localizable === '1' || req.query.localizable === '0') {
+    cond.push('COALESCE(p.localizable, 1) = ?');
+    params.push(Number(req.query.localizable));
+  }
+  // Saldo pendiente del propietario (facturas pendientes/vencidas).
+  const SALDO = `(SELECT COALESCE(SUM(f.monto), 0) FROM facturas f WHERE f.propietario_id = p.id AND f.estado IN ('pendiente','vencida'))`;
+  // Filtros extra: deuda (con/sin), con teléfono, con correo.
+  const finanzas = veFinanzas(req.usuario?.rol);
+  if (finanzas && req.query.deuda === 'con') cond.push(`${SALDO} > 0`);
+  else if (finanzas && req.query.deuda === 'sin') cond.push(`${SALDO} = 0`);
+  if (req.query.con_tel === '1') cond.push("((p.telefono IS NOT NULL AND p.telefono <> '') OR (p.movil IS NOT NULL AND p.movil <> ''))");
+  if (req.query.con_correo === '1') cond.push("(p.email IS NOT NULL AND p.email <> '')");
+
+  const whereSql = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
+
+  // Orden (indexado) por una columna de la lista blanca.
+  // Orden por carnet NUMÉRICO, seguro por motor: los carnets no numéricos
+  // (p. ej. códigos de práctica "LL-...") quedan al final, sin romper PostgreSQL.
+  const CARNET_ORD = client === 'postgres'
+    ? "CASE WHEN p.carnet ~ '^[0-9]+$' THEN p.carnet::integer ELSE NULL END"
+    : "CASE WHEN p.carnet GLOB '[0-9]*' AND NOT (p.carnet GLOB '*[^0-9]*') THEN CAST(p.carnet AS INTEGER) ELSE NULL END";
+  const ORDENES = {
+    nombre: 'p.nombre',
+    carnet: CARNET_ORD,
+    saldo: SALDO,
+    cedula: 'p.documento',
+  };
+  if (!finanzas) delete ORDENES.saldo;
+  const col = ORDENES[req.query.orden] || 'p.nombre';
+  const dir = req.query.dir === 'desc' ? 'DESC' : 'ASC';
+  // Al buscar «23», el carnet 23 (o la cédula exacta) sale primero; antes
+  // quedaba perdido entre 123, 230, 231… ordenados por nombre.
+  const exacto = q ? 'CASE WHEN LOWER(TRIM(p.carnet)) = ? OR LOWER(TRIM(p.documento)) = ? THEN 0 ELSE 1 END, ' : '';
+  const paramsOrden = q ? [q, q] : [];
+  const orderSql = req.query.orden === 'nombre' || !ORDENES[req.query.orden]
+    ? `ORDER BY ${exacto}p.nombre ${dir}`
+    : `ORDER BY ${exacto}${col} ${dir} NULLS LAST, p.nombre ASC`;
+
+  const selectBase = `
+    SELECT p.*, ${SALDO} AS saldo,
+           (SELECT email FROM usuarios u WHERE u.propietario_id = p.id AND u.rol = 'propietario' AND u.activo = 1 LIMIT 1) AS acceso_email
+    FROM propietarios p ${whereSql} ${orderSql}`;
+
+  if (req.query.pagina !== undefined) {
+    const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
+    const limite = Math.min(100, Math.max(1, parseInt(req.query.limite, 10) || 20));
+    const offset = (pagina - 1) * limite;
+    const totalRow = await db.get(`SELECT COUNT(*) AS n FROM propietarios p ${whereSql}`, params);
+    const total = Number(totalRow?.n || 0);
+    const filas = await db.all(`${selectBase} LIMIT ? OFFSET ?`, [...params, ...paramsOrden, limite, offset]);
+    return res.json({
+      datos: filas.map((f) => sinFinanzas(req, conFotos(f))),
+      total, pagina, limite,
+      paginas: Math.max(1, Math.ceil(total / limite)),
+    });
+  }
+
+  const filas = await db.all(selectBase, [...params, ...paramsOrden]);
+  res.json(filas.map((f) => sinFinanzas(req, conFotos(f))));
+}));
+
+// Obtener uno
+router.get('/:id', ah(async (req, res) => {
+  const fila = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!fila) return res.status(404).json({ error: 'No encontrado' });
+  res.json(sinFinanzas(req, conFotos(fila)));
+}));
+
+// Crear
+router.post('/', ah(async (req, res) => {
+  const datos = soloCampos(req.body);
+  if (!datos.nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
+  if (!['solar', 'edificado'].includes(datos.tipo_propiedad)) {
+    return res.status(400).json({ error: 'Debes indicar si la propiedad es solar o edificado' });
+  }
+  datos.fotos_propiedad = JSON.stringify(resolverFotos(req.body, []));
+  datos.token_cuenta = nuevoToken(); // enlace privado del estado de cuenta
+
+  const columnas = Object.keys(datos);
+  const marcadores = columnas.map(() => '?').join(', ');
+  const info = await db.run(
+    `INSERT INTO propietarios (${columnas.join(', ')}) VALUES (${marcadores})`,
+    columnas.map((c) => datos[c])
+  );
+  res.status(201).json(conFotos(await db.get('SELECT * FROM propietarios WHERE id = ?', [info.lastID])));
+}));
+
+// Actualizar
+router.put('/:id', ah(async (req, res) => {
+  const actual = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!actual) return res.status(404).json({ error: 'No encontrado' });
+
+  const datos = soloCampos(req.body);
+  let actuales = [];
+  try { actuales = actual.fotos_propiedad ? JSON.parse(actual.fotos_propiedad) : []; } catch { actuales = []; }
+  datos.fotos_propiedad = JSON.stringify(resolverFotos(req.body, actuales));
+
+  const columnas = Object.keys(datos);
+  if (columnas.length === 0) return res.status(400).json({ error: 'No se enviaron datos válidos' });
+  const asignaciones = columnas.map((c) => `${c} = ?`).join(', ');
+  await db.run(`UPDATE propietarios SET ${asignaciones} WHERE id = ?`, [...columnas.map((c) => datos[c]), req.params.id]);
+  res.json(conFotos(await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id])));
+}));
+
+// Datos que impiden borrar una ficha. Al borrarla, la base de datos se lleva
+// en cascada sus facturas (y los pagos de esas facturas) y sus empleados, y deja
+// sin dueño visitas, visitantes e incidentes. Por eso solo se borra una ficha
+// vacía (creada por error); para quien deja de ser propietario está «activo».
+const LIGADOS_A_FICHA = [
+  ['usuarios', 'cuenta de acceso al portal', 'cuentas de acceso al portal'],
+  ['facturas', 'factura (con sus pagos)', 'facturas (con sus pagos)'],
+  ['empleados_propietario', 'empleado registrado', 'empleados registrados'],
+  ['votantes', 'registro en el padrón de votación', 'registros en el padrón de votación'],
+  ['visitantes', 'visitante autorizado', 'visitantes autorizados'],
+  ['visitas', 'visita registrada', 'visitas registradas'],
+  ['incidentes', 'incidente', 'incidentes'],
+  ['accesos_empleado', 'entrada de empleado', 'entradas de empleados'],
+  ['calificaciones_servicio', 'calificación de servicio', 'calificaciones de servicio'],
+];
+
+async function datosDeLaFicha(id) {
+  const res = [];
+  for (const [tabla, uno, varios] of LIGADOS_A_FICHA) {
+    try {
+      const { n } = await db.get(`SELECT COUNT(*) AS n FROM ${tabla} WHERE propietario_id = ?`, [id]);
+      if (Number(n) > 0) res.push(`${n} ${Number(n) === 1 ? uno : varios}`);
+    } catch { /* tabla o columna aún no creada en esta base */ }
+  }
+  return res;
+}
+
+// Eliminar (solo fichas sin datos: creadas por error).
+router.delete('/:id', ah(async (req, res) => {
+  const prop = await db.get('SELECT id, nombre FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!prop) return res.status(404).json({ error: 'No encontrado' });
+  const ligados = await datosDeLaFicha(prop.id);
+  if (ligados.length) {
+    return res.status(409).json({
+      error: `No se puede eliminar la ficha de ${prop.nombre}: tiene ${ligados.join(', ')}. `
+        + 'Eliminar solo sirve para fichas creadas por error y sin datos. '
+        + 'Si ya no es propietario, desmarca «Propietario activo» y guarda: así se conserva su historial.',
+      ligados,
+    });
+  }
+  const info = await db.run('DELETE FROM propietarios WHERE id = ?', [prop.id]);
+  if (info.changes === 0) return res.status(404).json({ error: 'No encontrado' });
+  res.json({ ok: true });
+}));
+
+// Crear o restablecer el acceso con contraseña del propietario (admin/administración).
+router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req, res) => {
+  const prop = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!prop) return res.status(404).json({ error: 'Propietario no encontrado' });
+
+  const existente = await db.get("SELECT * FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' LIMIT 1", [prop.id]);
+  // Si la ficha no tiene correo pero ya hay cuenta, se restablece con el de la cuenta.
+  const email = String(req.body?.email || prop.email || existente?.email || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: 'Se requiere un correo para crear el acceso' });
+
+  const password = 'LL' + Math.random().toString(36).slice(2, 8); // contraseña temporal
+  const hash = bcrypt.hashSync(password, 10);
+
+  if (existente) {
+    const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ? AND id <> ?', [email, existente.id]);
+    if (dup) {
+      return res.status(409).json({
+        error: `El correo ${email} ya lo usa otra cuenta${dup.activo ? '' : ' desactivada'} (rol: ${dup.rol}). `
+          + 'Para enviarle el acceso, ve a «Usuarios», búscalo por ese correo'
+          + (dup.activo ? '' : ', actívalo con «Editar» (Activo = 1)') + ' y usa «🔗 Enlace de acceso».',
+      });
+    }
+    // Clave temporal: al entrar, el propietario debe crear la suya.
+    await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
+  } else {
+    const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ?', [email]);
+    // Cuenta vieja con ese correo y otro rol (p. ej. un miembro de la Directiva
+    // que tenía cuenta de oficina): el admin puede convertirla aquí mismo en
+    // cuenta de propietario de esta ficha. Nunca una cuenta admin ni la propia.
+    const convertible = dup && req.usuario?.rol === 'admin' && dup.rol !== 'admin' && Number(dup.id) !== Number(req.usuario?.id);
+    if (dup && !(convertible && req.body?.convertir === true)) {
+      const nombreRol = NOMBRE_ROL[dup.rol] || dup.rol;
+      return res.status(409).json({
+        codigo: 'correo_en_otra_cuenta',
+        puede_convertir: !!convertible,
+        rol: dup.rol,
+        error: `El correo ${email} ya tiene una cuenta${dup.activo ? '' : ' desactivada'} con el rol «${nombreRol}», que no está ligada a esta ficha.`
+          + (convertible ? '' : ' Pídele al administrador que la convierta en cuenta de propietario.'),
+      });
+    }
+    if (dup) {
+      await db.run(
+        "UPDATE usuarios SET nombre = ?, rol = 'propietario', propietario_id = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?",
+        [prop.nombre, prop.id, hash, dup.id],
+      );
+      olvidarUsuario(dup.id); // el cambio de rol se aplica de inmediato
+    } else {
+      await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
+    }
+  }
+  // Si la ficha no tenía correo y la oficina lo escribió al crear el acceso,
+  // se guarda también en la ficha.
+  if (!String(prop.email || '').trim() && req.body?.email) {
+    await db.run('UPDATE propietarios SET email = ? WHERE id = ?', [email, prop.id]);
+  }
+
+  // Enlace de primer acceso: el propietario lo abre, crea su contraseña y entra
+  // sin escribir la clave temporal (que queda como plan B).
+  const cuenta = await db.get("SELECT id, password FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND email = ? LIMIT 1", [prop.id, email]);
+  const enlace = enlaceDeAcceso(req, firmarInvitacion(cuenta));
+  res.json({ ok: true, email, password, enlace });
+}));
+
+// Regenerar el enlace privado del estado de cuenta (invalida el anterior).
+router.post('/:id/regenerar-enlace', requiereRol('admin', 'administracion'), ah(async (req, res) => {
+  const prop = await db.get('SELECT id FROM propietarios WHERE id = ?', [req.params.id]);
+  if (!prop) return res.status(404).json({ error: 'Propietario no encontrado' });
+  const token = nuevoToken();
+  await db.run('UPDATE propietarios SET token_cuenta = ? WHERE id = ?', [token, prop.id]);
+  res.json({ token_cuenta: token });
+}));
+
+// Visitantes asociados a un propietario
+router.get('/:id/visitantes', ah(async (req, res) => {
+  const visitantes = await db.all(
+    'SELECT * FROM visitantes WHERE propietario_id = ? ORDER BY nombre',
+    [req.params.id]
+  );
+  res.json(visitantes);
+}));
+
+// Estado de cuenta de un propietario (facturas y saldo)
+router.get('/:id/cuenta', ah(async (req, res) => {
+  if (!veFinanzas(req.usuario?.rol)) return res.status(403).json({ error: 'No tienes permiso para ver el estado de cuenta' });
+  const facturas = await db.all(
+    'SELECT * FROM facturas WHERE propietario_id = ? ORDER BY fecha_emision DESC',
+    [req.params.id]
+  );
+  const saldo = facturas
+    .filter((f) => f.estado === 'pendiente' || f.estado === 'vencida')
+    .reduce((acc, f) => acc + Number(f.monto), 0);
+  res.json({ facturas, saldo });
+}));
+
+export default router;

@@ -1,0 +1,246 @@
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
+import DatosAcceso from '../components/DatosAcceso.jsx';
+import CrudModule from '../components/CrudModule.jsx';
+import { Badge, nombreConAlias } from '../lib/format.jsx';
+
+// Cuentas institucionales de la Directiva (una por cargo, rol fijo). El
+// usuario es el del cargo, no un correo personal. Ver server/src/cargosDirectiva.js.
+const CARGOS = [
+  { clave: 'presidencia', titulo: 'Presidencia' },
+  { clave: 'vicepresidencia', titulo: 'Vicepresidencia' },
+  { clave: 'secretaria', titulo: 'Secretaría' },
+  { clave: 'tesoreria', titulo: 'Tesorería' },
+  { clave: 'vocal1', titulo: 'Vocal 1' },
+  { clave: 'vocal2', titulo: 'Vocal 2' },
+  { clave: 'vocal3', titulo: 'Vocal 3' },
+];
+const tituloCargo = (clave) => CARGOS.find((c) => c.clave === clave)?.titulo || clave;
+
+const ROLES = [
+  { valor: 'admin', label: 'Administrador' },
+  { valor: 'supervisor', label: 'Supervisor de seguridad' },
+  { valor: 'patrullero', label: 'Patrullero' },
+  { valor: 'jefe_garita', label: 'Jefe de garita (vigilante del portón)' },
+  { valor: 'administracion', label: 'Administración' },
+  { valor: 'presidente', label: 'Presidencia' },
+  { valor: 'directiva', label: 'Directiva (consulta)' },
+  { valor: 'propietario', label: 'Propietario' },
+  { valor: 'inquilino', label: 'Inquilino' },
+];
+
+// Botones para separar la lista: así se encuentra rápido a un empleado,
+// a alguien de la Directiva o a un propietario.
+const GRUPOS = [
+  { valor: 'personal', label: '👮 Personal', incluye: (u) => ['supervisor', 'patrullero', 'jefe_garita', 'seguridad'].includes(u.rol) },
+  { valor: 'oficina', label: '🏢 Oficina', incluye: (u) => ['admin', 'administracion'].includes(u.rol) && !u.cargo_directiva },
+  { valor: 'directiva', label: '🏛️ Directiva', incluye: (u) => !!u.cargo_directiva || ['presidente', 'directiva'].includes(u.rol) },
+  { valor: 'propietarios', label: '🏡 Propietarios e inquilinos', incluye: (u) => ['propietario', 'inquilino'].includes(u.rol) },
+];
+
+export default function Usuarios() {
+  // Ventana con el enlace de primer acceso (al crear o a pedido).
+  const [acceso, setAcceso] = useState(null);
+  // Cambia tras un traspaso para recargar el listado general.
+  const [version, setVersion] = useState(0);
+
+  // Datos de la tarjeta según la cuenta: su rol (y carnet si es residente).
+  function conTarjeta(r) {
+    if (r.cargo_directiva) {
+      // El usuario que escribe es el corto del cargo («presidencia»).
+      return {
+        ...r,
+        email: r.cargo_directiva,
+        subtitulo: `${tituloCargo(r.cargo_directiva)} · Cuenta de la Directiva`,
+        esPropietario: false,
+        cabecera: 'Cuenta de la Directiva',
+      };
+    }
+    const residente = r.rol === 'propietario' || r.rol === 'inquilino';
+    const rol = ROLES.find((x) => x.valor === r.rol)?.label.replace(/ \(.*\)$/, '') || '';
+    return {
+      ...r,
+      subtitulo: [rol, r.carnet ? `Carnet ${r.carnet}` : ''].filter(Boolean).join(' · '),
+      esPropietario: residente,
+      cabecera: r.rol === 'inquilino' ? 'Portal del inquilino' : residente ? 'Portal del propietario' : 'Acceso a la plataforma',
+    };
+  }
+
+  // Al crear un usuario, el sistema le envía por correo el enlace de primer
+  // acceso. Lo mostramos también aquí para compartirlo por WhatsApp o con el
+  // QR, por si el correo no llega.
+  function avisarCreado(r) {
+    if (!r) return;
+    const aviso = r.correo === 'enviada'
+      ? '✓ Usuario creado. También se le envió este enlace por correo.'
+      : r.correo === 'simulada'
+        ? 'Usuario creado. El correo NO se envió (falta configurar el correo del sistema): compártele el enlace tú.'
+        : 'Usuario creado. No se pudo enviar el correo: compártele el enlace tú.';
+    if (!r.enlace) { alert(`${aviso}\n\nContraseña temporal: ${r.temporal}`); return; }
+    setAcceso(conTarjeta({ ...r, clave: r.temporal, aviso }));
+  }
+
+  // Nuevo enlace para una cuenta existente (no ha entrado nunca, olvidó la clave…).
+  async function enlaceDeAcceso(u) {
+    try {
+      const r = await api.post(`/auth/usuarios/${u.id}/enlace`, {});
+      setAcceso(conTarjeta(r));
+    } catch (e) { alert('Error: ' + e.message); }
+  }
+
+  return (
+    <>
+    <CuentasDirectiva version={version} onTarjeta={(r) => setAcceso(conTarjeta(r))} onCambio={() => setVersion((v) => v + 1)} />
+    <CrudModule
+      key={version}
+      titulo="Usuarios del sistema"
+      descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le da un enlace de primer acceso (por correo, WhatsApp o QR): al abrirlo crea su contraseña y entra. «Enlace de acceso» genera uno nuevo para quien no ha entrado o la olvidó."
+      endpoint="/auth/usuarios"
+      grupos={GRUPOS}
+      onCreado={avisarCreado}
+      accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}
+      columnas={[
+        {
+          key: 'nombre', label: 'Nombre',
+          render: (f) => (f.cargo_directiva
+            ? <>{nombreConAlias(f)} <span className="badge azul" title="Cuenta del cargo: usuario y rol fijos">{tituloCargo(f.cargo_directiva)}</span></>
+            : nombreConAlias(f)),
+        },
+        { key: 'email', label: 'Correo' },
+        { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
+        {
+          key: 'activo', label: 'Estado',
+          // «Falta su primer acceso»: todavía no ha entrado a crear su propia
+          // contraseña (sigue con la temporal de su tarjeta o correo).
+          render: (f) => (
+            <>
+              <Badge estado={f.activo ? 'activo' : 'inactivo'} />
+              {f.activo && Number(f.debe_cambiar) === 1 && (
+                <span className="badge amarillo" style={{ marginLeft: 6 }} title="Todavía no ha entrado a crear su propia contraseña">Falta su primer acceso</span>
+              )}
+              {Number(f.telegram) === 1 && <span title="Puede recuperar su contraseña por Telegram" style={{ marginLeft: 6 }}>📲</span>}
+            </>
+          ),
+        },
+      ]}
+      campos={[
+        { name: 'nombre', label: 'Nombre completo', requerido: true },
+        { name: 'alias', label: 'Alias (como lo conocen, p. ej. «Wilson»)' },
+        { name: 'email', label: 'Correo electrónico', type: 'email', requerido: true },
+        { name: 'password', label: 'Contraseña (al crear: vacío = se genera una temporal y se envía por correo; al editar: vacío = no cambia; si pone una nueva, la persona deberá cambiarla al entrar)', type: 'password' },
+        { name: 'rol', label: 'Rol', type: 'select', defecto: 'administracion', opciones: ROLES },
+        { name: 'propietario_id', label: 'Propiedad vinculada (obligatoria para Propietario e Inquilino)', type: 'select', fuente: '/propietarios', labelKey: 'nombre' },
+        { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
+      ]}
+    />
+    {acceso && (
+      <DatosAcceso
+        nombre={acceso.nombre}
+        email={acceso.email}
+        enlace={acceso.enlace}
+        clave={acceso.clave}
+        aviso={acceso.aviso}
+        telefono={acceso.telefono}
+        subtitulo={acceso.subtitulo}
+        esPropietario={acceso.esPropietario}
+        cabecera={acceso.cabecera}
+        onCerrar={() => setAcceso(null)}
+      />
+    )}
+    </>
+  );
+}
+
+// Cuentas de la Directiva por cargo: titular actual, tarjeta de acceso y
+// traspaso al nuevo titular (nueva Directiva o cambio de un miembro).
+function CuentasDirectiva({ version, onTarjeta, onCambio }) {
+  const [cuentas, setCuentas] = useState([]);
+  const [traspasos, setTraspasos] = useState([]);
+
+  useEffect(() => {
+    api.get('/auth/usuarios')
+      .then((lista) => setCuentas(lista
+        .filter((u) => u.cargo_directiva)
+        .sort((a, b) => CARGOS.findIndex((c) => c.clave === a.cargo_directiva) - CARGOS.findIndex((c) => c.clave === b.cargo_directiva))))
+      .catch(() => setCuentas([]));
+    api.get('/auth/traspasos').then(setTraspasos).catch(() => setTraspasos([]));
+  }, [version]);
+
+  if (!cuentas.length) return null;
+
+  async function tarjeta(u) {
+    try { onTarjeta(await api.post(`/auth/usuarios/${u.id}/enlace`, {})); } catch (e) { alert('Error: ' + e.message); }
+  }
+
+  async function traspasar(u) {
+    const cargo = tituloCargo(u.cargo_directiva);
+    const titular = prompt(`Traspaso de la cuenta de ${cargo}.\n\nTitular actual: ${u.nombre}\n\nEscribe el nombre completo del NUEVO titular:`);
+    if (titular === null) return;
+    if (titular.trim().length < 3) { alert('Escribe el nombre completo del nuevo titular.'); return; }
+    if (!confirm(`¿Pasar la cuenta de ${cargo} a ${titular.trim()}?\n\n• La clave de ${u.nombre} deja de servir y se cierran sus sesiones abiertas.\n• Se desvincula su Telegram.\n• El usuario («${u.cargo_directiva}») y el rol no cambian.\n• Se genera la tarjeta para que ${titular.trim()} cree su propia clave.`)) return;
+    try {
+      const r = await api.post(`/auth/usuarios/${u.id}/traspaso`, { titular: titular.trim() });
+      onTarjeta({ ...r, clave: r.temporal, aviso: `✓ La cuenta de ${cargo} ahora es de ${r.nombre}. Entrégale esta tarjeta: al entrar creará su propia clave.` });
+      onCambio();
+    } catch (e) { alert('Error: ' + e.message); }
+  }
+
+  return (
+    // Plegado: así la lista de usuarios y su buscador quedan arriba.
+    <details className="card cuentas-directiva">
+      <summary>
+        <h3 style={{ display: 'inline' }}>🏛️ Cuentas de la Directiva por cargo ({cuentas.length})</h3>
+        {cuentas.some((u) => u.activo && Number(u.debe_cambiar) === 1) && (
+          <span className="badge amarillo" style={{ marginLeft: 8 }}>{cuentas.filter((u) => u.activo && Number(u.debe_cambiar) === 1).length} sin primer acceso</span>
+        )}
+        <small className="nota-chica" style={{ display: 'block' }}>Toca para ver la tarjeta o el traspaso de cada cargo.</small>
+      </summary>
+      <p className="nota-chica">
+        Cada cargo tiene su cuenta propia, con usuario y rol fijos (no se usa el correo personal). Cuando entra
+        una Directiva nueva, usa «Traspaso» en cada cargo: la clave anterior deja de servir y el nuevo titular
+        crea la suya con su tarjeta. La cuenta personal de propietario de cada miembro sigue aparte.
+      </p>
+      <table className="tabla-resp">
+        <thead><tr><th>Cargo</th><th>Usuario</th><th>Titular</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {cuentas.map((u) => (
+            <tr key={u.id}>
+              <td data-label="Cargo"><strong>{tituloCargo(u.cargo_directiva)}</strong></td>
+              <td data-label="Usuario"><code>{u.cargo_directiva}</code></td>
+              <td data-label="Titular">{u.nombre}</td>
+              <td data-label="Estado">
+                {!u.activo ? <Badge estado="inactivo" />
+                  : Number(u.debe_cambiar) === 1
+                    ? <span className="badge amarillo" title="El titular todavía no ha creado su clave">Falta su primer acceso</span>
+                    : <Badge estado="activo" />}
+              </td>
+              <td className="acciones-cargo">
+                <button className="secundario chico" onClick={() => tarjeta(u)}>🎫 Tarjeta</button>
+                <button className="secundario chico" onClick={() => traspasar(u)}>🔁 Traspaso</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {traspasos.length > 0 && (
+        <details className="cuotas-eliminadas">
+          <summary>Historial de traspasos ({traspasos.length})</summary>
+          <table className="tabla-resp">
+            <thead><tr><th>Fecha</th><th>Cargo</th><th>Antes</th><th>Ahora</th><th>Hecho por</th></tr></thead>
+            <tbody>
+              {traspasos.map((t) => (
+                <tr key={t.id}>
+                  <td data-label="Fecha">{String(t.hecho_en || '').slice(0, 10)}</td>
+                  <td data-label="Cargo">{t.cargo}</td>
+                  <td data-label="Antes">{t.titular_anterior || '—'}</td>
+                  <td data-label="Ahora">{t.titular_nuevo}</td>
+                  <td data-label="Hecho por">{t.hecho_por_nombre || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+    </details>
+  );
+}

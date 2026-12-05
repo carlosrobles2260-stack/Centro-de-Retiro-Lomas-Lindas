@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía breve · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:20px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:19px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía breve</h1><p>Lo esencial de tu portal en 4 pasos</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#invitar">1. Invitar a una visita</a><a href="#pase">2. Entrar con tu pase</a><a href="#garita">3. Avisar a la garita</a><a href="#cuotas" class="solo-propietario">4. Tus cuotas</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p>En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>: es donde debes tocar, en orden. Primero el 1, después el 2…</p>
+    <p>Todo empieza en el <b>Inicio</b> de tu portal.</p>
+  </div>
+
+  <section class="parte primera" id="invitar">
+    <h2><span class="n">1</span> Invitar a una visita</h2>
+    <div class="paso">
+      <img src="guia-breve/r1-invitar-boton.jpg" alt="Botón Invitar por WhatsApp">
+      <div>
+        <h3>Toca el botón verde</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el Inicio toca <b>«Invitar por WhatsApp»</b>. También está en <b>Invitados</b>.</span></li>
+        </ol>
+        <div class="tip">No tienes que escribir el nombre ni la cédula: <b>tu invitado los escribe</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-breve/r2-invitar-cuantos.jpg" alt="Cuántas personas vienen">
+      <div>
+        <h3>¿Cuántos vienen? Y envía</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Con <b>−</b> y <b>+</b> indica cuántas personas vienen <b>además</b> de tu invitado. Si viene solo, déjalo así.</span></li>
+          <li><b class="m">2</b><span>Toca <b>«Enviar por WhatsApp»</b>. Se abre WhatsApp: <b>elige a la persona</b> y toca enviar, como siempre. En iPhone, primero toca <b>WhatsApp</b> en la lista que aparece.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-breve/r3-invitado-datos.jpg" alt="Lo que llena tu invitado">
+      <div>
+        <h3>Lo que hace tu invitado</h3>
+        <p>Abre el enlace que le enviaste y escribe:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Su <b>nombre y apellido</b>.</span></li>
+          <li><b class="m">2</b><span>Su <b>cédula</b> (o pasaporte).</span></li>
+          <li><b class="m">3</b><span>La <b>placa</b> del auto, o marca «Vengo a pie».</span></li>
+          <li><b class="m">4</b><span>Toca <b>«Guardar mis datos»</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-breve/r4-invitado-qr.jpg" alt="Código para entrar del invitado">
+      <div>
+        <h3>Su código para entrar</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Le aparece su <b>código QR</b>. Lo muestra en el portón al llegar.</span></li>
+          <li><b class="m">2</b><span>Con <b>su nombre</b> y quién lo invita.</span></li>
+        </ol>
+        <div class="tip">En tus <b>Invitados</b> verás «Invitación enviada · esperando sus datos» hasta que tu invitado los complete.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="pase">
+    <h2><span class="n">2</span> Entrar con tu pase</h2>
+    <div class="paso">
+      <img src="guia-propietario/09-pase.jpg" alt="Mi pase de acceso">
+      <div>
+        <h3>Muestra tu código en el portón</h3>
+        <p>En el Inicio toca <b>«Mi pase de acceso»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Tu <b>código QR</b>: el vigilante lo lee y se levanta la barrera.</span></li>
+          <li><b class="m">2</b><span><b>«en vivo»</b>: cambia solo cada pocos segundos.</span></li>
+        </ol>
+        <div class="ojo">📵 Una <b>foto o captura</b> del código <b>no sirve</b>. Ábrelo en el portal al llegar.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="garita">
+    <h2><span class="n">3</span> Avisar a la garita</h2>
+    <div class="paso">
+      <img src="guia-propietario/04-garita.jpg" alt="Reportar a la garita">
+      <div>
+        <h3>Ante cualquier novedad</h3>
+        <p>En el Inicio, en <b>«Reportar a la garita»</b>:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Llamar</b>: habla directo con la garita.</span></li>
+          <li><b class="m">2</b><span><b>WhatsApp</b>: escríbeles o envía una foto.</span></li>
+          <li><b class="m">3</b><span>Si <b>no es urgente</b>, haz una denuncia con fotos.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte solo-propietario" id="cuotas">
+    <h2><span class="n">4</span> Tus cuotas</h2>
+    <div class="paso">
+      <img src="guia-propietario/16-cuenta.jpg" alt="Estado de cuenta">
+      <div>
+        <h3>Cuánto debes y cómo avisar tu pago</h3>
+        <p>En el Inicio toca <b>«Estado de cuenta»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Tu <b>saldo pendiente</b>. En verde, si estás al día.</span></li>
+          <li><b class="m">2</b><span>Después de pagar, <b>envía la foto del comprobante por WhatsApp</b>.</span></li>
+          <li><b class="m">3</b><span>O envíala <b>por correo</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>¿Quieres ver todo?</h2>
+    <p>Esta guía tiene solo lo esencial. La <a id="guia-completa" href="/guia-propietario.html"><b>Guía con fotos completa</b></a> explica todo el portal: familia, empleados, agenda, servicios y más.</p>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · Guía breve</footer>
+<script>
+  // Inquilino (?inquilino): sin cuotas y con su propia guía completa.
+  if (/[?&]inquilino\b/.test(location.search)) {
+    document.querySelectorAll('.solo-propietario').forEach(function (e) { e.remove(); });
+    document.getElementById('guia-completa').href = '/guia-inquilino.html';
+    document.querySelector('header.top p').textContent = 'Lo esencial de tu portal en 3 pasos';
+  }
+</script>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>

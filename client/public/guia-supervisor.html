@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del Supervisor · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía del Supervisor de Seguridad</h1><p>Cómo usar la app de Lomas Lindas, paso a paso</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar</a><a href="#panel">2. Tu panel</a><a href="#ver-turnos">3. Ver turnos</a><a href="#rotaciones">4. Cargar rotaciones</a><a href="#cambios">5. Cambiar un turno</a><a href="#incidentes">6. Reportar incidente</a><a href="#denuncias">7. Denuncias</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>. Debajo de la foto te digo qué hacer en cada número, en orden: primero el 1, después el 2…</p>
+    <p>No tienes que aprenderlo todo hoy. Empieza por <b>1. Entrar</b> y <b>4. Cargar rotaciones</b>.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-supervisor/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre la app</h3>
+        <p>En tu celular, toca este enlace: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>usuario</b>. Está en la tarjeta que te entregaron.</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>contraseña</b> de la tarjeta. Toca el ojito 👁️ para ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, la app te pide cambiar la contraseña.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe otra vez la contraseña de la tarjeta.</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b>, fácil de recordar para ti, y repítela abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Tu contraseña es <b>solo tuya</b>. No se la des a nadie. Si se te olvida, la recuperas por <b>Telegram</b> (lo ves en el paso siguiente) o pides en la oficina que te la cambien.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/02b-telegram.jpg" alt="Vincular Telegram">
+      <div>
+        <h3>📲 Vincula tu Telegram</h3>
+        <p>Se hace <b>una sola vez</b>, y sirve para recuperar tu contraseña si se te olvida. Necesitas tener Telegram en el celular.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el panel, toca <b>Vincular Telegram</b>. Se abre Telegram con el bot <b>@Asoprololibot</b>: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te responde <b>«✅ Listo»</b> con tu nombre. La tarjeta desaparece del panel.</p>
+        <div class="tip">¿No tienes Telegram? Instálalo desde la tienda de aplicaciones (Play Store o App Store) y vuelve a tocar el botón. Si tocaste «Ahora no», la tarjeta vuelve a salir en unos días.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/02c-recuperar.jpg" alt="Recuperar la contraseña por Telegram">
+      <div>
+        <h3>🔑 Si se te olvida la contraseña</h3>
+        <p>En la pantalla de entrada, toca <b>«¿Olvidaste tu contraseña?»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Recuperar por Telegram</b>. Se abre el bot: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te manda un botón <b>«Crear contraseña nueva»</b>: tócalo, escribe la nueva dos veces y listo. Ese enlace sirve <b>1 hora</b> y una sola vez.</p>
+        <div class="ojo">🔒 Nadie de la oficina ni del bot te va a pedir tu contraseña. No se la des a nadie.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📲 Ponla en la pantalla de tu celular</h3>
+        <p>Así la abres como cualquier aplicación, sin buscar el enlace:</p>
+        <ul>
+          <li><b>Android:</b> toca el botón verde <b>«📲 Instalar aplicación»</b>. Si no sale, toca los 3 puntitos <b>⋮</b> arriba a la derecha → <b>«Agregar a la pantalla principal»</b>.</li>
+          <li><b>iPhone:</b> toca el botón de compartir <b>⬆️</b> → <b>«Agregar a inicio»</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="parte" id="panel">
+    <h2><span class="n">2</span> Tu panel y tus avisos</h2>
+    <div class="paso">
+      <img src="guia-supervisor/03-panel.jpg" alt="Panel principal">
+      <div>
+        <h3>Lo primero que ves</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Tu próximo turno:</b> qué día te toca y si es de día ☀️ o de noche 🌙.</span></li>
+          <li><b class="m">2</b><span><b>La campanita 🔔:</b> aquí llegan los avisos. El número rojo dice cuántos avisos nuevos tienes.</span></li>
+          <li><b class="m">3</b><span><b>El menú ☰:</b> desde aquí vas a todas las partes de la app.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/04-campanita.jpg" alt="Avisos de la campanita">
+      <div>
+        <h3>Los avisos</h3>
+        <ol class="marcas">
+          <li><b class="m">2</b><span>Toca un aviso para ir directo a lo que dice. Por ejemplo: <b>«Carga las rotaciones de tu equipo»</b> te lleva a los turnos.</span></li>
+        </ol>
+        <div class="tip">🔔 <b>Muy importante:</b> la primera vez, toca la campanita y luego <b>«Activar notificaciones»</b>. Cuando el celular pregunte, toca <b>Permitir</b>. Así te llegan los avisos aunque tengas la app cerrada: denuncias urgentes, cambios de turno, etc.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/05-menu.jpg" alt="Menú">
+      <div>
+        <h3>El menú ☰</h3>
+        <p>Las partes están en grupos. Toca el nombre del grupo para abrirlo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Incidentes y denuncias</b> está en el grupo <b>«Seguridad y accesos»</b>.</span></li>
+          <li><b class="m">2</b><span><b>Turnos</b> está en el grupo <b>«Personal»</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="parte" id="ver-turnos">
+    <h2><span class="n">3</span> Ver los turnos</h2>
+    <div class="paso">
+      <img src="guia-supervisor/06-turnos.jpg" alt="Calendario de turnos">
+      <div>
+        <h3>Quién trabaja cada día</h3>
+        <p>Cada día tiene dos bloques: <b>☀️ Día</b> (7 a. m. a 6 p. m.) y <b>🌙 Noche</b> (6 p. m. a 7 a. m.). Si un patrullero cubre la garita, cárguele el turno con el puesto <b>Jefe de garita</b>: durante ese turno la app le abre el Portón.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cada persona sale con su puesto: <b style="color:#2b6cb0">Jefe de garita</b> (azul), <b style="color:#1e7a47">Patrulla</b> (verde) o <b style="color:#9a6700">Supervisor</b> (amarillo).</span></li>
+          <li><b class="m">2</b><span><b>«＋ Agregar a este turno»</b>: para poner a alguien más en ese turno.</span></li>
+        </ol>
+        <div class="ojo">⚠️ Si un turno sale con <b>«Sin jefe de garita»</b>, falta poner a alguien en el portón.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/06b-solo-mis-turnos.jpg" alt="Ver solo mis turnos">
+      <div>
+        <h3>Solo los tuyos y otras semanas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Marca <b>«Ver solo mis turnos»</b> para ver solo los días que te tocan a ti.</span></li>
+          <li><b class="m">2</b><span>Toca <b>«Siguiente ›»</b> para ver la semana que viene. Puedes ver hasta 4 semanas.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="parte" id="rotaciones">
+    <h2><span class="n">4</span> Cargar la rotación de tu equipo</h2>
+    <div class="intro" style="margin-top:10px">
+      <p>La <b>rotación</b> es el horario fijo de cada persona: qué días trabaja de día, de noche y qué días libra. <b>Se carga una sola vez.</b> Después, la app crea los turnos sola, semana tras semana.</p>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/07-falta-rotacion.jpg" alt="Falta su rotación">
+      <div>
+        <h3>Quién falta</h3>
+        <p>Entra a <b>Turnos</b> → <b>🔁 Rotaciones</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La lista <b>«Falta su rotación»</b> te dice quiénes no tienen horario todavía.</span></li>
+          <li><b class="m">2</b><span>Toca <b>«Cargar ›»</b> al lado de una persona.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/08-rotacion.jpg" alt="Elegir el patrón">
+      <div>
+        <h3>Marca sus días</h3>
+        <p>El nombre y el puesto ya salen puestos.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige un horario de la lista. Por ejemplo: <b>«2 días · 2 noches · 2 libres»</b> o <b>«1 día · 1 noche · 1 libre»</b>.</span></li>
+          <li><b class="m">2</b><span>Si no está en la lista, toca cada cuadrito para cambiarlo: <b>☀️ día → 🌙 noche → 💤 libre</b>. Con <b>＋</b> agregas un día y con <b>－</b> lo quitas.</span></li>
+          <li><b class="m">3</b><span>Mira <b>los próximos 14 días</b> para comprobar que quedó como trabaja esa persona.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/08b-guardar.jpg" alt="Guardar la rotación">
+      <div>
+        <h3>Desde cuándo y guardar</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>«El día 1 del ciclo es»</b>: el día en que esa persona hace el primer cuadrito. Normalmente, hoy o el próximo día que entra.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Guardar</b>. La persona sale de la lista y sus turnos aparecen en el calendario.</span></li>
+        </ol>
+        <div class="tip">✅ Repite con cada persona hasta que la lista <b>«Falta su rotación»</b> desaparezca.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="parte" id="cambios">
+    <h2><span class="n">5</span> Cambiar un turno</h2>
+    <div class="paso">
+      <img src="guia-supervisor/09-cambiar-turno.jpg" alt="Cambiar turno">
+      <div>
+        <h3>Alguien no puede ir</h3>
+        <p>En el calendario, toca el nombre de la persona en ese día.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige <b>quién lo cubre</b>.</span></li>
+          <li><b class="m">2</b><span>Escribe <b>la razón</b>. Ej.: «Jhon está enfermo, lo cubre Elisandro». Puedes tocar <b>🎤 Dictar</b> y decirlo en voz alta.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="tip">Solo cambia ese día. Los demás días siguen igual, según la rotación.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/09b-cancelar-turno.jpg" alt="Cancelar turno">
+      <div>
+        <h3>Quitar un turno</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe la razón. Ej.: «Vacaciones aprobadas».</span></li>
+          <li><b class="m">2</b><span>Toca <b>«Cancelar turno»</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/10-dia-libre.jpg" alt="Día libre compensado">
+      <div>
+        <h3>Alguien trabaja su día libre</h3>
+        <p>Toca <b>«＋ Agregar a este turno»</b> en el día que va a trabajar, y elige la persona y el puesto.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La <b>fecha</b> en que va a trabajar.</span></li>
+          <li><b class="m">2</b><span>Marca <b>«Es un día libre que trabaja: se le compensa con otro día»</b>.</span></li>
+          <li><b class="m">3</b><span>Elige el <b>día que se le da libre</b> a cambio. Ese día se le quita el turno solo.</span></li>
+        </ol>
+        <div class="tip">📝 Todo cambio queda guardado en <b>📝 Historial</b>, con tu nombre y la razón.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="parte" id="incidentes">
+    <h2><span class="n">6</span> Reportar un incidente</h2>
+    <div class="paso">
+      <img src="guia-supervisor/11-incidentes.jpg" alt="Incidentes">
+      <div>
+        <h3>Empezar el reporte</h3>
+        <p>Menú ☰ → <b>Seguridad y accesos</b> → <b>Incidentes y denuncias</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>«＋ Reportar incidente»</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/12-incidente-dictar.jpg" alt="Dictar el incidente">
+      <div>
+        <h3>Cuenta qué pasó</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>tipo</b> (accidente, ruido, basura…) y qué tan grave es.</span></li>
+          <li><b class="m">2</b><span>Aquí va lo que pasó: <b>dónde, a qué hora y quiénes</b>.</span></li>
+          <li><b class="m">3</b><span>No tienes que escribir: toca <b>🎤 Dictar</b> y habla. La app lo escribe por ti y corrige la ortografía.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/13-incidente-evidencia.jpg" alt="Pruebas del incidente">
+      <div>
+        <h3>Agrega las pruebas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📍 Adjuntar mi ubicación:</b> guarda el lugar exacto en el mapa. Hazlo estando en el sitio.</span></li>
+          <li><b class="m">2</b><span><b>📷 Tomar o elegir fotos:</b> puedes poner varias.</span></li>
+          <li><b class="m">3</b><span><b>🎥 Grabar video con voz:</b> graba lo que pasó y explícalo hablando (hasta 1 minuto).</span></li>
+        </ol>
+        <div class="tip">Al final, toca <b>Guardar</b>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="parte" id="denuncias">
+    <h2><span class="n">7</span> Atender una denuncia de un propietario</h2>
+    <div class="intro" style="margin-top:10px">
+      <p>Los propietarios pueden denunciar algo desde su celular (ruido, basura, peleas…). Te llega un aviso 🔔. Las urgentes dicen <b>🚨 Denuncia urgente</b>.</p>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/14-denuncia.jpg" alt="Denuncia en la lista">
+      <div>
+        <h3>Ir al lugar</h3>
+        <p>Las denuncias salen en <b>Incidentes y denuncias</b> con <b>📣 Denuncia de residente</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>🧭 Cómo llegar:</b> si el propietario mandó su ubicación, el mapa te lleva hasta allá.</span></li>
+          <li><b class="m">2</b><span>Cuando lo atiendas, toca <b>Editar</b> para contestar.</span></li>
+        </ol>
+        <div class="ojo">🤫 El nombre de quien denuncia es <b>reservado</b>: solo lo ven la oficina y seguridad. <b>Nunca</b> le digas al vecino quién lo denunció.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/15-responder.jpg" alt="Responder la denuncia">
+      <div>
+        <h3>Contesta</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nota interna:</b> lo que hizo seguridad. <b>El propietario no la ve.</b></span></li>
+          <li><b class="m">2</b><span><b>Respuesta al residente:</b> lo que el propietario va a leer en su celular. Sé breve y respetuoso.</span></li>
+        </ol>
+        <div class="tip">Las dos se pueden dictar con <b>🎤 Dictar</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-supervisor/15b-estado.jpg" alt="Estado y guardar">
+      <div>
+        <h3>Cierra el caso</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cambia el <b>estado</b>: <b>en proceso</b> si todavía lo están atendiendo, o <b>cerrado</b> si ya se resolvió.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Guardar</b>. Al propietario le llega un aviso con tu respuesta.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>🔔 <b>Activa las notificaciones</b> para que te lleguen los avisos.</li>
+      <li>🔁 <b>Carga la rotación de cada persona una sola vez.</b> Los turnos se crean solos.</li>
+      <li>✏️ Si cambias algo, <b>siempre escribe la razón</b>. Queda guardado con tu nombre.</li>
+      <li>🎤 <b>No tienes que escribir:</b> usa <b>Dictar</b> y habla.</li>
+      <li>🔒 <b>Tu contraseña es solo tuya.</b></li>
+      <li>📞 ¿Dudas? Llama a la oficina o a la Directiva.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía del Supervisor de Seguridad · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+
+import { requiereAuth, requiereRol } from './auth.js';
+import authRoutes from './routes/auth.js';
+import telegramRoutes from './routes/telegram.js';
+import empleadosRoutes from './routes/empleados.js';
+import turnosRoutes from './routes/turnos.js';
+import propietariosRoutes from './routes/propietarios.js';
+import visitantesRoutes from './routes/visitantes.js';
+import visitasRoutes from './routes/visitas.js';
+import incidentesRoutes from './routes/incidentes.js';
+import rondasRoutes from './routes/rondas.js';
+import facturasRoutes from './routes/facturas.js';
+import gastosRoutes from './routes/gastos.js';
+import dashboardRoutes from './routes/dashboard.js';
+import reportesRoutes from './routes/reportes.js';
+import bancosRoutes from './routes/bancos.js';
+import notificacionesRoutes from './routes/notificaciones.js';
+import tiposIncidenciaRoutes from './routes/tiposIncidencia.js';
+import configuracionRoutes from './routes/configuracion.js';
+import energiaRoutes from './routes/energia.js';
+import avisosRoutes from './routes/avisos.js';
+import agendaRoutes from './routes/agenda.js';
+import temasRoutes from './routes/temas.js';
+import serviciosRoutes from './routes/servicios.js';
+import proveedoresRoutes from './routes/proveedores.js';
+import denunciasRoutes from './routes/denuncias.js';
+import avisosSeguridadRoutes from './routes/avisosSeguridad.js';
+import viajesVertederoRoutes from './routes/viajesVertedero.js';
+import vehiculosRoutes from './routes/vehiculos.js';
+import geocercasRoutes from './routes/geocercas.js';
+import gpsRoutes from './routes/gps.js';
+import miCuentaRoutes from './routes/miCuenta.js';
+import empleadosPropietarioRoutes from './routes/empleadosPropietario.js';
+import cuentasPorCobrarRoutes from './routes/cuentasPorCobrar.js';
+import prestamosEmpleadoRoutes from './routes/prestamosEmpleado.js';
+import activosRoutes from './routes/activos.js';
+import accionesPersonalRoutes from './routes/accionesPersonal.js';
+import nominaRoutes from './routes/nomina.js';
+import documentosRoutes from './routes/documentos.js';
+import accesoRoutes from './routes/acceso.js';
+import brazoRoutes from './routes/brazo.js';
+import eleccionesRoutes from './routes/elecciones.js';
+import directivaRoutes from './routes/directiva.js';
+import permisosRoutes from './routes/permisos.js';
+import { inicializarPermisos, permite } from './permisos.js';
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
+app.use(express.json({ limit: '20mb' })); // permite fotos en base64 y documentos PDF
+
+// Archivos subidos (fotos de incidentes).
+import { UPLOADS_DIR } from './fotos.js';
+app.use('/uploads', express.static(UPLOADS_DIR));
+
+app.get('/api/health', (req, res) => res.json({ ok: true, servicio: 'ERP Lomas Lindas' }));
+
+// Página pública de la credencial del visitante (para compartir por enlace/WhatsApp).
+app.get('/credencial/:codigo', async (req, res) => {
+  try {
+    const { default: db } = await import('./db.js');
+    const { paginaCredencialHTML } = await import('./credencial.js');
+    let v = await db.get(
+      // «Autoriza»: quien registró al invitado (el inquilino, si fue él; si no, el propietario).
+      `SELECT v.*, COALESCE(ui.nombre, p.nombre) AS propietario_nombre FROM visitantes v
+       LEFT JOIN propietarios p ON p.id = v.propietario_id
+       LEFT JOIN usuarios ui ON ui.id = v.inquilino_id WHERE v.codigo = ?`,
+      [req.params.codigo]
+    );
+    // Si no es un visitante, puede ser un empleado del propietario.
+    if (!v) {
+      const e = await db.get(
+        `SELECT e.*, p.nombre AS propietario_nombre FROM empleados_propietario e
+         LEFT JOIN propietarios p ON p.id = e.propietario_id WHERE e.codigo = ?`,
+        [req.params.codigo]
+      );
+      if (e) {
+        const deps = await db.all('SELECT nombre, parentesco FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [e.id]);
+        v = { ...e, tipo: e.puesto || 'empleado', carne: e.carnet, es_empleado: true, dependientes: deps };
+      }
+    }
+    if (!v) return res.status(404).send('<h1>Credencial no encontrada</h1>');
+    // Invitado: puede completar su cédula y placa desde aquí (ver datosInvitado.js).
+    const { estadoDatosInvitado } = await import('./datosInvitado.js');
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(paginaCredencialHTML(v, { datos: await estadoDatosInvitado(v) }));
+  } catch (e) {
+    res.status(500).send('Error al generar la credencial');
+  }
+});
+
+// El invitado guarda su cédula / placa desde su credencial pública.
+app.post('/credencial/:codigo/datos', async (req, res) => {
+  try {
+    const { guardarDatosInvitado } = await import('./datosInvitado.js');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const r = await guardarDatosInvitado(String(req.params.codigo), req.body || {}, ip);
+    res.status(r.status).json(r.ok ? { ok: true } : { error: r.error });
+  } catch (e) {
+    console.error('Datos del invitado:', e);
+    res.status(500).json({ error: 'No se pudieron guardar los datos. Intenta de nuevo.' });
+  }
+});
+
+// Imagen del QR (pase dinámico) de una credencial, para refrescarse desde la
+// página pública. Cada llamada devuelve un pase nuevo de corta vida.
+app.get('/pase/:codigo.png', async (req, res) => {
+  try {
+    const { tipoDeCodigo, generarPase } = await import('./acceso.js');
+    const { generarQrBuffer } = await import('./credencial.js');
+    const tipo = await tipoDeCodigo(req.params.codigo);
+    if (!tipo) return res.status(404).end();
+    // Sin nombre todavía (invitación por WhatsApp): no hay QR hasta que lo escriba.
+    if (tipo === 'visitante') {
+      const { default: db } = await import('./db.js');
+      const v = await db.get('SELECT nombre_pendiente FROM visitantes WHERE codigo = ?', [req.params.codigo]);
+      if (Number(v?.nombre_pendiente) === 1) return res.status(403).set('Cache-Control', 'no-store').end();
+    }
+    const { token } = await generarPase(tipo, req.params.codigo);
+    const buf = await generarQrBuffer(token);
+    res.type('png').set('Cache-Control', 'no-store').send(buf);
+  } catch (e) {
+    res.status(500).end();
+  }
+});
+
+// Página pública del estado de cuenta del propietario (enlace privado por token).
+app.get('/cuenta/:token', async (req, res) => {
+  try {
+    const { default: db } = await import('./db.js');
+    const { datosCuenta, paginaCuentaHTML } = await import('./cuenta.js');
+    const p = await db.get('SELECT * FROM propietarios WHERE token_cuenta = ?', [req.params.token]);
+    if (!p) return res.status(404).send('<h1>Estado de cuenta no encontrado</h1>');
+    const datos = await datosCuenta(p.id);
+    res.type('html').send(paginaCuentaHTML(p, datos));
+  } catch (e) {
+    res.status(500).send('Error al generar el estado de cuenta');
+  }
+});
+
+// Autenticación (login es público; el resto protegido dentro del router)
+app.use('/api/auth', authRoutes);
+// Bot de Telegram: el webhook y /info son públicos; el resto pide sesión dentro del router.
+app.use('/api/telegram', telegramRoutes);
+
+// Todas las rutas siguientes requieren sesión iniciada. El candado permite()
+// aplica los permisos dinámicos (GET=leer, otros=escribir) por módulo y rol.
+app.use('/api/permisos', requiereAuth, permisosRoutes);
+app.use('/api/dashboard', requiereAuth, permite('panel'), dashboardRoutes);
+app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
+app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
+app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);
+app.use('/api/acciones-personal', requiereAuth, permite('acciones_personal'), accionesPersonalRoutes);
+app.use('/api/nomina', requiereAuth, permite('nomina'), nominaRoutes);
+app.use('/api/documentos', requiereAuth, permite('documentos'), documentosRoutes);
+// Acceso (escáner del portón + QR del propietario): auth propia, sin candado de módulo.
+app.use('/api/acceso', requiereAuth, accesoRoutes);
+// Elecciones: los residentes (propietario/inquilino) no tienen permisos de
+// módulo, pero sí usan /abierta y /votar desde su portal; cada ruta ya fija su
+// rol (votar: solo propietario; gestión: solo administración).
+const permiteElecciones = permite('elecciones');
+app.use('/api/elecciones', requiereAuth, (req, res, next) => (
+  ['propietario', 'inquilino'].includes(req.usuario?.rol) ? next() : permiteElecciones(req, res, next)
+), eleccionesRoutes);
+app.use('/api/directiva', requiereAuth, permite('directiva'), directivaRoutes);
+app.use('/api/turnos', requiereAuth, permite('turnos'), turnosRoutes);
+app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietariosRoutes);
+// Empleados de propietarios: lo usa también el escáner del guardia (/acceso); sin candado de módulo.
+app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
+app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);
+app.use('/api/energia', requiereAuth, energiaRoutes);
+app.use('/api/avisos', requiereAuth, avisosRoutes);
+app.use('/api/agenda', requiereAuth, agendaRoutes);
+app.use('/api/temas', requiereAuth, temasRoutes);
+app.use('/api/servicios', requiereAuth, serviciosRoutes);
+app.use('/api/proveedores', requiereAuth, proveedoresRoutes);
+app.use('/api/denuncias', requiereAuth, denunciasRoutes);
+app.use('/api/avisos-seguridad', requiereAuth, avisosSeguridadRoutes);
+// Seguridad registra visitas, rondas y viajes, pero no borra esos registros
+// (igual que los incidentes): la bitácora queda completa.
+const sinBorrarPara = (roles, quien = 'a la oficina') => (req, res, next) => (
+  req.method === 'DELETE' && roles.includes(req.usuario?.rol)
+    ? res.status(403).json({ error: `Tu rol no puede eliminar estos registros; pídelo ${quien}.` })
+    : next()
+);
+const sinBorrarSeguridad = sinBorrarPara(['seguridad', 'supervisor', 'patrullero', 'jefe_garita']);
+// 2026-12: el vigilante del portón (Jefe de garita) no borra visitas, para que
+// quede constancia de todo lo que pasó por el portón; las registradas por error
+// las elimina el Supervisor de seguridad o la oficina.
+const sinBorrarVisitas = sinBorrarPara(['seguridad', 'jefe_garita', 'patrullero'], 'al supervisor o a la oficina');
+// Crean y editan visitantes, pero no los eliminan (la oficina).
+const sinBorrarVisitantes = sinBorrarPara(['jefe_garita', 'supervisor']);
+app.use('/api/visitantes', requiereAuth, permite('visitantes'), sinBorrarVisitantes, visitantesRoutes);
+app.use('/api/visitas', requiereAuth, permite('visitas'), sinBorrarVisitas, visitasRoutes);
+app.use('/api/incidentes', requiereAuth, permite('incidentes'), incidentesRoutes);
+app.use('/api/tipos-incidencia', requiereAuth, permite('tipos_incidencia'), tiposIncidenciaRoutes);
+app.use('/api/configuracion', requiereAuth, configuracionRoutes);
+app.use('/api/viajes-vertedero', requiereAuth, permite('viajes_vertedero'), sinBorrarSeguridad, viajesVertederoRoutes);
+app.use('/api/vehiculos', requiereAuth, permite('vehiculos'), vehiculosRoutes);
+app.use('/api/geocercas', requiereAuth, permite('geocercas'), geocercasRoutes);
+// GPS: la ingesta es pública (autenticada por token); el router gestiona su propia auth.
+app.use('/api/gps', gpsRoutes);
+// Puente de la barrera (caseta): público, con token propio (modo 'local').
+app.use('/api/brazo', brazoRoutes);
+app.use('/api/rondas', requiereAuth, permite('rondas'), sinBorrarSeguridad, rondasRoutes);
+app.use('/api/facturas', requiereAuth, permite('facturas'), facturasRoutes);
+app.use('/api/cuentas-por-cobrar', requiereAuth, permite('cuentas_por_cobrar'), cuentasPorCobrarRoutes);
+app.use('/api/gastos', requiereAuth, permite('gastos'), gastosRoutes);
+app.use('/api/bancos', requiereAuth, permite('bancos'), bancosRoutes);
+app.use('/api/reportes', requiereAuth, permite('reportes'), reportesRoutes);
+app.use('/api/notificaciones', requiereAuth, permite('notificaciones'), notificacionesRoutes);
+
+// Manejo de errores no capturados.
+app.use((err, req, res, next) => {
+  // Falta un dato obligatorio (NOT NULL en SQLite o PostgreSQL): es un error
+  // del formulario, no del servidor; se responde con un mensaje claro.
+  if (err?.code === 'SQLITE_CONSTRAINT_NOTNULL' || err?.code === '23502') {
+    return res.status(400).json({ error: 'Falta un dato obligatorio. Revisa el formulario.' });
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Error interno del servidor' });
+});
+
+// Carga/siembra los permisos dinámicos antes de aceptar peticiones.
+await inicializarPermisos();
+
+app.listen(PORT, () => {
+  console.log(`✅ API del ERP Lomas Lindas escuchando en http://localhost:${PORT}`);
+  // Turnos automáticos de 12 h (próximas 4 semanas), cada 6 horas.
+  import('./turnosAuto.js').then((m) => m.iniciarTurnosAutomaticos()).catch((e) => console.warn('No se pudieron iniciar los turnos automáticos:', e.message));
+  // Recordatorios automáticos (cuota, actividades, servicios) cada 30 minutos.
+  import('./alertas.js').then((m) => m.iniciarAlertasAutomaticas()).catch((e) => console.warn('No se pudieron iniciar las alertas:', e.message));
+  // Inicia la sincronización periódica con el proveedor de GPS (si está activada).
+  import('./gpsSync.js')
+    .then((m) => m.iniciarSincronizacionAutomatica())
+    .catch((e) => console.warn('No se pudo iniciar la sincronización de GPS:', e.message));
+});

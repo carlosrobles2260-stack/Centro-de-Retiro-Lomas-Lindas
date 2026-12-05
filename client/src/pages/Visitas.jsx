@@ -1,0 +1,491 @@
+import { useEffect, useState, useCallback } from 'react';
+import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
+import { fechaHora, Badge, edad } from '../lib/format.jsx';
+import EscanerQR from '../components/EscanerQR.jsx';
+import Paginacion from '../components/Paginacion.jsx';
+import PersonasDentro from '../components/PersonasDentro.jsx';
+import { revisarDocumento } from '../lib/documento.js';
+
+const ESTADOS = [
+  { valor: 'pendiente', label: 'Pendiente' },
+  { valor: 'autorizada', label: 'Autorizada' },
+  { valor: 'dentro', label: 'Dentro' },
+  { valor: 'finalizada', label: 'Finalizada' },
+  { valor: 'rechazada', label: 'Rechazada' },
+];
+
+// Etiqueta legible del tipo de quien entra.
+const TIPO_LABEL = {
+  invitado: 'Invitado',
+  familiar: 'Familiar',
+  servicio: 'Servicio / institución',
+};
+
+// Empresas e instituciones frecuentes (se puede escribir otra).
+const EMPRESAS_COMUNES = [
+  'Edesur', 'EdeEste', 'EdeNorte',
+  'Claro', 'Altice', 'Codetel', 'Viva', 'Wind Telecom',
+  'Ayuntamiento de Pedro Brand', 'CAASD', 'Medio Ambiente',
+  'Recolección de basura', 'Mensajería / Delivery', 'Mantenimiento', 'Otro',
+];
+
+// Aviso del resultado de la barrera del portón. Solo molesta al usuario si pasó
+// algo que deba saber; si no hay relé configurado no muestra nada.
+function avisarBarrera(barrera) {
+  if (!barrera || barrera === 'no_configurada' || barrera === 'omitida') return;
+  if (barrera === 'abierta') return; // éxito silencioso (lo normal)
+  alert('⚠️ No se pudo abrir el brazo del portón automáticamente. Ábrelo de forma manual y revisa la configuración del relé en "Control de acceso (QR)".');
+}
+
+// Acciones disponibles según el estado actual de la visita.
+const ACCIONES = {
+  pendiente: [
+    { estado: 'autorizada', texto: 'Autorizar' },
+    { estado: 'rechazada', texto: 'Rechazar', clase: 'peligro' },
+  ],
+  autorizada: [
+    { estado: 'dentro', texto: 'Registrar entrada' },
+    { estado: 'rechazada', texto: 'Rechazar', clase: 'peligro' },
+  ],
+  dentro: [{ estado: 'finalizada', texto: 'Registrar salida' }],
+  finalizada: [],
+  rechazada: [],
+};
+
+export default function Visitas() {
+  // Corregir = eliminar una visita registrada por error (y registrarla de nuevo).
+  // Solo el Jefe de garita y la oficina; el guardia no borra registros.
+  const { usuario, puede } = useAuth();
+  // Las visitas registradas por error las borra el supervisor o la oficina.
+  const puedeEliminar = ['admin', 'administracion', 'supervisor'].includes(usuario?.rol);
+  // Solo consulta (p. ej. Presidencia): sin botones de registrar ni de cambiar estados.
+  const escribe = puede('visitas', 'escribir');
+  const [filas, setFilas] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [modal, setModal] = useState(false);
+  const [visitantePre, setVisitantePre] = useState(null); // visitante preseleccionado por QR
+  const [empleadoAcceso, setEmpleadoAcceso] = useState(null); // empleado del propietario escaneado
+  const [escaneando, setEscaneando] = useState(false);
+  const [filtroEstado, setFiltroEstado] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('');
+  const [buscar, setBuscar] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [paginas, setPaginas] = useState(1);
+  const [total, setTotal] = useState(0);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const qs = new URLSearchParams();
+    if (filtroEstado) qs.set('estado', filtroEstado);
+    if (filtroTipo) qs.set('tipo', filtroTipo);
+    if (buscar) qs.set('buscar', buscar);
+    qs.set('pagina', String(pagina));
+    qs.set('limite', '10');
+    const r = await api.get('/visitas?' + qs.toString());
+    const lista = Array.isArray(r) ? r : (r.datos || []);
+    setFilas(lista);
+    setPaginas(Array.isArray(r) ? 1 : (r.paginas || 1));
+    setTotal(Array.isArray(r) ? lista.length : (r.total || 0));
+    setCargando(false);
+  }, [filtroEstado, filtroTipo, buscar, pagina]);
+
+  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { setPagina(1); }, [filtroEstado, filtroTipo, buscar]);
+
+  async function alEscanear(leido) {
+    setEscaneando(false);
+    // El QR en vivo trae un pase firmado (no el código fijo): el servidor
+    // comprueba que sea auténtico y vigente y dice de quién es (sin gastarlo).
+    let codigo = leido;
+    if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(String(leido || '').trim())) {
+      try {
+        const r = await api.post('/acceso/resolver', { token: String(leido).trim() });
+        if (r.tipo === 'propietario' || r.tipo === 'inquilino') {
+          alert('Es el pase de un residente: su entrada se registra en «Portón (escanear QR)».');
+          return;
+        }
+        codigo = r.codigo;
+      } catch (e) { alert(e.message); return; }
+    }
+    // 1) ¿Es un visitante?
+    try {
+      const visitante = await api.get(`/visitantes/codigo/${encodeURIComponent(codigo)}`);
+      setVisitantePre(visitante);
+      setModal(true);
+      return;
+    } catch { /* intentar con empleado del propietario */ }
+    // 2) ¿Es un empleado del propietario?
+    try {
+      const empleado = await api.get(`/empleados-propietario/codigo/${encodeURIComponent(codigo)}`);
+      setEmpleadoAcceso(empleado);
+      return;
+    } catch { /* no encontrado */ }
+    alert(`No se encontró ninguna credencial con el código "${codigo}".`);
+  }
+
+  async function eliminarVisita(v) {
+    if (!confirm(`¿Eliminar la visita de ${v.visitante_nombre || 'este visitante'}? Úsalo solo si se registró por error.`)) return;
+    try { await api.del(`/visitas/${v.id}`); cargar(); }
+    catch (e) { alert(e.message); }
+  }
+
+  async function cambiarEstado(visita, estado) {
+    let autorizado_por = visita.autorizado_por;
+    if (estado === 'autorizada' && !autorizado_por) {
+      autorizado_por = prompt('¿Quién autoriza la visita? (propietario)') || '';
+    }
+    const r = await api.patch(`/visitas/${visita.id}/estado`, { estado, autorizado_por });
+    avisarBarrera(r?.barrera);
+    cargar();
+  }
+
+  return (
+    <div>
+      <div className="barra">
+        <div>
+          <h2>Registro de visitas</h2>
+          <p className="descripcion">Control de acceso de invitados y familiares de los propietarios, y de empresas de servicio o instituciones (Edesur, Claro, ayuntamiento, etc.).</p>
+        </div>
+        <div className="filtros">
+          {escribe && <button className="secundario" onClick={() => setEscaneando(true)}>📷 Escanear QR</button>}
+          {escribe && <button onClick={() => { setVisitantePre(null); setModal(true); }}>+ Registrar visita</button>}
+        </div>
+      </div>
+
+      <PersonasDentro />
+
+      <div className="barra">
+        <div className="filtros">
+          <input placeholder="Buscar visitante o propietario..." value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
+            <option value="">Tipo: todos</option>
+            <option value="invitado">Invitados</option>
+            <option value="familiar">Familiares</option>
+            <option value="servicio">Servicio / institución</option>
+          </select>
+          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+            <option value="">Estado: todos</option>
+            {ESTADOS.map((e) => <option key={e.valor} value={e.valor}>{e.label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        {cargando ? (
+          <div className="cargando">Cargando...</div>
+        ) : filas.length === 0 ? (
+          <div className="vacio">No hay visitas registradas.</div>
+        ) : (
+          <div className="inc-lista">
+            {filas.map((v) => (
+              <article key={v.id} className="card inc-card">
+                <div className="inc-cab">
+                  <span className="inc-tipo">{v.visitante_nombre}</span>
+                  <span className="inc-badges"><Badge estado={v.estado} /></span>
+                </div>
+                <div className="inc-suave">
+                  {TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}
+                  {v.placa_vehiculo && <> · 🚗 {v.placa_vehiculo}</>}
+                </div>
+                <div className="inc-meta">
+                  <span>🏠 {v.propietario_nombre
+                    ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
+                    : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>
+                  {v.motivo && <span>📝 {v.motivo}</span>}
+                  {(v.fecha_entrada || v.fecha_salida) && (
+                    <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
+                  )}
+                </div>
+                {((escribe && (ACCIONES[v.estado] || []).length > 0) || puedeEliminar) && (
+                  <div className="inc-acc">
+                    {escribe && (ACCIONES[v.estado] || []).map((a) => (
+                      <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
+                        {a.texto}
+                      </button>
+                    ))}
+                    {puedeEliminar && (
+                      <button className="secundario" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => eliminarVisita(v)} title="Eliminar una visita registrada por error">Eliminar</button>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} etiqueta="visita" onCambio={setPagina} />}
+
+      {escaneando && <EscanerQR onDetectado={alEscanear} onCerrar={() => setEscaneando(false)} />}
+      {empleadoAcceso && (
+        <ModalAccesoEmpleado
+          empleado={empleadoAcceso}
+          onCerrar={() => setEmpleadoAcceso(null)}
+        />
+      )}
+      {modal && (
+        <ModalVisita
+          visitantePre={visitantePre}
+          onCerrar={() => { setModal(false); setVisitantePre(null); }}
+          onGuardado={() => { setModal(false); setVisitantePre(null); cargar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
+
+// Registro de entrada/salida de un empleado del propietario escaneado.
+function ModalAccesoEmpleado({ empleado, onCerrar }) {
+  const [guardando, setGuardando] = useState(null); // 'entrada' | 'salida'
+  const [acompanan, setAcompanan] = useState([]); // ids de dependientes que vienen con él
+  const deps = empleado.dependientes || [];
+  const marcar = (id) => setAcompanan((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const [resultado, setResultado] = useState(null);
+  const [barrera, setBarrera] = useState(null);
+  const [error, setError] = useState(null);
+
+  async function registrar(tipo) {
+    setGuardando(tipo);
+    setError(null);
+    try {
+      const r = await api.post('/empleados-propietario/acceso', { codigo: empleado.codigo, tipo, acompanantes: acompanan });
+      setResultado(r.tipo);
+      setBarrera(r.barrera);
+      avisarBarrera(r.barrera);
+    } catch (e) {
+      setError(e.message);
+      setGuardando(null);
+    }
+  }
+
+  const sugerido = empleado.sugerido || 'entrada';
+
+  return (
+    <div className="modal-fondo" onClick={onCerrar}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h3>Acceso de empleado</h3>
+        <div className="card" style={{ background: 'var(--verde-muy-claro)', borderColor: 'var(--verde-claro)', marginBottom: 14, padding: 12 }}>
+          {empleado.foto && (
+            <img src={empleado.foto} alt={`Foto de ${empleado.nombre}`}
+              style={{ display: 'block', width: 120, height: 120, objectFit: 'cover', borderRadius: '50%', margin: '0 auto 10px', border: '3px solid #fff' }} />
+          )}
+          👷 <strong>{empleado.nombre}</strong> · {PUESTO[empleado.puesto] || empleado.puesto || 'Empleado'}
+          <div style={{ fontSize: 15, color: 'var(--texto-suave)', marginTop: 4 }}>
+            {empleado.propietario_nombre ? `Propietario: ${empleado.propietario_nombre}` : ''}
+            {empleado.propiedad ? ` · ${empleado.propiedad}` : ''}
+            {empleado.carnet ? ` · Carné ${empleado.carnet}` : ''}
+          </div>
+        </div>
+
+        {resultado ? (
+          <>
+            <p className="ok-msg">✓ {resultado === 'entrada' ? 'Entrada' : 'Salida'} registrada para {empleado.nombre}{acompanan.length ? ` y ${deps.filter((d) => acompanan.includes(d.id)).map((d) => d.nombre).join(', ')}` : ''}.</p>
+            {barrera === 'abierta' && <p className="ok-msg">🚧 Brazo del portón abierto.</p>}
+            <div className="pie-modal"><button onClick={onCerrar}>Cerrar</button></div>
+          </>
+        ) : (
+          <>
+            {deps.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <p className="descripcion" style={{ margin: '0 0 8px' }}>¿Viene acompañado? Marca a sus dependientes:</p>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {deps.map((d) => (
+                    <label key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, cursor: 'pointer', borderColor: acompanan.includes(d.id) ? 'var(--verde)' : undefined }}>
+                      <input type="checkbox" checked={acompanan.includes(d.id)} onChange={() => marcar(d.id)} style={{ width: 22, height: 22 }} />
+                      {d.foto ? <img src={d.foto} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: '50%' }} />
+                        : <span style={{ fontSize: 26 }}>🧒</span>}
+                      <span><strong>{d.nombre}</strong>
+                        <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>
+                          {[d.parentesco, edad(d.fecha_nacimiento) != null ? `${edad(d.fecha_nacimiento)} años` : null].filter(Boolean).join(' · ')}
+                        </span></span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="descripcion">¿Qué movimiento registras?</p>
+            {error && <p className="error">{error}</p>}
+            <div className="acciones" style={{ gap: 10 }}>
+              <button onClick={() => registrar('entrada')} disabled={!!guardando}>
+                {guardando === 'entrada' ? 'Registrando...' : `⬇️ Entrada${sugerido === 'entrada' ? ' (sugerido)' : ''}`}
+              </button>
+              <button className="secundario" onClick={() => registrar('salida')} disabled={!!guardando}>
+                {guardando === 'salida' ? 'Registrando...' : `⬆️ Salida${sugerido === 'salida' ? ' (sugerido)' : ''}`}
+              </button>
+              <button className="secundario" onClick={onCerrar}>Cancelar</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
+  // Si viene de un QR escaneado, es visita a un propietario (invitado/familiar).
+  const [modo, setModo] = useState('propietario'); // 'propietario' | 'servicio'
+  const [visitantes, setVisitantes] = useState([]);
+  const [propietarios, setPropietarios] = useState([]);
+  const [datos, setDatos] = useState({
+    visitante_id: visitantePre?.id || '',
+    propietario_id: visitantePre?.propietario_id || '',
+    motivo: '',
+    autorizado_por: visitantePre?.propietario_nombre || '',
+    estado: 'pendiente',
+    placa: visitantePre?.placa_vehiculo || '',
+    documento: visitantePre?.documento || '',
+  });
+  const revDoc = revisarDocumento(datos.documento);
+  const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', placa: '', motivo: '', estado: 'dentro' });
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    api.get('/visitantes').then(setVisitantes).catch(() => {});
+    api.get('/propietarios').then(setPropietarios).catch(() => {});
+  }, []);
+
+  function elegirVisitante(id) {
+    const v = visitantes.find((x) => String(x.id) === String(id));
+    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '', documento: v?.documento || '' }));
+  }
+  const setS = (k, v) => setServ((s) => ({ ...s, [k]: v }));
+
+  async function enviar(e) {
+    e.preventDefault();
+    setError(null);
+    try {
+      let r;
+      if (modo === 'servicio') {
+        if (!serv.empresa.trim()) { setError('Indica la empresa o institución.'); return; }
+        setGuardando(true);
+        r = await api.post('/visitas', {
+          servicio: { empresa: serv.empresa.trim(), persona: serv.persona.trim(), documento: serv.documento.trim(), placa: serv.placa.trim(), motivo: serv.motivo.trim() },
+          motivo: serv.motivo.trim(),
+          estado: serv.estado,
+        });
+      } else {
+        if (!datos.visitante_id) { setError('Selecciona el visitante.'); return; }
+        if (!revDoc.vacio && revDoc.error) { setError(revDoc.error); return; }
+        setGuardando(true);
+        r = await api.post('/visitas', { ...datos, propietario_id: datos.propietario_id || null });
+      }
+      avisarBarrera(r?.barrera);
+      onGuardado();
+    } catch (e) {
+      setError(e.message);
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <div className="modal-fondo" onClick={onCerrar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
+        <h3>Registrar visita</h3>
+
+        {/* Selector de tipo (oculto si se llegó por escaneo de QR) */}
+        {!visitantePre && (
+          <div className="campo">
+            <label>¿Qué tipo de acceso es?</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className={modo === 'propietario' ? '' : 'secundario'} style={{ flex: 1 }} onClick={() => setModo('propietario')}>Visita a un propietario</button>
+              <button type="button" className={modo === 'servicio' ? '' : 'secundario'} style={{ flex: 1 }} onClick={() => setModo('servicio')}>Empresa de servicio / institución</button>
+            </div>
+          </div>
+        )}
+
+        {visitantePre && (
+          <div className="card" style={{ background: 'var(--verde-muy-claro)', borderColor: 'var(--verde-claro)', marginBottom: 14, padding: 12 }}>
+            ✅ Credencial escaneada: <strong>{visitantePre.nombre}</strong> ({visitantePre.codigo})
+            {Number(visitantePre.acompanantes) > 0 && <> · <strong>+ {visitantePre.acompanantes} acompañante{Number(visitantePre.acompanantes) === 1 ? '' : 's'} autorizado{Number(visitantePre.acompanantes) === 1 ? '' : 's'}</strong></>}
+          </div>
+        )}
+
+        {modo === 'propietario' ? (
+          <>
+            <div className="campo">
+              <label>Visitante *</label>
+              <select value={datos.visitante_id} onChange={(e) => elegirVisitante(e.target.value)}>
+                <option value="">Seleccionar visitante...</option>
+                {visitantes.filter((v) => v.tipo !== 'servicio').map((v) => <option key={v.id} value={v.id}>{v.nombre} {v.documento ? `(${v.documento})` : ''}</option>)}
+              </select>
+              <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>
+                ¿No está en la lista? Regístralo primero en la sección Visitantes.
+              </p>
+            </div>
+            <div className="campo">
+              <label>Propietario que recibe</label>
+              <select value={datos.propietario_id} onChange={(e) => setDatos((d) => ({ ...d, propietario_id: e.target.value }))}>
+                <option value="">Seleccionar...</option>
+                {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
+              </select>
+            </div>
+            <div className="campo">
+              <label>Cédula o pasaporte (recomendado)</label>
+              <input value={datos.documento} placeholder="000-0000000-0" autoComplete="off" maxLength={20}
+                onChange={(e) => setDatos((d) => ({ ...d, documento: e.target.value }))} />
+              {!revDoc.vacio && (revDoc.error || revDoc.aviso) && <p style={{ fontSize: 13, color: '#b45309', margin: '4px 0 0' }}>⚠ {revDoc.error || revDoc.aviso}</p>}
+            </div>
+            <div className="campo">
+              <label>Placa del vehículo (si llegó en auto)</label>
+              <input value={datos.placa} placeholder="Ej.: A123456 · vacío = a pie" autoCapitalize="characters" maxLength={12}
+                onChange={(e) => setDatos((d) => ({ ...d, placa: e.target.value.toUpperCase() }))} />
+            </div>
+            <div className="campo">
+              <label>Motivo de la visita</label>
+              <input value={datos.motivo} onChange={(e) => setDatos((d) => ({ ...d, motivo: e.target.value }))} />
+            </div>
+            <div className="campo">
+              <label>Autorizado por</label>
+              <input value={datos.autorizado_por} placeholder="Nombre de quien autoriza" onChange={(e) => setDatos((d) => ({ ...d, autorizado_por: e.target.value }))} />
+            </div>
+            <div className="campo">
+              <label>Estado inicial</label>
+              <select value={datos.estado} onChange={(e) => setDatos((d) => ({ ...d, estado: e.target.value }))}>
+                {ESTADOS.map((e) => <option key={e.valor} value={e.valor}>{e.label}</option>)}
+              </select>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="campo">
+              <label>Empresa o institución *</label>
+              <input list="empresas-comunes" value={serv.empresa} placeholder="Ej.: Edesur, Claro, Ayuntamiento…" onChange={(e) => setS('empresa', e.target.value)} />
+              <datalist id="empresas-comunes">
+                {EMPRESAS_COMUNES.map((x) => <option key={x} value={x} />)}
+              </datalist>
+            </div>
+            <div className="campo">
+              <label>Persona / técnico (opcional)</label>
+              <input value={serv.persona} placeholder="Nombre de quien llega" onChange={(e) => setS('persona', e.target.value)} />
+            </div>
+            <div className="fila">
+              <div className="campo"><label>Cédula (opcional)</label><input value={serv.documento} onChange={(e) => setS('documento', e.target.value)} /></div>
+              <div className="campo"><label>Placa del vehículo (opcional)</label><input value={serv.placa} onChange={(e) => setS('placa', e.target.value)} /></div>
+            </div>
+            <div className="campo">
+              <label>Motivo</label>
+              <input value={serv.motivo} placeholder="Ej.: lectura de medidor, reparación, inspección…" onChange={(e) => setS('motivo', e.target.value)} />
+            </div>
+            <div className="campo">
+              <label>Estado inicial</label>
+              <select value={serv.estado} onChange={(e) => setS('estado', e.target.value)}>
+                {ESTADOS.map((e) => <option key={e.valor} value={e.valor}>{e.label}</option>)}
+              </select>
+              <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>«Dentro» registra la entrada y abre el brazo de una vez.</p>
+            </div>
+          </>
+        )}
+
+        {error && <p className="error">{error}</p>}
+        <div className="pie-modal">
+          <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
+          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Registrar'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}

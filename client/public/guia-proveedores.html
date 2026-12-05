@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía para Proveedores de Servicio · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía para Proveedores de Servicio</h1><p>Cómo entrar a Lomas Lindas y cómo te califican los residentes</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar al residencial</a><a href="#directorio">2. El directorio</a><a href="#calificaciones">3. Calificaciones</a><a href="#calidad">4. Control de calidad</a><a href="#incluido">5. Cómo ser incluido</a><a href="#oficina">6. Para la oficina</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Para quién es esta guía?</b> Para plomeros, electricistas, técnicos de internet o cable, jardineros, colmados y cualquier persona o empresa que da servicios en las casas de Lomas Lindas.</p>
+    <p><b>No necesitas cuenta ni instalar nada.</b> Los residentes usan la app de Lomas Lindas para dejarte entrar, encontrarte y calificar tu trabajo. Aquí te mostramos lo que ellos ven. En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>, que se explican debajo.</p>
+  </div>
+
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Cómo entrar al residencial</h2>
+    <div class="paso">
+      <img src="guia-proveedores/01-invitado.jpg" alt="El residente crea la credencial del invitado">
+      <div>
+        <h3>El residente crea tu credencial</h3>
+        <p>Antes de que llegues, el residente que te contrató entra a su app, en <b>Invitados</b>:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe <b>tu nombre</b> (y tu empresa, si quiere).</span></li>
+          <li><b class="m">2</b><span>Puede poner tu teléfono, tu cédula y la placa de tu vehículo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Generar credencial</b>.</span></li>
+        </ol>
+        <div class="tip">💡 Cuando te contraten, pide al residente: <b>«Mándame la credencial para entrar»</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-proveedores/02-compartir.jpg" alt="El residente comparte la credencial por WhatsApp">
+      <div>
+        <h3>Te la manda por WhatsApp</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El residente toca <b>Compartir por WhatsApp</b>. Te llega un mensaje con un <b>enlace</b>.</span></li>
+          <li><b class="m">2</b><span>Con <b>Ver credencial</b> él mismo puede ver cómo te llega.</span></li>
+        </ol>
+        <p>El residente puede <b>quitar</b> tu credencial cuando quiera. Desde ese momento ya no sirve para entrar.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-proveedores/03-credencial.jpg" alt="La credencial con el código QR">
+      <div>
+        <h3>Tu credencial en el celular</h3>
+        <p>Toca el enlace del mensaje y se abre tu credencial:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>código QR</b>. Dice <b>«en vivo»</b> porque cambia solo cada pocos segundos.</span></li>
+          <li><b class="m">2</b><span>Tu nombre y el residente que te <b>autoriza</b>.</span></li>
+          <li><b class="m">3</b><span>En el portón, <b>abre el enlace</b> y enseña el código al jefe de garita.</span></li>
+        </ol>
+        <div class="ojo">⚠️ <b>Una captura de pantalla no sirve</b>: el código vence en segundos. Llega con <b>datos o internet</b> en el celular y el enlace abierto.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-proveedores/04-porton.jpg" alt="Registro de una empresa de servicio en el portón">
+      <div>
+        <h3>Si vienes por una empresa</h3>
+        <p>Si eres técnico de una empresa o institución (Edesur, Claro, Altice, ayuntamiento…) o no tienes credencial, el jefe de garita te registra así:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige <b>Empresa de servicio / institución</b>.</span></li>
+          <li><b class="m">2</b><span>Escribe el nombre de la <b>empresa</b>.</span></li>
+          <li><b class="m">3</b><span>Tu <b>nombre</b>.</span></li>
+          <li><b class="m">4</b><span>Tu <b>cédula</b> y la <b>placa</b> del vehículo.</span></li>
+          <li><b class="m">5</b><span>El <b>motivo</b>: qué vienes a hacer y a qué casa.</span></li>
+        </ol>
+        <div class="tip">Ten a mano tu <b>cédula</b> o carnet de la empresa. Al salir, pasa por el portón: el jefe de garita registra tu <b>salida</b>.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>👷 Si trabajas fijo en una casa</h3>
+        <p>Si vas a una misma casa todas las semanas (jardinero, empleada doméstica, cuidador, motorista), el propietario puede pedir a la oficina que te registre como <b>su empleado</b>.</p>
+        <ul>
+          <li>Recibes una <b>credencial de empleado</b> con tu nombre, tu número de carné y tu foto (si la oficina la tiene). No tienes que pedirla cada vez.</li>
+          <li>En la credencial también pueden aparecer los familiares que entran contigo.</li>
+        </ul>
+        <p>Pídeselo al propietario: él hace la solicitud en la oficina de la asociación.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="directorio">
+    <h2><span class="n">2</span> El directorio de proveedores</h2>
+    <div class="paso">
+      <img src="guia-proveedores/05-directorio.jpg" alt="El directorio de proveedores que ven los residentes">
+      <div>
+        <h3>Lo que ve el residente</h3>
+        <p>En la app, los residentes tienen una lista de <b>proveedores recomendados</b>:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Buscan por <b>servicio</b>: plomería, electricidad, jardinería, colmado…</span></li>
+          <li><b class="m">2</b><span>Ven tus <b>estrellas</b> y cuántos vecinos te han calificado.</span></li>
+          <li><b class="m">3</b><span><b>Llamar</b>: te llaman directo a tu teléfono.</span></li>
+          <li><b class="m">4</b><span><b>WhatsApp</b>: te escriben a tu WhatsApp.</span></li>
+          <li><b class="m">5</b><span><b>Calificar servicio</b>: después del trabajo te califican.</span></li>
+        </ol>
+        <div class="tip">💬 Por WhatsApp te llega un mensaje así: <i>«Hola, Pedro. Soy Laura Méndez, de Solar 265 en Lomas Lindas. Necesito un servicio de…»</i>. Así sabes <b>quién</b> te escribe y a <b>qué casa</b> vas.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="calificaciones">
+    <h2><span class="n">3</span> Las calificaciones</h2>
+    <div class="paso">
+      <img src="guia-proveedores/06-calificar.jpg" alt="El residente califica el servicio">
+      <div>
+        <h3>Cómo te califican</h3>
+        <p>Después de cada trabajo, el residente puede calificarte de <b>1 a 5 estrellas</b>:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La <b>calificación general</b>: de «Muy malo» a «Excelente».</span></li>
+          <li><b class="m">2</b><span>Por partes: <b>puntualidad</b>, <b>calidad del trabajo</b>, <b>precio justo</b> y <b>orden y limpieza</b>.</span></li>
+          <li><b class="m">3</b><span>Si te <b>recomendaría</b> a otros vecinos.</span></li>
+        </ol>
+        <p>Los vecinos ven <b>tu promedio de estrellas</b>. Los comentarios los leen solo la <b>oficina</b> y la <b>Directiva</b>.</p>
+        <div class="ojo">⚠️ Si alguien te da <b>1 o 2 estrellas</b>, tiene que contar qué pasó, y la oficina, la Directiva y la Presidencia reciben un aviso en ese momento.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="calidad">
+    <h2><span class="n">4</span> Cómo la Directiva cuida la calidad</h2>
+    <div class="paso">
+      <img src="guia-proveedores/07-monitoreo.jpg" alt="Monitoreo de los proveedores">
+      <div>
+        <h3>El monitoreo</h3>
+        <p>La oficina y la Directiva ven a todos los proveedores con sus calificaciones:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>estado</b>: <b>Aprobado</b> (sale en el directorio), <b>En evaluación</b> o <b>Suspendido</b> (no salen).</span></li>
+          <li><b class="m">2</b><span><b>⚠️ Revisar</b>: aparece si tu promedio baja de 3 estrellas o si alguien te dio 1 o 2.</span></li>
+          <li><b class="m">3</b><span>Tu promedio en cada parte y cuántos vecinos te recomiendan.</span></li>
+        </ol>
+        <div class="tip">Si después de 3 calificaciones o más tu promedio queda por debajo de 3 estrellas, la Directiva recibe un aviso para revisar tu caso.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-proveedores/08-comentarios.jpg" alt="Comentarios de los residentes">
+      <div>
+        <h3>Los comentarios</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La oficina y la Directiva leen cada comentario, con la fecha del servicio y la casa. Las calificaciones bajas salen en <b>rojo</b>.</span></li>
+        </ol>
+        <p>Con esa información la Directiva decide si un proveedor <b>sigue aprobado</b>, pasa a <b>evaluación</b> o queda <b>suspendido</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="incluido">
+    <h2><span class="n">5</span> Cómo ser incluido en el directorio</h2>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📝 Pide que te recomienden</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Si ya trabajaste bien para un residente, pídele que te <b>recomiende a la oficina</b> de la asociación. También puedes escribir tú mismo a la oficina.</span></li>
+          <li><b class="m">2</b><span>Ten listos estos datos: <b>nombre o empresa</b>, persona de contacto, <b>teléfono y WhatsApp</b>, <b>servicios</b> que das, <b>horario</b> de trabajo y una descripción corta.</span></li>
+          <li><b class="m">3</b><span>La oficina evalúa la recomendación. Mientras tanto puedes quedar <b>En evaluación</b>. Cuando te <b>aprueban</b>, apareces en el directorio de todos los residentes.</span></li>
+        </ol>
+        <div class="tip">📞 Oficina y garita (24 horas): <a href="tel:8093504505" style="white-space:nowrap"><b>809-350-4505</b></a> · ✉️ <a href="mailto:asoprololi@hotmail.com"><b>asoprololi@hotmail.com</b></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="parte" id="oficina">
+    <h2><span class="n">6</span> Para la oficina: registrar un proveedor</h2>
+    <div class="intro"><p>Esta parte es para el personal de la oficina. En el menú, entra a <b>Proveedores de servicios</b> y toca <b>+ Nuevo proveedor</b>. Para cambiar uno, toca <b>✏️ Editar</b> en su tarjeta.</p></div>
+    <div class="paso">
+      <img src="guia-proveedores/09-nuevo.jpg" alt="Formulario de nuevo proveedor">
+      <div>
+        <h3>Datos del proveedor</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Empresa o nombre del técnico</b> (obligatorio).</span></li>
+          <li><b class="m">2</b><span><b>Teléfono</b> y <b>WhatsApp</b>: pon al menos uno. Si son distintos, en el monitoreo se ven los dos.</span></li>
+          <li><b class="m">3</b><span>Toca los <b>servicios que ofrece</b> (al menos uno). Son los filtros que usan los residentes.</span></li>
+        </ol>
+        <div class="tip">La <b>descripción</b> la ven los residentes: escribe qué hace y si da presupuesto.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-proveedores/10-nuevo-estado.jpg" alt="Horario, estado y notas internas">
+      <div>
+        <h3>Horario, estado y notas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Horario de trabajo</b>. Ej.: «lunes a sábado, 8:00 a. m. a 5:00 p. m.».</span></li>
+          <li><b class="m">2</b><span><b>Estado</b>: solo los <b>Aprobados</b> salen en el portal de los residentes.</span></li>
+          <li><b class="m">3</b><span><b>Notas internas</b>: solo las ven la oficina y la Directiva.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="ojo">Un proveedor que ya tiene calificaciones <b>no se puede eliminar</b>: márcalo como <b>Suspendido</b> para conservar su historial.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>🎫 Pide al residente tu <b>credencial</b> y ábrela <b>en el portón</b>: una captura de pantalla no sirve.</li>
+      <li>🪪 Lleva tu <b>cédula</b> o carnet de la empresa y deja que el jefe de garita te registre al <b>entrar y al salir</b>.</li>
+      <li>🤫 <b>Silencio de 10:00 p. m. a 7:00 a. m.</b>: no hagas ruido ni trabajos de construcción en ese horario.</li>
+      <li>🧱 Las obras se hacen en <b>horario laboral</b>. Deja limpio y saca los escombros por los medios autorizados.</li>
+      <li>🔥 <b>No quemes</b> basura ni maleza. Una poda grande necesita permiso de la administración.</li>
+      <li>🚗 Respeta la <b>velocidad</b> y los estacionamientos dentro del residencial.</li>
+      <li>⭐ Llega a tiempo, cobra lo acordado y deja limpio: así suben tus estrellas y más vecinos te llaman.</li>
+      <li>📞 Oficina y garita (24 horas): <a href="tel:8093504505" style="white-space:nowrap"><b>809-350-4505</b></a> · <a href="mailto:asoprololi@hotmail.com"><b>asoprololi@hotmail.com</b></a></li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía para Proveedores de Servicio · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>
