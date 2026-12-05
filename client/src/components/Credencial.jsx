@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { enviarPorWhatsApp } from '../lib/compartir.js';
 
 // Muestra la credencial de un visitante con su código QR e imprime.
 export default function Credencial({ visitante, onCerrar }) {
@@ -35,8 +36,8 @@ export default function Credencial({ visitante, onCerrar }) {
     const mensaje = `Hola ${visitante.nombre}, esta es tu credencial de acceso al Centro de Retiro Lomas Lindas.\n` +
       `Código: ${visitante.codigo}\n` +
       `Ver credencial con QR: ${urlPublica}`;
-    const url = `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`;
-    window.open(url, '_blank');
+    // En el celular, menú «Compartir»: al enviar se vuelve al panel.
+    enviarPorWhatsApp(mensaje, { telefono: tel });
   }
 
   useEffect(() => {

@@ -14,7 +14,8 @@ import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
-import InvitarWhatsApp, { mensajeInvitacion, abrirWhatsApp } from '../components/InvitarWhatsApp.jsx';
+import InvitarWhatsApp, { mensajeInvitacion } from '../components/InvitarWhatsApp.jsx';
+import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
@@ -270,6 +271,7 @@ function AutorizarInvitado() {
   const [enviando, setEnviando] = useState(false);
 
   const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
+  const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
   useEffect(() => {
     cargar();
@@ -304,14 +306,19 @@ function AutorizarInvitado() {
     if (!confirm('¿Eliminar esta autorización? El invitado ya no podrá entrar con esa credencial.')) return;
     try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
-  // Con teléfono, WhatsApp abre directo el chat de esa persona; sin él, deja elegir a quién.
+  // En el celular se usa el menú «Compartir» (al enviar vuelve al portal); en la
+  // computadora, wa.me (con teléfono abre directo el chat de esa persona).
+  async function enviar(texto, telefono = '', que = 'la credencial') {
+    setEnvio(null);
+    setEnvio(avisoEnvio(await enviarPorWhatsApp(texto, { telefono: numeroWhatsApp(telefono) || '', alVolver: cargar }), que));
+  }
   function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '') {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
     const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del auto para entrar más rápido.' : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con}${completa} Preséntala en la entrada: ${credUrl(codigo)}`;
-    window.open(`https://wa.me/${numeroWhatsApp(telefono) || ''}?text=${encodeURIComponent(texto)}`, '_blank');
+    enviar(texto, telefono);
   }
   function copiar(codigo) {
     try { navigator.clipboard.writeText(credUrl(codigo)); } catch (_) { /* ignore */ }
@@ -354,6 +361,8 @@ function AutorizarInvitado() {
         </div>
       )}
 
+      {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
+
       {lista.length > 0 && (
         <div className="mc-inv-lista">
           <h3>Invitados autorizados</h3>
@@ -371,7 +380,7 @@ function AutorizarInvitado() {
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
-                  ? abrirWhatsApp(mensajeInvitacion(v.codigo, v.acompanantes))
+                  ? enviar(mensajeInvitacion(v.codigo, v.acompanantes), '', 'la invitación')
                   : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono))}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
                 <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
@@ -399,6 +408,7 @@ function NucleoFamiliar() {
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
 
+  const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
   const cargar = () => api.get('/mi-cuenta/familia').then(setLista).catch(() => {});
   useEffect(() => { cargar(); }, []);
   const credUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
@@ -422,7 +432,8 @@ function NucleoFamiliar() {
   }
   function compartir(nombre, codigo, telefono = '') {
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas. Preséntala en la entrada: ${credUrl(codigo)}`;
-    window.open(`https://wa.me/${numeroWhatsApp(telefono) || ''}?text=${encodeURIComponent(texto)}`, '_blank');
+    setEnvio(null);
+    enviarPorWhatsApp(texto, { telefono: numeroWhatsApp(telefono) || '' }).then((r) => setEnvio(avisoEnvio(r)));
   }
 
   return (
@@ -457,6 +468,8 @@ function NucleoFamiliar() {
           </div>
         </div>
       )}
+
+      {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
 
       {lista.length > 0 && (
         <div className="mc-inv-lista">

@@ -1536,6 +1536,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .inv-wa-enviar { width: 100%; padding: 16px; font-size: 1.2rem; font-weight: 800; border: 0; border-radius: 14px;
   background: #1f9d55; color: #fff; cursor: pointer; }
 .inv-wa-enviar:disabled { opacity: .6; }
+/* Ya enviada: «Enviarla otra vez» queda en segundo plano. */
+.inv-wa-enviar.secundario-wa { background: #fff; color: #1f9d55; border: 2px solid #1f9d55; font-size: 1.05rem; padding: 12px; }
 .inv-wa-cancelar { margin-top: 10px; background: none; border: 0; color: #5d6b63; font-size: 1rem; text-decoration: underline; cursor: pointer; }
 .inv-wa-pie { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .mc-inv-o { margin: 4px 0 8px; font-weight: 700; color: #5d6b63; }

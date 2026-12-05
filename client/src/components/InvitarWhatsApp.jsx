@@ -3,8 +3,11 @@
 // toca «Enviar» y elige a la persona en WhatsApp, como siempre. El invitado
 // abre el enlace y escribe su nombre, su cédula y la placa; hasta que escribe
 // su nombre no aparece el código QR para entrar.
+// En el celular se envía con el menú «Compartir»: al terminar, la persona
+// vuelve sola al portal (ver lib/compartir.js).
 import { useState } from 'react';
 import { api } from '../lib/api.js';
+import { enviarPorWhatsApp } from '../lib/compartir.js';
 
 export const credencialUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
 
@@ -15,14 +18,19 @@ export function mensajeInvitacion(codigo, acompanantes = 0) {
   return `Hola 👋, te invito al Centro de Retiro Lomas Lindas.${con} Abre este enlace, escribe tu nombre y tu cédula y toca «Guardar»: ahí aparece tu código para entrar. ${credencialUrl(codigo)}`;
 }
 
-export const abrirWhatsApp = (texto) => window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
 
 export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   const [abierto, setAbierto] = useState(false);
   const [personas, setPersonas] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(null); // { codigo, acompanantes }
+  const [resultado, setResultado] = useState(null); // cómo terminó el envío (ver enviarPorWhatsApp)
   const [error, setError] = useState(null);
+
+  async function mandar(datos) {
+    setResultado(null);
+    setResultado(await enviarPorWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes), { alVolver: alCrear }));
+  }
 
   async function enviar() {
     setEnviando(true); setError(null);
@@ -30,13 +38,14 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
       const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas });
       const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0 };
       setListo(datos);
-      abrirWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes));
       alCrear?.();
+      setEnviando(false);
+      await mandar(datos);
     } catch (e) { setError(e.message); }
     finally { setEnviando(false); }
   }
 
-  function reiniciar() { setListo(null); setPersonas(0); setAbierto(false); setError(null); }
+  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setAbierto(false); setError(null); }
 
   if (!abierto) {
     return (
@@ -48,11 +57,21 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   }
 
   if (listo) {
+    const enviada = resultado === 'enviado';
+    const pendiente = resultado === 'cancelado' || resultado === 'requiere-toque';
     return (
-      <div className="card inv-wa-panel">
-        <p className="inv-wa-ok">✓ Invitación creada</p>
-        <p className="inv-wa-texto">En WhatsApp, <strong>elige a la persona</strong> y toca <strong>enviar</strong>. Cuando escriba sus datos, aparecerá con su nombre en tus invitados.</p>
-        <button type="button" className="inv-wa-enviar" onClick={() => abrirWhatsApp(mensajeInvitacion(listo.codigo, listo.acompanantes))}>Abrir WhatsApp otra vez</button>
+      <div className="card inv-wa-panel" role="status">
+        <p className="inv-wa-ok">{enviada ? '✓ Invitación enviada' : '✓ Invitación creada'}</p>
+        {resultado === null && <p className="inv-wa-texto">Abriendo WhatsApp…</p>}
+        {enviada && <p className="inv-wa-texto">Cuando tu invitado escriba su nombre y su cédula, aparecerá con su nombre en tus invitados.</p>}
+        {resultado === 'cancelado' && <p className="inv-wa-texto">Todavía <strong>no se envió</strong>. Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
+        {resultado === 'requiere-toque' && <p className="inv-wa-texto">Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
+        {resultado === 'whatsapp' && <p className="inv-wa-texto">En WhatsApp, <strong>elige a la persona</strong> y toca <strong>enviar</strong>. Cuando escriba sus datos, aparecerá con su nombre en tus invitados.</p>}
+        {resultado !== null && (
+          <button type="button" className={pendiente ? 'inv-wa-enviar' : 'inv-wa-enviar secundario-wa'} onClick={() => mandar(listo)}>
+            {pendiente ? 'Enviar por WhatsApp' : 'Enviarla otra vez'}
+          </button>
+        )}
         <div className="inv-wa-pie">
           <button type="button" className="secundario" onClick={reiniciar}>Invitar a otra persona</button>
           {verInvitados && <button type="button" className="secundario" onClick={verInvitados}>Ver mis invitados</button>}
