@@ -48,6 +48,9 @@ function BotonCopiar({ texto, etiqueta = '📋 Copiar', clase = 'secundario chic
 // añade el paso de la guía del portal) y `cabecera` ajustan la tarjeta.
 export default function DatosAcceso({ nombre, email, enlace, clave, telefono, aviso, titulo, subtitulo, esPropietario, cabecera, onCerrar }) {
   const [qr, setQr] = useState(null);
+  // Celular para abrir su chat de WhatsApp aunque no esté en los contactos.
+  // Sale lleno con el de su ficha; si no hay, se escribe aquí.
+  const [celular, setCelular] = useState(telefono || '');
 
   useEffect(() => {
     let activo = true;
@@ -94,7 +97,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
 
   const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  const tel = numeroWhatsApp(telefono);
+  const tel = numeroWhatsApp(celular);
   const urlWhatsApp = `https://wa.me/${tel || ''}?text=${encodeURIComponent(mensaje)}`;
 
   // Tarjeta como imagen: para pegarla en un chat o enviarla por WhatsApp.
@@ -214,10 +217,16 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
           <span>También puede escanearlo con la cámara del celular.</span>
         </div>
 
+        <div className="campo da-celular">
+          <label>📱 Celular para WhatsApp</label>
+          <input type="tel" inputMode="tel" value={celular} onChange={(e) => setCelular(e.target.value)} placeholder="Ej.: 809-555-1234" />
+          <small className="nota-chica">{tel ? '✓ El botón verde abre su chat directo, aunque no esté en tus contactos.' : celular.trim() ? 'Revisa el número: deben ser 10 dígitos (809, 829 u 849).' : 'Su ficha no tiene celular: escríbelo aquí para abrir su chat directo.'}</small>
+        </div>
+
         <div className="da-botones">
           {puedeCompartir && <button type="button" onClick={compartir} disabled={!qr}>📤 Compartir tarjeta{puedeCompartirArchivo ? ' (imagen + enlace)' : ''}</button>}
           <button type="button" className="wa" onClick={() => window.open(urlWhatsApp, '_blank')}>
-            💬 WhatsApp: solo el mensaje{tel ? '' : ' (elegir contacto)'}
+            💬 WhatsApp: {tel ? 'enviar a su chat' : 'solo el mensaje (elegir contacto)'}
           </button>
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
           <BotonCopiar texto={instrucciones} etiqueta="📲 Copiar instrucciones para instalar la app" clase="secundario" />
