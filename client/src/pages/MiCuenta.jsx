@@ -829,7 +829,7 @@ function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
 }
 
 // Categorías que son contenido editorial (van en su propia sección, no en Normativas).
-const CATS_CONTENIDO = ['historia', 'actividades', 'contactos'];
+const CATS_CONTENIDO = ['historia', 'actividades', 'contactos', 'informes'];
 
 // Portal del propietario: navegación con menú hamburguesa y vistas.
 export default function MiCuenta() {
@@ -869,6 +869,7 @@ export default function MiCuenta() {
     { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
     { clave: 'normativas', t: 'Normativas', i: '📜' },
+    { clave: 'informes', t: 'Informes y finanzas', i: '📊' },
     { clave: 'historia', t: 'Nuestra historia', i: '📖' },
     { clave: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);
@@ -941,6 +942,7 @@ export default function MiCuenta() {
             {vista === 'normativas' && (docsNormativas.length
               ? <NormativasVista docs={docsNormativas} fundamentos={datos.fundamentos} />
               : <Vacio texto="Aún no hay normativas publicadas." />)}
+            {vista === 'informes' && <ContenidoCategoria docs={docsCat('informes')} vacioTexto="Aún no hay informes publicados. Aquí aparecerán la rendición de cuentas y los estados de ingresos y gastos de la asociación." />}
             {vista === 'historia' && <ContenidoCategoria docs={docsCat('historia')} vacioTexto="El administrador aún no ha publicado la historia y evolución del proyecto." />}
             {vista === 'contactos' && <ContenidoCategoria lineas docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}
           </>

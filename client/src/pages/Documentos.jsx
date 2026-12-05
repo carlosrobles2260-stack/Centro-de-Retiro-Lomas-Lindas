@@ -18,6 +18,7 @@ const CATEGORIAS = [
   { valor: 'historia', label: 'Nuestra historia y evolución' },
   { valor: 'actividades', label: 'Actividades realizadas' },
   { valor: 'contactos', label: 'Contactos de interés' },
+  { valor: 'informes', label: 'Informes y finanzas' },
 ];
 const PUBLICADO = [
   { valor: 1, label: 'Publicado (visible al propietario)' },

@@ -38,6 +38,7 @@ function logoDataUrl() {
 
 const ETIQUETA_ESTADO = { pendiente: 'Pendiente', vencida: 'Vencida', pagada: 'Pagada', anulada: 'Anulada' };
 const COLOR_ESTADO = { pendiente: '#d98e04', vencida: '#c0392b', pagada: '#2f6e4f', anulada: '#5d6b63' };
+const CATS_CONTENIDO = ['historia', 'actividades', 'contactos', 'informes'];
 const ETIQUETA_CATEGORIA = {
   estatutos: 'Estatutos',
   reglamento_interno: 'Reglamento interno',
@@ -52,7 +53,9 @@ const ETIQUETA_CATEGORIA = {
 // Página web pública del estado de cuenta (enlace privado por propietario).
 export function paginaCuentaHTML(propietario, datos) {
   const logo = logoDataUrl();
-  const { facturas, saldo, pagado, documentos = [], fundamentos = {} } = datos;
+  const { facturas, saldo, pagado, fundamentos = {} } = datos;
+  // Solo normativas: el contenido del portal (historia, fotos, contactos, informes) no va aquí.
+  const documentos = (datos.documentos || []).filter((d) => !CATS_CONTENIDO.includes(d.categoria));
   const estatutoDoc = documentos.find((d) => d.categoria === 'estatutos' && (d.archivo || d.enlace));
   const estatutoHref = estatutoDoc ? (estatutoDoc.archivo || estatutoDoc.enlace) : null;
   const filas = facturas.map((f) => `
