@@ -156,6 +156,7 @@ function formularioDatos(datos, v) {
     var f = document.getElementById('datos'), ced = document.getElementById('cedula'), placa = document.getElementById('placa');
     var aPie = document.getElementById('a-pie'), err = document.getElementById('error-datos'), btn = document.getElementById('guardar');
     var pasaporte = false;
+    var nombreAvisado = null; // nombre que ya se avisó como incompleto
     // Misma revisión que en la garita: 11 dígitos y dígito verificador (Luhn).
     function revisar(s) {
       s = String(s || '').trim().toUpperCase();
@@ -194,6 +195,15 @@ function formularioDatos(datos, v) {
       if (nom) {
         var n = nom.value.replace(/\\s+/g, ' ').trim();
         if (n.length < 3) { err.textContent = 'Escribe tu nombre y apellido.'; nom.focus(); return; }
+        // ¿Falta el apellido o quedó a medias (p. ej. «Wilsin ra»)? Se avisa una
+        // vez; si la persona toca «Guardar» otra vez sin cambiarlo, se acepta.
+        var partes = n.split(' ');
+        var ultima = partes[partes.length - 1].replace(/[.]/g, '');
+        if ((partes.length < 2 || ultima.length <= 2) && nombreAvisado !== n) {
+          nombreAvisado = n;
+          err.textContent = '¿Está completo? Escribe tu nombre y tu apellido completos (ej.: Juan Pérez). Si está bien así, toca «Guardar» otra vez.';
+          nom.focus(); return;
+        }
         cuerpo.nombre = n;
       }
       if (ced && ced.value.trim()) {

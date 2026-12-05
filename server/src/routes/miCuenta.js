@@ -6,7 +6,7 @@ import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento } from '../documento.js';
-import { NOMBRE_PENDIENTE } from '../datosInvitado.js';
+import { NOMBRE_PENDIENTE, normalizarNombre } from '../datosInvitado.js';
 
 const router = Router();
 
@@ -145,6 +145,24 @@ router.delete('/invitados/:id', requiereRol('propietario', 'inquilino'), ah(asyn
   res.json({ ok: true });
 }));
 
+// PUT /api/mi-cuenta/invitados/:id/nombre -> el propietario corrige el nombre
+// de su invitado (p. ej., el invitado lo escribió incompleto: «Wilsin ra»).
+// No aplica a invitaciones que aún esperan el nombre del invitado.
+async function corregirNombre(req, res, tipo, noEncontrado) {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: 'Esta cuenta no está vinculada a una propiedad' });
+  const n = normalizarNombre(req.body?.nombre);
+  if (n.error) return res.status(400).json({ error: n.error.replace(/tu nombre y apellido/i, 'el nombre y el apellido') });
+  const info = await db.run(
+    `UPDATE visitantes SET nombre = ? WHERE id = ? AND propietario_id = ? AND tipo = ? AND COALESCE(nombre_pendiente, 0) = 0` + deQuien(req).sql,
+    [n.valor, req.params.id, propId, tipo, ...deQuien(req).params]
+  );
+  if (info.changes === 0) return res.status(404).json({ error: noEncontrado });
+  res.json({ ok: true, nombre: n.valor });
+}
+router.put('/invitados/:id/nombre', requiereRol('propietario', 'inquilino'),
+  ah((req, res) => corregirNombre(req, res, 'invitado', 'Invitado no encontrado')));
+
 // ===== Núcleo familiar: cónyuge e hijos del residente (con credencial de acceso) =====
 
 // GET /api/mi-cuenta/familia -> miembros del núcleo familiar.
@@ -189,5 +207,9 @@ router.delete('/familia/:id', requiereRol('propietario', 'inquilino'), ah(async 
   if (info.changes === 0) return res.status(404).json({ error: 'Familiar no encontrado' });
   res.json({ ok: true });
 }));
+
+// PUT /api/mi-cuenta/familia/:id/nombre -> corregir el nombre de un familiar.
+router.put('/familia/:id/nombre', requiereRol('propietario', 'inquilino'),
+  ah((req, res) => corregirNombre(req, res, 'familiar', 'Familiar no encontrado')));
 
 export default router;

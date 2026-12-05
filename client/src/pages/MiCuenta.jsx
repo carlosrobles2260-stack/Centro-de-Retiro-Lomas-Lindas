@@ -263,6 +263,42 @@ function ResumenInvitados({ lista }) {
   );
 }
 
+// Nombre de un invitado o familiar con ✏️ para corregirlo (p. ej., el invitado
+// lo escribió incompleto al llenar sus datos).
+function NombreCorregible({ ruta, nombre, alGuardar }) {
+  const [editando, setEditando] = useState(false);
+  const [valor, setValor] = useState(nombre);
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  if (!editando) {
+    return (
+      <span className="mc-inv-nombre">
+        <strong>{nombre}</strong>
+        <button type="button" className="mc-inv-editar" aria-label={`Corregir el nombre de ${nombre}`} title="Corregir el nombre"
+          onClick={() => { setValor(nombre); setError(null); setEditando(true); }}>✏️</button>
+      </span>
+    );
+  }
+  async function guardar(e) {
+    e.preventDefault(); setGuardando(true); setError(null);
+    try { await api.put(ruta, { nombre: valor }); setEditando(false); alGuardar?.(); }
+    catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
+  }
+  return (
+    <form className="mc-inv-nombre-form" onSubmit={guardar}>
+      <label>Nombre y apellido
+        <input autoFocus value={valor} maxLength={80} autoComplete="off" onChange={(e) => setValor(e.target.value)} placeholder="Ej.: Juan Pérez" />
+      </label>
+      {error && <p className="error">{error}</p>}
+      <div className="mc-inv-item-acc">
+        <button className="primario chico" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        <button type="button" className="secundario chico" onClick={() => setEditando(false)}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
   const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
@@ -302,8 +338,9 @@ function AutorizarInvitado() {
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
   }
-  async function eliminar(id) {
-    if (!confirm('¿Eliminar esta autorización? El invitado ya no podrá entrar con esa credencial.')) return;
+  async function eliminar(id, nombre) {
+    const quien = nombre ? `de ${nombre}` : 'de esta invitación (aún sin nombre)';
+    if (!confirm(`¿Quitar la autorización ${quien}? Ya no podrá entrar con esa credencial.`)) return;
     try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
   // En el celular se usa el menú «Compartir» (al enviar vuelve al portal); en la
@@ -369,13 +406,18 @@ function AutorizarInvitado() {
           <ResumenInvitados lista={lista} />
           {lista.map((v) => (
             <div key={v.id} className="mc-inv-item">
-              <div>
+              <div className="mc-inv-datos">
                 {Number(v.nombre_pendiente) === 1
                   ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
-                  : <strong>{v.nombre}</strong>}
-                {Number(v.acompanantes) > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
-                {v.datos_invitado_en && !v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>✓ Completó sus datos</span>}
-                {v.dentro && <span className="badge verde" style={{ marginLeft: 6 }}>Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
+                  : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
+                {/* Las etiquetas van en su propia línea, separadas del nombre. */}
+                {(Number(v.acompanantes) > 0 || v.datos_invitado_en || v.dentro) && (
+                  <div className="mc-inv-etiquetas">
+                    {Number(v.acompanantes) > 0 && <span className="badge azul">+{v.acompanantes} acompañante{Number(v.acompanantes) === 1 ? '' : 's'}</span>}
+                    {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
+                    {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
+                  </div>
+                )}
                 <span className="mc-inv-sub">{v.documento ? `${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
               </div>
               <div className="mc-inv-item-acc">
@@ -383,7 +425,8 @@ function AutorizarInvitado() {
                   ? enviar(mensajeInvitacion(v.codigo, v.acompanantes), '', 'la invitación')
                   : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono))}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
-                <button className="peligro chico" onClick={() => eliminar(v.id)}>Quitar</button>
+                <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
+                  onClick={() => eliminar(v.id, Number(v.nombre_pendiente) === 1 ? '' : v.nombre)}>Quitar</button>
               </div>
             </div>
           ))}
@@ -426,8 +469,8 @@ function NucleoFamiliar() {
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
   }
-  async function eliminar(id) {
-    if (!confirm('¿Quitar este familiar? Perderá su credencial de acceso.')) return;
+  async function eliminar(id, nombre) {
+    if (!confirm(`¿Quitar a ${nombre || 'este familiar'}? Perderá su credencial de acceso.`)) return;
     try { await api.del(`/mi-cuenta/familia/${id}`); cargar(); } catch (e) { setError(e.message); }
   }
   function compartir(nombre, codigo, telefono = '') {
@@ -476,14 +519,14 @@ function NucleoFamiliar() {
           <h3>Mi familia</h3>
           {lista.map((f) => (
             <div key={f.id} className="mc-inv-item">
-              <div>
-                <strong>{f.nombre}</strong>
+              <div className="mc-inv-datos">
+                <NombreCorregible ruta={`/mi-cuenta/familia/${f.id}/nombre`} nombre={f.nombre} alGuardar={cargar} />
                 <span className="mc-inv-sub">{etiquetaParentesco(f.parentesco)}{f.documento ? ` · ${f.documento}` : ''}</span>
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => compartir(f.nombre, f.codigo, f.telefono)}>WhatsApp</button>
                 <a className="secundario-link chico" href={credUrl(f.codigo)} target="_blank" rel="noreferrer">Ver</a>
-                <button className="peligro chico" onClick={() => eliminar(f.id)}>Quitar</button>
+                <button className="peligro chico" aria-label={`Quitar a ${f.nombre}`} onClick={() => eliminar(f.id, f.nombre)}>Quitar</button>
               </div>
             </div>
           ))}

@@ -703,9 +703,23 @@ button.chico { padding: 7px 12px; font-size: 14px; }
 .primario-link:hover { background: var(--verde-claro); }
 .mc-inv-lista { margin-top: 18px; }
 .mc-inv-lista h3 { margin: 0 0 10px; font-size: 15px; }
-.mc-inv-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--arena); flex-wrap: wrap; }
+/* Cada invitado o familiar en su propia tarjeta, separada de la siguiente, para
+   que se vea claro a quién corresponde cada botón (sobre todo «Quitar»). */
+.mc-inv-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px; margin-top: 12px; border: 1.5px solid #d9d3c4; border-left: 5px solid var(--verde, #2f6e4f);
+  border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.mc-inv-item:has(.mc-inv-pendiente) { border-left-color: #d98e04; }
+.mc-inv-item .mc-inv-item-acc { width: 100%; padding-top: 10px; border-top: 1px dashed #e3ddd0; }
 .mc-inv-sub { display: block; color: var(--texto-suave); font-size: 13px; margin-top: 2px; }
 .mc-inv-item-acc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mc-inv-datos { flex: 1 1 220px; min-width: 0; }
+.mc-inv-datos > strong, .mc-inv-nombre { display: block; font-size: 1.08rem; line-height: 1.3; }
+.mc-inv-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mc-inv-datos .mc-inv-sub { margin-top: 6px; }
+.mc-inv-editar { background: none; border: 0; padding: 2px 6px; margin-left: 4px; font-size: 1rem; cursor: pointer; vertical-align: middle; }
+.mc-inv-nombre-form { flex: 1 1 100%; display: grid; gap: 6px; }
+.mc-inv-nombre-form label { display: grid; gap: 4px; font-size: .9rem; color: var(--texto-suave); }
+.mc-inv-nombre-form input { font-size: 1.05rem; }
 .mc-capacitacion { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .mc-cap-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 
