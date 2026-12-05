@@ -10,7 +10,7 @@ import { UPLOADS_DIR } from './fotos.js';
 const MARCA = 'actividad_juramentacion_2026';
 const ARCHIVO = 'juramentacion-directiva-2026-2028.jpg';
 const TITULO = 'Juramentación de la Junta Directiva 2026-2028';
-const FECHA = '2026-11-15'; // domingo 15 de noviembre de 2026
+const FECHA = '2026-11-29'; // domingo 29 de noviembre de 2026, el día de la asamblea en segunda convocatoria
 const DESCRIPCION = 'Toma de posesión de la nueva Junta Directiva de ASOPROLOLI, presidida por la Dra. María Isabel Núñez de Giudicelli.';
 
 const ya = await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARCA]);
