@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import TextoDictado from './TextoDictado.jsx';
 import UbicacionGPS from './UbicacionGPS.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
@@ -10,6 +10,10 @@ import { Telefono } from '../lib/telefonos.jsx';
 
 // Columnas de teléfono: se muestran como enlace para llamar con un toque.
 const ES_TELEFONO = /^(telefono|movil|celular|telefono_emergencia|representante_telefono)$/;
+// Texto para buscar: sin tildes ni mayúsculas («Jhon» encuentra «jhon», «Mejia» a «Mejía»).
+const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const textoDeFila = (fila) => normalizar(Object.values(fila).filter((v) => v != null && typeof v !== 'object').join(' '));
+
 const valorCelda = (c, fila) => (c.render ? c.render(fila)
   : ES_TELEFONO.test(c.key) && fila[c.key] ? <Telefono numero={fila[c.key]} /> : (fila[c.key] ?? '—'));
 
@@ -26,6 +30,9 @@ const valorCelda = (c, fila) => (c.render ? c.render(fila)
  *                      fuente: endpoint para cargar opciones (FK); labelKey: campo a mostrar
  *  - filtros           [{ name, label, opciones:[{valor,label}] }]  (opcional)
  *  - permiteCrear      bool (default true)
+ *  - grupos            [{ valor, label, incluye(fila) }]  botones para separar la lista (opcional)
+ * Siempre trae un cuadro «Buscar» que filtra la lista en pantalla (nombre,
+ * correo, alias…), sin importar tildes ni mayúsculas.
  */
 export default function CrudModule({
   titulo,
@@ -41,6 +48,7 @@ export default function CrudModule({
   modulo, // clave de permisos; por defecto se deduce del endpoint (/viajes-vertedero -> viajes_vertedero)
   sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
   encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
+  grupos = [], // [{ valor, label, incluye(fila) }]
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
@@ -59,6 +67,11 @@ export default function CrudModule({
   const [pagina, setPagina] = useState(1);
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
+  const [busqueda, setBusqueda] = useState('');
+  // Lo que se envía al servidor (?buscar=), medio segundo después de dejar de escribir.
+  const [buscarServidor, setBuscarServidor] = useState('');
+  useEffect(() => { const t = setTimeout(() => setBuscarServidor(busqueda.trim()), 500); return () => clearTimeout(t); }, [busqueda]);
+  const [grupo, setGrupo] = useState('');
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -67,6 +80,7 @@ export default function CrudModule({
         Object.entries(filtroValores).filter(([, v]) => v)
       );
       params.set('pagina', String(pagina));
+      if (buscarServidor) params.set('buscar', buscarServidor);
       params.set('limite', String(POR_PAGINA));
       const r = await api.get(`${endpoint}?${params.toString()}`);
       const lista = Array.isArray(r) ? r : (r.datos || []);
@@ -81,12 +95,12 @@ export default function CrudModule({
     } finally {
       setCargando(false);
     }
-  }, [endpoint, filtroValores, pagina]);
+  }, [endpoint, filtroValores, pagina, buscarServidor]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
   // Al cambiar un filtro, vuelve a la primera página.
-  useEffect(() => { setPagina(1); }, [filtroValores]);
+  useEffect(() => { setPagina(1); }, [filtroValores, buscarServidor]);
 
   // Carga las opciones de los campos tipo FK (fuente). Solo hacen falta para
   // el formulario: quien solo consulta no las pide (evita 403, p. ej. la
@@ -101,6 +115,13 @@ export default function CrudModule({
         }).catch(() => {});
       });
   }, [endpoint, escribe]); // eslint-disable-line
+
+  // Lista en pantalla según el grupo elegido y lo escrito en «Buscar».
+  const grupoSel = grupos.find((g) => g.valor === grupo);
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const visibles = useMemo(() => filas.filter((f) => (!grupoSel || grupoSel.incluye(f))
+    && (palabras.length === 0 || palabras.every((w) => textoDeFila(f).includes(w)))), [filas, grupo, busqueda]); // eslint-disable-line
+  const cuantos = (g) => filas.filter((f) => g.incluye(f)).length;
 
   async function guardar(datos) {
     let resp;
@@ -148,12 +169,30 @@ export default function CrudModule({
         </div>
       )}
 
+      {(filas.length > 0 || busqueda) && (
+        <div className="crud-buscar">
+          {grupos.length > 0 && (
+            <div className="crud-grupos">
+              <button type="button" className={grupo === '' ? 'sel' : ''} onClick={() => setGrupo('')}>Todos <b>{filas.length}</b></button>
+              {grupos.map((g) => (
+                <button type="button" key={g.valor} className={grupo === g.valor ? 'sel' : ''} onClick={() => setGrupo(g.valor)}>{g.label} <b>{cuantos(g)}</b></button>
+              ))}
+            </div>
+          )}
+          <div className="crud-buscar-fila">
+            <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="🔍 Buscar por nombre, correo…" aria-label="Buscar" />
+            {busqueda && <button type="button" className="secundario chico" onClick={() => setBusqueda('')}>Borrar</button>}
+          </div>
+          {!cargando && (busqueda || grupo) && filas.length > 0 && <p className="crud-cuenta">{visibles.length === 0 ? 'No se encontró nada con eso.' : `${paginas > 1 ? total : visibles.length} ${(paginas > 1 ? total : visibles.length) === 1 ? 'encontrado' : 'encontrados'}`}</p>}
+        </div>
+      )}
+
       {error && <p className="error">{error}</p>}
 
       {cargando ? (
         <div className="cargando">Cargando...</div>
       ) : filas.length === 0 ? (
-        <div className="vacio">No hay registros.</div>
+        <div className="vacio">{busqueda ? `No se encontró nada con «${busqueda}».` : 'No hay registros.'}</div>
       ) : (
         <>
           {/* Computadora: tabla. */}
@@ -166,7 +205,7 @@ export default function CrudModule({
                 </tr>
               </thead>
               <tbody>
-                {filas.map((fila) => (
+                {visibles.map((fila) => (
                   <tr key={fila.id}>
                     {columnas.map((c) => (
                       <td key={c.key}>{valorCelda(c, fila)}</td>
@@ -190,7 +229,7 @@ export default function CrudModule({
 
           {/* Celular: una tarjeta por registro (primer dato como título). */}
           <div className="inc-lista crud-tarjetas">
-            {filas.map((fila) => {
+            {visibles.map((fila) => {
               const valor = (c) => valorCelda(c, fila);
               const [principal, ...resto] = columnas;
               return (

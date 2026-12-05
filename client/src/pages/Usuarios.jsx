@@ -29,6 +29,15 @@ const ROLES = [
   { valor: 'inquilino', label: 'Inquilino' },
 ];
 
+// Botones para separar la lista: así se encuentra rápido a un empleado,
+// a alguien de la Directiva o a un propietario.
+const GRUPOS = [
+  { valor: 'personal', label: '👮 Personal', incluye: (u) => ['supervisor', 'patrullero', 'jefe_garita', 'seguridad'].includes(u.rol) },
+  { valor: 'oficina', label: '🏢 Oficina', incluye: (u) => ['admin', 'administracion'].includes(u.rol) && !u.cargo_directiva },
+  { valor: 'directiva', label: '🏛️ Directiva', incluye: (u) => !!u.cargo_directiva || ['presidente', 'directiva'].includes(u.rol) },
+  { valor: 'propietarios', label: '🏡 Propietarios e inquilinos', incluye: (u) => ['propietario', 'inquilino'].includes(u.rol) },
+];
+
 export default function Usuarios() {
   // Ventana con el enlace de primer acceso (al crear o a pedido).
   const [acceso, setAcceso] = useState(null);
@@ -87,6 +96,7 @@ export default function Usuarios() {
       titulo="Usuarios del sistema"
       descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le da un enlace de primer acceso (por correo, WhatsApp o QR): al abrirlo crea su contraseña y entra. «Enlace de acceso» genera uno nuevo para quien no ha entrado o la olvidó."
       endpoint="/auth/usuarios"
+      grupos={GRUPOS}
       onCreado={avisarCreado}
       accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}
       columnas={[
@@ -176,8 +186,15 @@ function CuentasDirectiva({ version, onTarjeta, onCambio }) {
   }
 
   return (
-    <section className="card cuentas-directiva">
-      <h3>🏛️ Cuentas de la Directiva (por cargo)</h3>
+    // Plegado: así la lista de usuarios y su buscador quedan arriba.
+    <details className="card cuentas-directiva">
+      <summary>
+        <h3 style={{ display: 'inline' }}>🏛️ Cuentas de la Directiva por cargo ({cuentas.length})</h3>
+        {cuentas.some((u) => u.activo && Number(u.debe_cambiar) === 1) && (
+          <span className="badge amarillo" style={{ marginLeft: 8 }}>{cuentas.filter((u) => u.activo && Number(u.debe_cambiar) === 1).length} sin primer acceso</span>
+        )}
+        <small className="nota-chica" style={{ display: 'block' }}>Toca para ver la tarjeta o el traspaso de cada cargo.</small>
+      </summary>
       <p className="nota-chica">
         Cada cargo tiene su cuenta propia, con usuario y rol fijos (no se usa el correo personal). Cuando entra
         una Directiva nueva, usa «Traspaso» en cada cargo: la clave anterior deja de servir y el nuevo titular
@@ -224,6 +241,6 @@ function CuentasDirectiva({ version, onTarjeta, onCambio }) {
           </table>
         </details>
       )}
-    </section>
+    </details>
   );
 }

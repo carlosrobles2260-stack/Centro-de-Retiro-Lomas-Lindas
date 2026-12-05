@@ -1605,3 +1605,14 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .plegable-cuerpo { margin-top: 8px; }
 .avs-etiquetas { display: flex; gap: 6px; flex-wrap: wrap; }
 .avs-etiquetas .badge.tema-badge { margin-left: 0; }
+
+/* Buscar y separar por grupos en las listas (CrudModule). */
+.crud-buscar { margin: 6px 0 12px; }
+.crud-grupos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.crud-grupos button { background: #fff; color: var(--verde, #2f6e4f); border: 1.5px solid #cfdcd3; border-radius: 20px; padding: 6px 12px; font-weight: 600; font-size: .92rem; }
+.crud-grupos button b { background: #e8f3ec; border-radius: 10px; padding: 0 7px; margin-left: 4px; font-size: .85rem; }
+.crud-grupos button.sel { background: var(--verde, #2f6e4f); color: #fff; border-color: var(--verde, #2f6e4f); }
+.crud-grupos button.sel b { background: rgba(255,255,255,.25); }
+.crud-buscar-fila { display: flex; gap: 8px; align-items: center; }
+.crud-buscar-fila input { flex: 1; max-width: 420px; font-size: 1rem; }
+.crud-cuenta { margin: 6px 0 0; color: var(--muted, #5d6b63); font-size: .92rem; }

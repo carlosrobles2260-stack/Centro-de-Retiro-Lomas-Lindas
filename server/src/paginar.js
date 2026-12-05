@@ -1,4 +1,5 @@
 import db from './db.js';
+import { filtrarFilas, paginarEnMemoria, palabrasDe } from './buscar.js';
 
 /**
  * Responde una lista con paginación opcional.
@@ -11,6 +12,12 @@ import db from './db.js';
 // `transformar` (opcional): ajusta las filas antes de responder (p. ej. para
 // ocultar datos según el rol).
 export async function responderLista(req, res, baseSql, params = [], transformar = (f) => f) {
+  // Con ?buscar: se filtra después de `transformar` (así no se busca en datos
+  // que ese rol no puede ver) y antes de dividir en páginas (ver buscar.js).
+  if (palabrasDe(req.query.buscar).length) {
+    const filas = filtrarFilas(transformar(await db.all(baseSql, params)), req.query.buscar);
+    return res.json(req.query.pagina === undefined ? filas : paginarEnMemoria(req, filas));
+  }
   if (req.query.pagina === undefined) {
     return res.json(transformar(await db.all(baseSql, params)));
   }

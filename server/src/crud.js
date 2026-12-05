@@ -1,5 +1,6 @@
 import db from './db.js';
 import { ah } from './async.js';
+import { filtrarFilas, paginarEnMemoria, palabrasDe } from './buscar.js';
 
 /**
  * Genera un conjunto de rutas CRUD estándar para una tabla.
@@ -26,6 +27,11 @@ export function crearCrud(router, { tabla, campos, orden = 'id DESC', listSql, a
       baseParams = [];
     }
 
+    // Con ?buscar: se filtra antes de dividir en páginas (ver buscar.js).
+    if (palabrasDe(req.query.buscar).length) {
+      const filas = filtrarFilas(await db.all(baseSql, baseParams), req.query.buscar);
+      return res.json(req.query.pagina === undefined ? filas : paginarEnMemoria(req, filas));
+    }
     if (req.query.pagina === undefined) {
       return res.json(await db.all(baseSql, baseParams));
     }
