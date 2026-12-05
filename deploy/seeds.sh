@@ -72,6 +72,7 @@ seed-agenda-diciembre-2026.js
 seed-asoprololi-dic-2026.js
 seed-misas-diciembre-2026.js
 seed-misa-navidad-2026.js
+seed-nacimiento-hora-2026.js
 "
 
 for SEED in $SEEDS; do
