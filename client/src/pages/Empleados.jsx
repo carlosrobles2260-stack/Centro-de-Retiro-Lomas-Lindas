@@ -123,7 +123,7 @@ function FichaEmpleado({ empleado: e, onCerrar }) {
           <Dato k="Nacionalidad" v={e.nacionalidad} />
           <Dato k="Estado civil" v={ESTADO_CIVIL.find((x) => x.valor === e.estado_civil)?.label} />
           <Dato k="Teléfono" v={e.telefono && <Telefono numero={e.telefono} />} />
-          <Dato k="Correo" v={e.email} />
+          <Dato k="Correo" v={e.email} ancho />
           <Dato k="Dirección" v={e.direccion} ancho />
           <Dato k="Tipo de contrato" v={CONTRATOS.find((x) => x.valor === e.tipo_contrato)?.label} />
           <Dato k="Fecha de ingreso" v={e.fecha_ingreso && fecha(e.fecha_ingreso)} />

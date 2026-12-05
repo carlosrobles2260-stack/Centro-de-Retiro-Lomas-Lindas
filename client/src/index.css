@@ -856,6 +856,9 @@ button.primario-link { border: 0; }
 .crud-etq { font-size: 14px; color: var(--texto-suave); flex: none; }
 .crud-val { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .crud-val img { max-width: 100%; }
+/* Correo: etiqueta arriba y el correo debajo a todo lo ancho, en una línea. */
+.crud-campo-correo { flex-direction: column; align-items: stretch; gap: 2px; }
+.crud-campo-correo .crud-val { text-align: left; font-size: 14px; overflow-wrap: normal; word-break: normal; }
 
 /* ===== Tablas "tabla-resp": tarjetas en el celular ===== */
 @media (max-width: 899px) {

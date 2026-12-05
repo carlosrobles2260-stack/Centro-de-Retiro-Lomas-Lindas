@@ -17,6 +17,13 @@ const textoDeFila = (fila) => normalizar(Object.values(fila).filter((v) => v != 
 const valorCelda = (c, fila) => (c.render ? c.render(fila)
   : ES_TELEFONO.test(c.key) && fila[c.key] ? <Telefono numero={fila[c.key]} /> : (fila[c.key] ?? '—'));
 
+// Correos en las tarjetas del celular: van debajo de la etiqueta, a todo lo
+// ancho, y si aun así no caben se parten solo después de la «@» (nunca a mitad
+// de palabra, como pasaba con «…@personal.lomaslindas»).
+const ES_CORREO = /^(email|correo)/i;
+const esCorreo = (c, fila) => !c.render && ES_CORREO.test(c.key) && typeof fila[c.key] === 'string' && fila[c.key].includes('@');
+const correoPartible = (t) => { const i = t.indexOf('@'); return <>{t.slice(0, i + 1)}<wbr />{t.slice(i + 1)}</>; };
+
 /**
  * Módulo genérico de gestión (listar / crear / editar / eliminar).
  *
@@ -236,12 +243,17 @@ export default function CrudModule({
                 <article key={fila.id} className="card inc-card">
                   {principal && <div className="inc-tipo">{valor(principal)}</div>}
                   <div className="crud-campos">
-                    {resto.map((c) => (
+                    {resto.map((c) => (esCorreo(c, fila) ? (
+                      <div key={c.key} className="crud-campo crud-campo-correo">
+                        <span className="crud-etq">{c.label}</span>
+                        <span className="crud-val">{correoPartible(fila[c.key])}</span>
+                      </div>
+                    ) : (
                       <div key={c.key} className="crud-campo">
                         <span className="crud-etq">{c.label}</span>
                         <span className="crud-val">{valor(c)}</span>
                       </div>
-                    ))}
+                    )))}
                   </div>
                   {hayAcciones && <div className="tarj-botones">
                     {accionesExtra.map((a) => (
