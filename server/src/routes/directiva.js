@@ -70,8 +70,12 @@ router.get('/', ah(async (req, res) => {
   const params = [];
   if (req.query.tipo) { cond.push('tipo = ?'); params.push(req.query.tipo); }
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
-  // Directiva por 'orden'; presidentes por período (los más recientes primero).
-  res.json(await db.all(`SELECT * FROM directiva${where} ORDER BY orden ASC, periodo DESC, id ASC`, params));
+  // Directiva por 'orden'; presidentes del más reciente al más antiguo según
+  // sus años (o el primer año escrito en el período), sin depender de 'orden'.
+  const filas = await db.all(`SELECT * FROM directiva${where} ORDER BY orden ASC, periodo DESC, id ASC`, params);
+  const anio = (f) => Number(f.anio_desde) || Number(String(f.periodo || '').match(/\b(19|20)\d\d\b/)?.[0]) || 0;
+  const presidentes = filas.filter((f) => f.tipo === 'presidente').sort((a, b) => anio(b) - anio(a));
+  res.json([...filas.filter((f) => f.tipo !== 'presidente'), ...presidentes]);
 }));
 
 // Las modificaciones solo para administración / presidencia.
