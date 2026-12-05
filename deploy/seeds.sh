@@ -77,6 +77,7 @@ seed-nacimiento-lugar-2026.js
 seed-juramentacion-29nov.js
 seed-aviso-acueducto-aprobado.js
 seed-informes-asoprololi-2026.js
+seed-aviso-colecta-bancos-capilla.js
 "
 
 for SEED in $SEEDS; do
