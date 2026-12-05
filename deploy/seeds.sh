@@ -25,7 +25,6 @@ seed-directiva-2026.js
 seed-directiva-profesiones.js
 seed-directiva-arreglo.js
 seed-bancos.js
-seed-propietarios-morosos.js
 seed-propietarios-datos.js
 seed-propietarios-faltantes.js
 seed-propietarios-conflictos.js
@@ -82,6 +81,7 @@ seed-turno-jhon-garita-2026-12-05.js
 seed-rotaciones-jefes-garita-2026-12.js
 seed-domingo-noche-sin-cubrir-2026-12-06.js
 seed-galeria-presidentes-2026-12.js
+seed-balances-2026-10.js
 "
 
 for SEED in $SEEDS; do

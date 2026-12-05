@@ -1,3 +1,7 @@
+// RETIRADO (5-dic-2026): ya no corre en cada despliegue. El balance al 31 de
+// mayo lo reemplazó el balance al 31 de octubre (seed-balances-2026-10.js); si
+// volviera a correr, crearía otra vez las facturas de mayo.
+//
 // Importa el padrón real de propietarios morosos (archivos del contador) con su
 // balance al 31 de mayo de 2026:
 //   1) Crea/actualiza la ficha del propietario (por CARNET), con su nombre y si
