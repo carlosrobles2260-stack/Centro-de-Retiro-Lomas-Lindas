@@ -17,7 +17,12 @@ export function palabrasDe(buscar) {
 export function filtrarFilas(filas, buscar) {
   const palabras = palabrasDe(buscar);
   if (!palabras.length) return filas;
-  return filas.filter((f) => { const t = textoDeFila(f); return palabras.every((w) => t.includes(w)); });
+  const encontradas = filas.filter((f) => { const t = textoDeFila(f); return palabras.every((w) => t.includes(w)); });
+  // Al buscar «23», la fila con un dato exactamente igual (carnet 23, una
+  // cédula…) va primero, antes que 123, 230, 231…
+  const b = normalizar(String(buscar).trim());
+  const exacta = (f) => Object.values(f).some((v) => v != null && typeof v !== 'object' && normalizar(String(v).trim()) === b);
+  return [...encontradas.filter(exacta), ...encontradas.filter((f) => !exacta(f))];
 }
 
 // Responde { datos, total, pagina, limite, paginas } a partir de filas ya filtradas.

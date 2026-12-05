@@ -104,9 +104,13 @@ router.get('/', ah(async (req, res) => {
   if (!finanzas) delete ORDENES.saldo;
   const col = ORDENES[req.query.orden] || 'p.nombre';
   const dir = req.query.dir === 'desc' ? 'DESC' : 'ASC';
+  // Al buscar «23», el carnet 23 (o la cédula exacta) sale primero; antes
+  // quedaba perdido entre 123, 230, 231… ordenados por nombre.
+  const exacto = q ? 'CASE WHEN LOWER(TRIM(p.carnet)) = ? OR LOWER(TRIM(p.documento)) = ? THEN 0 ELSE 1 END, ' : '';
+  const paramsOrden = q ? [q, q] : [];
   const orderSql = req.query.orden === 'nombre' || !ORDENES[req.query.orden]
-    ? `ORDER BY p.nombre ${dir}`
-    : `ORDER BY ${col} ${dir} NULLS LAST, p.nombre ASC`;
+    ? `ORDER BY ${exacto}p.nombre ${dir}`
+    : `ORDER BY ${exacto}${col} ${dir} NULLS LAST, p.nombre ASC`;
 
   const selectBase = `
     SELECT p.*, ${SALDO} AS saldo,
@@ -119,7 +123,7 @@ router.get('/', ah(async (req, res) => {
     const offset = (pagina - 1) * limite;
     const totalRow = await db.get(`SELECT COUNT(*) AS n FROM propietarios p ${whereSql}`, params);
     const total = Number(totalRow?.n || 0);
-    const filas = await db.all(`${selectBase} LIMIT ? OFFSET ?`, [...params, limite, offset]);
+    const filas = await db.all(`${selectBase} LIMIT ? OFFSET ?`, [...params, ...paramsOrden, limite, offset]);
     return res.json({
       datos: filas.map((f) => sinFinanzas(req, conFotos(f))),
       total, pagina, limite,
@@ -127,7 +131,7 @@ router.get('/', ah(async (req, res) => {
     });
   }
 
-  const filas = await db.all(selectBase, params);
+  const filas = await db.all(selectBase, [...params, ...paramsOrden]);
   res.json(filas.map((f) => sinFinanzas(req, conFotos(f))));
 }));
 

@@ -12,6 +12,14 @@ import { Telefono } from '../lib/telefonos.jsx';
 const ES_TELEFONO = /^(telefono|movil|celular|telefono_emergencia|representante_telefono)$/;
 // Texto para buscar: sin tildes ni mayúsculas («Jhon» encuentra «jhon», «Mejia» a «Mejía»).
 const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Al buscar «23», la fila con un dato exactamente igual (carnet 23, una
+// cédula…) va primero, antes que 123, 230, 231…
+const primeroLosExactos = (filas, buscar) => {
+  const b = normalizar(String(buscar || '').trim());
+  if (!b) return filas;
+  const exacta = (f) => Object.values(f).some((v) => v != null && typeof v !== 'object' && normalizar(String(v).trim()) === b);
+  return [...filas.filter(exacta), ...filas.filter((f) => !exacta(f))];
+};
 const textoDeFila = (fila) => normalizar(Object.values(fila).filter((v) => v != null && typeof v !== 'object').join(' '));
 
 const valorCelda = (c, fila) => (c.render ? c.render(fila)
@@ -126,8 +134,11 @@ export default function CrudModule({
   // Lista en pantalla según el grupo elegido y lo escrito en «Buscar».
   const grupoSel = grupos.find((g) => g.valor === grupo);
   const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
-  const visibles = useMemo(() => filas.filter((f) => (!grupoSel || grupoSel.incluye(f))
-    && (palabras.length === 0 || palabras.every((w) => textoDeFila(f).includes(w)))), [filas, grupo, busqueda]); // eslint-disable-line
+  const visibles = useMemo(() => {
+    const encontradas = filas.filter((f) => (!grupoSel || grupoSel.incluye(f))
+      && (palabras.length === 0 || palabras.every((w) => textoDeFila(f).includes(w))));
+    return primeroLosExactos(encontradas, busqueda);
+  }, [filas, grupo, busqueda]); // eslint-disable-line
   const cuantos = (g) => filas.filter((f) => g.incluye(f)).length;
 
   async function guardar(datos) {
