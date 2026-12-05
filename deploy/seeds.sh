@@ -84,6 +84,7 @@ seed-galeria-presidentes-2026-12.js
 seed-balances-2026-10.js
 seed-unir-ficha-carlos-265.js
 seed-pagos-2025-2027.js
+seed-cuotas-nov-dic-2026.js
 "
 
 for SEED in $SEEDS; do

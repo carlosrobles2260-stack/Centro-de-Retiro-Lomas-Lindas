@@ -88,9 +88,13 @@ router.post('/generar-mensuales', ah(async (req, res) => {
   const props = await db.all('SELECT id, tipo_propiedad FROM propietarios WHERE activo = 1');
   let creadas = 0, omitidas = 0;
   for (const p of props) {
+    // Ya tiene la cuota de este mes (con este nombre u otro: cargada por la
+    // oficina, pagada según el Excel…): no se repite.
     const existe = await db.get(
-      `SELECT id FROM facturas WHERE propietario_id = ? AND concepto = ? AND ${SQL.anioMes('fecha_emision')} = ?`,
-      [p.id, concepto, mesActual]
+      `SELECT id FROM facturas WHERE propietario_id = ? AND ${SQL.anioMes('fecha_emision')} = ?
+         AND (concepto = ? OR ((LOWER(concepto) LIKE '%cuota%' OR LOWER(concepto) LIKE '%mantenimiento%')
+           AND LOWER(concepto) NOT LIKE '%extraordinaria%' AND LOWER(concepto) NOT LIKE '%balance%'))`,
+      [p.id, mesActual, concepto]
     );
     if (existe) { omitidas += 1; continue; }
     const monto = p.tipo_propiedad === 'solar' ? montoSolar : montoEdificado;
