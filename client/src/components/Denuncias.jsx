@@ -11,6 +11,7 @@ import TextoDictado from './TextoDictado.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import { BotonVideo, subirVideoA } from './GrabarVideo.jsx';
 import UbicacionGPS, { enlaceMapa } from './UbicacionGPS.jsx';
+import { EnlaceVisor } from './Visor.jsx';
 
 const ESTADO = { abierto: ['📥 Recibida', 'azul'], en_proceso: ['🔎 En proceso', 'amarillo'], cerrado: ['✅ Resuelta', 'verde'] };
 
@@ -109,7 +110,7 @@ export default function Denuncias({ irA }) {
             {d.norma && <div className="ag-meta">📜 {d.norma}</div>}
             {(d.fotos.length > 0 || d.videos.length > 0) && (
               <div className="den-fotos">
-                {d.fotos.map((x) => <a key={x} href={x} target="_blank" rel="noreferrer"><img src={x} alt="" /></a>)}
+                {d.fotos.map((x) => <EnlaceVisor key={x} href={x} titulo="Foto de la denuncia"><img src={x} alt="" /></EnlaceVisor>)}
                 {d.videos.map((v) => <video key={v} src={`${v}#t=0.1`} controls preload="metadata" playsInline />)}
               </div>
             )}

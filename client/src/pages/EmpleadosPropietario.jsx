@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { fechaHora, edad } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import CrudModule from '../components/CrudModule.jsx';
+import { EnlaceVisor } from '../components/Visor.jsx';
 
 const PUESTOS = [
   { valor: 'domestica', label: 'Empleada doméstica' },
@@ -41,7 +42,7 @@ export default function EmpleadosPropietario() {
         {
           key: 'codigo', label: 'Credencial',
           render: (f) => f.codigo
-            ? <a href={`/credencial/${f.codigo}`} target="_blank" rel="noreferrer">Ver credencial</a>
+            ? <EnlaceVisor href={`/credencial/${f.codigo}`} titulo={`Credencial de ${f.nombre}`}>Ver credencial</EnlaceVisor>
             : '—',
         },
       ]}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { TEMAS, NotaTemasOcultos } from './Temas.jsx';
+import { EnlaceVisor } from './Visor.jsx';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -134,7 +135,7 @@ function Detalle({ a, fotos, verRealizadas, alCerrar }) {
           : fotos.length === 0 ? <p className="descripcion">Aún no hay fotos de esta actividad.</p>
             : fotos.map((f) => (
               <figure key={f.id} className="ag-foto">
-                <a href={f.archivo} target="_blank" rel="noreferrer"><img src={f.archivo} alt={f.titulo || a.titulo} loading="lazy" /></a>
+                <EnlaceVisor href={f.archivo} titulo={f.titulo || a.titulo}><img src={f.archivo} alt={f.titulo || a.titulo} loading="lazy" /></EnlaceVisor>
                 {(() => {
                   // Pie de foto solo si dice algo distinto de lo que ya está arriba.
                   const tit = f.titulo && f.titulo !== a.titulo ? f.titulo : null;

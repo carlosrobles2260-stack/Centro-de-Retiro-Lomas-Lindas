@@ -3,6 +3,7 @@
 // Muestra cuándo le toca y se abre sola cuando llega la hora.
 import { useEffect } from 'react';
 import { useAuth } from '../lib/auth.jsx';
+import { EnlaceVisor } from '../components/Visor.jsx';
 
 const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
 const h12 = (h) => { const [H, M] = String(h || '').split(':').map(Number); return Number.isFinite(H) ? `${((H + 11) % 12) + 1}:${String(M).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}` : h; };
@@ -50,7 +51,7 @@ export default function FueraDeTurno() {
         )}
         {p?.desde && <p className="ft-nota">Podrá entrar desde las <b>{horaDe(p.desde)}</b></p>}
         <button type="button" onClick={() => recargarUsuario().catch(() => {})}>Volver a intentar</button>
-        <a className="enlace-texto" href={guia} target="_blank" rel="noopener noreferrer">📘 Leer mi guía</a>
+        <EnlaceVisor className="enlace-texto" href={guia} titulo="Mi guía">📘 Leer mi guía</EnlaceVisor>
         <button type="button" className="enlace-texto" onClick={logout}>Cerrar sesión</button>
         <p className="ft-nota">¿Le llamaron para cubrir un turno? Pida al supervisor que lo registre en Turnos: la app se abrirá en ese horario.</p>
       </div>

@@ -15,6 +15,8 @@ import NombreConContacto, { formatoTelefono } from '../components/NombreConConta
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
 import InvitarWhatsApp, { mensajeInvitacion } from '../components/InvitarWhatsApp.jsx';
+import VisorCredencial from '../components/VisorCredencial.jsx';
+import { EnlaceVisor } from '../components/Visor.jsx';
 import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
 import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
@@ -73,7 +75,7 @@ function GrupoCategoria({ categoria, docs, fundamento, estatutoHref }) {
           {categoria !== 'estatutos' && fundamento && (
             <div className="mc-fundamento">
               <strong>Fundamento:</strong> {fundamento}
-              {estatutoHref && <> · <a href={estatutoHref} target="_blank" rel="noreferrer">Ver estatutos</a></>}
+              {estatutoHref && <> · <EnlaceVisor href={estatutoHref} titulo="Estatutos">Ver estatutos</EnlaceVisor></>}
             </div>
           )}
           {anios.length > 1 && (
@@ -93,7 +95,7 @@ function GrupoCategoria({ categoria, docs, fundamento, estatutoHref }) {
                 {d.fecha && <div className="mc-doc-fecha">{fecha(d.fecha)}</div>}
                 {d.descripcion && <div className="mc-doc-desc">{d.descripcion}</div>}
                 <div className="mc-doc-acc">
-                  {destino && <a className="mc-doc-link" href={destino} target="_blank" rel="noreferrer">Ver documento</a>}
+                  {destino && <EnlaceVisor className="mc-doc-link" href={destino} titulo={d.titulo}>Ver documento</EnlaceVisor>}
                   {d.contenido && (
                     <details>
                       <summary>Leer</summary>
@@ -308,6 +310,7 @@ function AutorizarInvitado() {
 
   const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
   const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
+  const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
   useEffect(() => {
     cargar();
@@ -393,12 +396,13 @@ function AutorizarInvitado() {
           <div className="mc-inv-acc">
             <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
-            <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
+            <button type="button" className="secundario" onClick={() => setViendo({ codigo: nuevo.codigo, titulo: `Credencial de ${nuevo.nombre}` })}>Ver credencial</button>
           </div>
         </div>
       )}
 
       {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
+      {viendo && <VisorCredencial codigo={viendo.codigo} titulo={viendo.titulo} alCerrar={() => { setViendo(null); cargar(); }} />}
 
       {lista.length > 0 && (
         <div className="mc-inv-lista">
@@ -424,7 +428,8 @@ function AutorizarInvitado() {
                 <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
                   ? enviar(mensajeInvitacion(v.codigo, v.acompanantes), '', 'la invitación')
                   : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono))}>WhatsApp</button>
-                <a className="secundario-link chico" href={credUrl(v.codigo)} target="_blank" rel="noreferrer">Ver</a>
+                <button type="button" className="secundario chico"
+                  onClick={() => setViendo({ codigo: v.codigo, titulo: Number(v.nombre_pendiente) === 1 ? 'Invitación (esperando sus datos)' : `Credencial de ${v.nombre}` })}>Ver</button>
                 <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
                   onClick={() => eliminar(v.id, Number(v.nombre_pendiente) === 1 ? '' : v.nombre)}>Quitar</button>
               </div>
@@ -452,6 +457,7 @@ function NucleoFamiliar() {
   const [enviando, setEnviando] = useState(false);
 
   const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
+  const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
   const cargar = () => api.get('/mi-cuenta/familia').then(setLista).catch(() => {});
   useEffect(() => { cargar(); }, []);
   const credUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
@@ -507,12 +513,13 @@ function NucleoFamiliar() {
           <p className="descripcion">Compártela para que entre al proyecto.</p>
           <div className="mc-inv-acc">
             <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.telefono)}>Compartir por WhatsApp</button>
-            <a className="secundario-link" href={credUrl(nuevo.codigo)} target="_blank" rel="noreferrer">Ver credencial</a>
+            <button type="button" className="secundario" onClick={() => setViendo({ codigo: nuevo.codigo, titulo: `Credencial de ${nuevo.nombre}` })}>Ver credencial</button>
           </div>
         </div>
       )}
 
       {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
+      {viendo && <VisorCredencial codigo={viendo.codigo} titulo={viendo.titulo} alCerrar={() => setViendo(null)} />}
 
       {lista.length > 0 && (
         <div className="mc-inv-lista">
@@ -525,7 +532,7 @@ function NucleoFamiliar() {
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => compartir(f.nombre, f.codigo, f.telefono)}>WhatsApp</button>
-                <a className="secundario-link chico" href={credUrl(f.codigo)} target="_blank" rel="noreferrer">Ver</a>
+                <button type="button" className="secundario chico" onClick={() => setViendo({ codigo: f.codigo, titulo: `Credencial de ${f.nombre}` })}>Ver</button>
                 <button className="peligro chico" aria-label={`Quitar a ${f.nombre}`} onClick={() => eliminar(f.id, f.nombre)}>Quitar</button>
               </div>
             </div>
@@ -580,6 +587,7 @@ function ReportarGarita({ numero, propiedad, ir }) {
 }
 
 function InicioResumen({ datos, ir, esInq, abrirMenu }) {
+  const [guia, setGuia] = useState(null); // { src, titulo } de la guía abierta dentro del portal
   // Solo los 6 más usados; el resto está en el menú ☰ (abrirMenu).
   const accesos = [
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
@@ -622,10 +630,11 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
           <p className="descripcion">La guía breve tiene lo esencial: invitar por WhatsApp, tu pase, avisar a la garita{esInq ? '' : ' y tus cuotas'}. La guía con fotos explica todo el portal.</p>
         </div>
         <div className="mc-cap-botones">
-          <a className="primario-link" href={esInq ? '/guia-inquilino.html' : '/guia-propietario.html'} target="_blank" rel="noreferrer">📘 Guía con fotos</a>
-          <a className="secundario-link" href={esInq ? '/guia-breve.html?inquilino' : '/guia-breve.html'} target="_blank" rel="noreferrer">Guía breve</a>
+          <button type="button" className="primario-link" onClick={() => setGuia({ src: esInq ? '/guia-inquilino.html' : '/guia-propietario.html', titulo: 'Guía con fotos' })}>📘 Guía con fotos</button>
+          <button type="button" className="secundario-link" onClick={() => setGuia({ src: esInq ? '/guia-breve.html?inquilino' : '/guia-breve.html', titulo: 'Guía breve' })}>Guía breve</button>
         </div>
       </div>
+      {guia && <VisorCredencial src={guia.src} titulo={guia.titulo} alCerrar={() => setGuia(null)} />}
     </>
   );
 }
@@ -808,9 +817,11 @@ function EstadoCuenta({ datos }) {
 
 // Lista de empleados del propietario.
 function EmpleadosLista({ empleados }) {
+  const [viendo, setViendo] = useState(null); // credencial abierta dentro del portal
   // Tarjetas (no tabla): se leen bien en el celular.
   return (
     <div className="mc-empleados">
+      {viendo && <VisorCredencial codigo={viendo.codigo} titulo={viendo.titulo} alCerrar={() => setViendo(null)} />}
       {empleados.map((e) => (
         <article key={e.id} className="card mc-empleado">
           <div className="mc-empleado-cab">
@@ -829,7 +840,7 @@ function EmpleadosLista({ empleados }) {
           )}
           <div className="mc-empleado-acc">
             {e.telefono && <Telefono numero={e.telefono} />}
-            {e.codigo && <a className="mc-doc-link" href={`/credencial/${e.codigo}`} target="_blank" rel="noreferrer">Ver credencial</a>}
+            {e.codigo && <button type="button" className="mc-doc-link mc-link-boton" onClick={() => setViendo({ codigo: e.codigo, titulo: `Credencial de ${e.nombre}` })}>Ver credencial</button>}
           </div>
         </article>
       ))}
@@ -867,16 +878,16 @@ function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
             {d.titulo && <h3 style={{ marginTop: 0 }}>{d.titulo}</h3>}
             {d.fecha && <div className="mc-doc-fecha">{fecha(d.fecha)}</div>}
             {esImagen && (
-              <a href={d.archivo} target="_blank" rel="noreferrer">
+              <EnlaceVisor href={d.archivo} titulo={d.titulo || 'Foto'}>
                 <img className="mc-articulo-img" src={d.archivo} alt={d.titulo || 'Foto'} loading="lazy" />
-              </a>
+              </EnlaceVisor>
             )}
             {d.descripcion && (lineas
               // Contactos: cada dato («Tel. …», «WhatsApp: …», «Correo: …») en su línea.
               ? <div className="mc-contacto-lineas">{String(d.descripcion).split(/\s+·\s+/).map((l, k) => <div key={k}><TextoConTelefonos texto={l} /></div>)}</div>
               : <p className="descripcion"><TextoConTelefonos texto={d.descripcion} /></p>)}
             {d.contenido && <div className="mc-doc-texto"><TextoConTelefonos texto={d.contenido} /></div>}
-            {destino && <a className="mc-doc-link" href={destino} target="_blank" rel="noreferrer">Ver documento</a>}
+            {destino && <EnlaceVisor className="mc-doc-link" href={destino} titulo={d.titulo}>Ver documento</EnlaceVisor>}
           </article>
         );
       })}
@@ -902,6 +913,17 @@ export default function MiCuenta() {
 
   useEffect(() => {
     api.get('/mi-cuenta').then(setDatos).catch((e) => setError(e.message));
+  }, []);
+
+  // «Atrás» del celular: de una sección vuelve al Inicio (antes cerraba la app).
+  // Cada sección que se abre desde el Inicio queda en el historial.
+  useEffect(() => {
+    if (vista !== 'inicio' && !window.history.state?.vistaPortal) {
+      try { window.history.pushState({ vistaPortal: vista }, ''); } catch { /* */ }
+    }
+    const alAtras = (e) => { setVista(e.state?.vistaPortal || 'inicio'); setMenuAbierto(false); };
+    window.addEventListener('popstate', alAtras);
+    return () => window.removeEventListener('popstate', alAtras);
   }, []);
 
   const docs = datos?.documentos || [];
@@ -930,7 +952,22 @@ export default function MiCuenta() {
     { clave: 'contactos', t: 'Contactos de interés', i: '📞' },
   ].filter(Boolean);
 
-  const ir = (clave) => { setVista(clave); setMenuAbierto(false); try { window.scrollTo(0, 0); } catch { /* */ } };
+  const ir = (clave) => {
+    setMenuAbierto(false);
+    try {
+      const enSeccion = !!window.history.state?.vistaPortal;
+      if (clave === 'inicio') {
+        if (enSeccion) window.history.back(); // el «popstate» pone el Inicio
+        else setVista('inicio');
+      } else if (clave !== vista) {
+        // De sección a sección se reemplaza: «Atrás» siempre lleva al Inicio.
+        if (enSeccion) window.history.replaceState({ vistaPortal: clave }, '');
+        else window.history.pushState({ vistaPortal: clave }, '');
+        setVista(clave);
+      }
+    } catch { setVista(clave); }
+    try { window.scrollTo(0, 0); } catch { /* */ }
+  };
   const tituloVista = menu.find((m) => m.clave === vista)?.t || '';
 
   return (
@@ -980,7 +1017,12 @@ export default function MiCuenta() {
           <div className="cargando">Cargando...</div>
         ) : (
           <>
-            {vista !== 'inicio' && <h2 className="mc-vista-tit">{tituloVista}</h2>}
+            {vista !== 'inicio' && (
+              <div className="mc-vista-cab">
+                <button type="button" className="mc-volver" onClick={() => ir('inicio')} aria-label="Volver al inicio">← Inicio</button>
+                <h2 className="mc-vista-tit">{tituloVista}</h2>
+              </div>
+            )}
             {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} abrirMenu={() => setMenuAbierto(true)} />}
             {vista === 'perfil' && <MiPerfil datos={datos} usuario={usuario} />}
             {vista === 'pase' && <PaseAcceso />}
