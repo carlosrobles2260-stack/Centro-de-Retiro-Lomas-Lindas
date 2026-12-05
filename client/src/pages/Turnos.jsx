@@ -1,4 +1,4 @@
-// Turnos de seguridad de 12 horas (día y noche), automáticos según la
+// Turnos de seguridad (día 7 a. m.–6 p. m. y noche 6 p. m.–7 a. m.), automáticos según la
 // rotación de cada persona. El supervisor cambia o cancela un turno indicando
 // la razón (queda en el historial) y la rotación sigue sola.
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal, nombreConAlias, fechaHora } from '../lib/format.jsx';
 
 const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
-const COD = { D: { t: 'Día', i: '☀️', h: '7:00 a. m. – 7:00 p. m.' }, N: { t: 'Noche', i: '🌙', h: '7:00 p. m. – 7:00 a. m.' }, L: { t: 'Libre', i: '💤' } };
+const COD = { D: { t: 'Día', i: '☀️', h: '7:00 a. m. – 6:00 p. m.' }, N: { t: 'Noche', i: '🌙', h: '6:00 p. m. – 7:00 a. m.' }, L: { t: 'Libre', i: '💤' } };
 const PATRONES = [
   { p: 'D,D,N,N,L,L', t: '2 días · 2 noches · 2 libres' },
   { p: 'D,N,L', t: '1 día · 1 noche · 1 libre' },
@@ -69,7 +69,7 @@ function ModalRotacion({ inicial, empleados, alCerrar, alGuardar }) {
         <div className="campo"><label>Puesto</label>
           <select value={f.puesto} onChange={(e) => pon('puesto', e.target.value)}>{Object.entries(PUESTOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </div>
-        <div className="campo"><label>Patrón de turnos (12 horas)</label>
+        <div className="campo"><label>Patrón de turnos (día y noche)</label>
           <select value={PATRONES.some((x) => x.p === f.patron) ? f.patron : ''} onChange={(e) => e.target.value && pon('patron', e.target.value)}>
             <option value="">Personalizado</option>
             {PATRONES.map((x) => <option key={x.p} value={x.p}>{x.t}</option>)}
@@ -126,7 +126,7 @@ function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
         {nuevo && (
           <div className="fila">
             <div className="campo"><label>Fecha *</label><input type="date" value={f.fecha} onChange={(e) => pon('fecha', e.target.value)} required /></div>
-            <div className="campo"><label>Turno</label><select value={f.tipo} onChange={(e) => pon('tipo', e.target.value)}><option value="diurno">☀️ Día (7 a. m. – 7 p. m.)</option><option value="nocturno">🌙 Noche (7 p. m. – 7 a. m.)</option></select></div>
+            <div className="campo"><label>Turno</label><select value={f.tipo} onChange={(e) => pon('tipo', e.target.value)}><option value="diurno">☀️ Día (7 a. m. – 6 p. m.)</option><option value="nocturno">🌙 Noche (6 p. m. – 7 a. m.)</option></select></div>
           </div>
         )}
         <div className="campo"><label>{nuevo ? 'Persona *' : 'Quién cubre el turno *'}</label>
@@ -234,7 +234,7 @@ export default function Turnos() {
   return (
     <div className="turnos">
       <h2>Turnos</h2>
-      <p className="descripcion">Turnos de 12 horas (día y noche) que se generan solos según la rotación de cada persona. Cada cambio pide la razón y queda en el historial.</p>
+      <p className="descripcion">Turnos de día (7 a. m.–6 p. m.) y de noche (6 p. m.–7 a. m.) que se generan solos según la rotación de cada persona. Cada cambio pide la razón y queda en el historial.</p>
       {escribe && (
         <p className="tu-regla">🔒 <b>Acceso solo en turno:</b> los patrulleros y jefes de garita pueden usar la app desde 30 min antes de su turno hasta 1 h después. Si alguien cubre un turno o trabaja un día extra, regístrelo aquí y la app se le abre en ese horario. Si alguien entra fuera de turno, le llega un aviso.</p>
       )}

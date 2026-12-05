@@ -2,6 +2,7 @@ import { Router } from 'express';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { responderLista } from '../paginar.js';
+import { isoFecha } from '../fechaIso.js';
 
 const router = Router();
 
@@ -167,8 +168,8 @@ router.delete('/:id', ah(async (req, res) => {
        fecha_emision, fecha_vencimiento, motivo, eliminado_por, eliminado_por_nombre)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [factura.id, factura.propietario_id, factura.propietario_nombre || null, prop?.carnet || null, factura.concepto,
-      Number(factura.monto), factura.fecha_emision ? String(factura.fecha_emision).slice(0, 10) : null,
-      factura.fecha_vencimiento ? String(factura.fecha_vencimiento).slice(0, 10) : null,
+      Number(factura.monto), factura.fecha_emision ? isoFecha(factura.fecha_emision) : null,
+      factura.fecha_vencimiento ? isoFecha(factura.fecha_vencimiento) : null,
       motivo.slice(0, 500), req.usuario?.id || null, req.usuario?.nombre || null]
   );
   await db.run('DELETE FROM facturas WHERE id = ?', [factura.id]);

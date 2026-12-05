@@ -50,6 +50,26 @@ export function AuthProvider({ children }) {
       .finally(() => setCargando(false));
   }, []);
 
+  // Personal con turnos: el rol puede cambiar con la hora (un patrullero que
+  // cubre la garita es Jefe de garita solo durante ese turno). La app vuelve a
+  // preguntar al volver a la pantalla y cada 5 minutos, y solo actualiza si
+  // cambió el rol o el estado del turno.
+  const conTurno = ['patrullero', 'jefe_garita', 'seguridad'].includes(usuario?.rol_base || usuario?.rol);
+  useEffect(() => {
+    if (!conTurno) return undefined;
+    const revisar = () => {
+      if (document.visibilityState !== 'visible' || !getToken()) return;
+      api.get('/auth/me').then((d) => {
+        const n = d?.usuario;
+        if (!n) return;
+        setUsuario((u) => (u && (u.rol !== n.rol || !!u.fuera_de_turno !== !!n.fuera_de_turno) ? n : u));
+      }).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', revisar);
+    const reloj = setInterval(revisar, 5 * 60 * 1000);
+    return () => { document.removeEventListener('visibilitychange', revisar); clearInterval(reloj); };
+  }, [conTurno]);
+
   async function login(email, password, recordar = true) {
     const { token, usuario } = await api.post('/auth/login', { email, password, recordar });
     setToken(token);

@@ -5,7 +5,9 @@
 import db, { hoyRD } from './db.js';
 
 export const SEMANAS = 4;
-export const HORARIO = { D: ['07:00', '19:00', 'diurno'], N: ['19:00', '07:00', 'nocturno'] };
+// Primer turno de 7:00 a. m. a 6:00 p. m. y segundo de 6:00 p. m. a 7:00 a. m.
+// (confirmado por el supervisor, Wilson, el 4-dic-2026).
+export const HORARIO = { D: ['07:00', '18:00', 'diurno'], N: ['18:00', '07:00', 'nocturno'] };
 const isoFecha = (v) => (v instanceof Date
   ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}`
   : String(v).slice(0, 10));

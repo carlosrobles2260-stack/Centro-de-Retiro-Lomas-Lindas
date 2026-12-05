@@ -80,11 +80,14 @@ export async function requiereAuth(req, res, next) {
     // Acceso solo en turno (patrulleros y jefes de garita): fuera de su horario
     // solo pueden ver su próximo turno. Ver servicio.js.
     const sv = await import('./servicio.js');
-    if (sv.ROLES_CON_TURNO.includes(u.rol) && !sv.rutaPermitidaFueraDeTurno(req.originalUrl)) {
+    if (sv.ROLES_CON_TURNO.includes(u.rol)) {
       const e = await sv.estadoServicio({ id: u.id, rol: u.rol });
-      if (e.controlado && !e.deServicio) {
+      if (!sv.rutaPermitidaFueraDeTurno(req.originalUrl) && e.controlado && !e.deServicio) {
         return res.status(403).json({ error: 'No está de servicio. La app se abre durante su turno.', codigo: 'fuera_de_turno', fuera_de_turno: sv.resumenFueraDeTurno(e) });
       }
+      // Patrullero cubriendo la garita: trabaja como jefe de garita durante ese turno.
+      const efectivo = sv.rolEfectivo(u.rol, e);
+      if (efectivo !== u.rol) req.usuario = { ...req.usuario, rol: efectivo, rol_base: u.rol, cubre_garita: 1 };
     }
     next();
   } catch (e) {

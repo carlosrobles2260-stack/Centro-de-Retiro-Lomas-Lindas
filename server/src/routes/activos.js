@@ -2,6 +2,7 @@ import { Router } from 'express';
 import db from '../db.js';
 import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
+import { isoFecha } from '../fechaIso.js';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ function conDepreciacion(a) {
   if (Number(a.depreciable) && vida > 0 && a.fecha_adquisicion) {
     const base = Math.max(0, adq - residual);
     depreciacion_anual = base / vida;
-    const inicio = new Date(String(a.fecha_adquisicion).slice(0, 10) + 'T00:00:00');
+    const inicio = new Date(isoFecha(a.fecha_adquisicion) + 'T00:00:00');
     const anios = Math.max(0, (Date.now() - inicio.getTime()) / (365.25 * 86400000));
     depreciacion_acumulada = Math.min(depreciacion_anual * anios, base);
     valor_libros = adq - depreciacion_acumulada;

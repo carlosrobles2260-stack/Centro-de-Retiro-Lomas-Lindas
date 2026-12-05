@@ -2,10 +2,12 @@
 // República Dominicana (Ministerio de Trabajo). Es una estimación de referencia;
 // el cálculo oficial debe validarse con el Ministerio de Trabajo.
 
+import { isoFecha } from './fechaIso.js';
+
 // Factor legal: salario diario = salario mensual / 23.83 (promedio de días/mes).
 const DIAS_MES = 23.83;
 
-const dias = (fecha) => new Date(String(fecha).slice(0, 10) + 'T00:00:00');
+const dias = (fecha) => new Date(isoFecha(fecha) + 'T00:00:00');
 
 // Antigüedad entre dos fechas: años y meses completos, y días totales.
 function antiguedad(ingreso, hasta) {

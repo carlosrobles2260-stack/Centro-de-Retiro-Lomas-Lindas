@@ -81,7 +81,8 @@ export function normalizarPlaca(p) {
 
 // Resuelve el sujeto por su código.
 async function resolverSujeto(tipo, codigo) {
-  const t = TIPOS[tipo];
+  const t = Object.hasOwn(TIPOS, tipo) ? TIPOS[tipo] : null;
+  if (!t) return null; // tipo desconocido → «no encontrada», no un error 500
   if (t.consulta) return db.get(t.consulta, [codigo]);
   return db.get(`SELECT * FROM ${t.tabla} WHERE codigo = ?`, [codigo]);
 }

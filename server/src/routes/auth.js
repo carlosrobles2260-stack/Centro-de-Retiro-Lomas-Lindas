@@ -4,7 +4,7 @@ import db from '../db.js';
 import { ah } from '../async.js';
 import { firmarToken, requiereAuth, requiereRol, firmarReset, firmarInvitacion, verificarReset, huellaPassword, olvidarUsuario } from '../auth.js';
 import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
-import { estadoServicio, resumenFueraDeTurno } from '../servicio.js';
+import { estadoServicio, resumenFueraDeTurno, rolEfectivo } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
 import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
@@ -57,11 +57,14 @@ router.post('/login', ah(async (req, res) => {
     return res.status(401).json({ error: 'Credenciales incorrectas' });
   }
   const token = firmarToken(usuario, { recordar: !!req.body.recordar });
-  const fuera = resumenFueraDeTurno(await estadoServicio(usuario));
+  const estado = await estadoServicio(usuario);
+  const fuera = resumenFueraDeTurno(estado);
   if (fuera) avisarIntentoFueraDeTurno(usuario).catch(() => {});
+  // Patrullero cubriendo la garita: entra con las funciones de jefe de garita.
+  const rol = rolEfectivo(usuario.rol, estado);
   res.json({
     token,
-    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, propietario_id: usuario.propietario_id ?? null, debe_cambiar: usuario.debe_cambiar ? 1 : 0, fuera_de_turno: fuera },
+    usuario: { id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol, ...(rol !== usuario.rol ? { rol_base: usuario.rol, cubre_garita: 1 } : {}), propietario_id: usuario.propietario_id ?? null, debe_cambiar: usuario.debe_cambiar ? 1 : 0, fuera_de_turno: fuera },
   });
 }));
 
