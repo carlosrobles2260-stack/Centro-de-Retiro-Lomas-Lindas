@@ -1,20 +1,24 @@
 // Enviar un texto por WhatsApp sin que la persona se quede fuera del portal.
 //
-// En el celular se usa el menú «Compartir» del sistema (Web Share API):
-//  - iPhone: WhatsApp se abre como una ventana encima del portal; al tocar
-//    enviar, se cierra y la persona sigue en el portal.
-//  - Android: después de enviar, WhatsApp vuelve a la app que lo llamó.
-// En la computadora (no tiene ese menú con WhatsApp) se abre wa.me como antes;
-// al volver a la pestaña del portal se llama a `alVolver` (p. ej., recargar la
-// lista de invitados).
+// - iPhone / iPad: se usa el menú «Compartir» del sistema (Web Share API).
+//   WhatsApp se abre como una ventana encima del portal; al tocar enviar, se
+//   cierra y la persona sigue en el portal.
+// - Android: se abre WhatsApp directo (wa.me), con el chat de la persona si se
+//   sabe su teléfono. Probado por Carlos el 5-dic-2026: con «Compartir» a una
+//   sola persona, WhatsApp se queda en el chat y «Atrás» lleva a la lista de
+//   chats, no al portal; así que «Compartir» solo añadía un toque.
+// - Computadora: wa.me (WhatsApp Web), como siempre.
+// Fuera de iPhone, al volver al portal se llama a `alVolver` (p. ej., recargar
+// la lista de invitados).
 
-export const esCelular = () => typeof navigator !== 'undefined' && (
-  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+export const esIPhone = () => typeof navigator !== 'undefined' && (
+  /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
   // iPad con iPadOS se presenta como Mac, pero es táctil.
   || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1)
 );
+export const esAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
 
-export const puedeCompartirNativo = () => esCelular() && typeof navigator.share === 'function';
+export const puedeCompartirNativo = () => esIPhone() && typeof navigator.share === 'function';
 
 function abrirWaMe(texto, telefono = '', alVolver) {
   if (alVolver) {
@@ -33,7 +37,7 @@ function abrirWaMe(texto, telefono = '', alVolver) {
 //  'cancelado'      → cerró el menú sin enviar;
 //  'requiere-toque' → el celular pide tocar un botón otra vez para abrir el menú
 //                     (pasa si se tardó en preparar la invitación);
-//  'whatsapp'       → se abrió WhatsApp directo (computadora o celular sin menú).
+//  'whatsapp'       → se abrió WhatsApp directo (Android, computadora o sin menú).
 export async function enviarPorWhatsApp(texto, { telefono = '', alVolver } = {}) {
   if (puedeCompartirNativo()) {
     try {

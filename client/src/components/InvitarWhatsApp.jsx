@@ -3,11 +3,12 @@
 // toca «Enviar» y elige a la persona en WhatsApp, como siempre. El invitado
 // abre el enlace y escribe su nombre, su cédula y la placa; hasta que escribe
 // su nombre no aparece el código QR para entrar.
-// En el celular se envía con el menú «Compartir»: al terminar, la persona
-// vuelve sola al portal (ver lib/compartir.js).
+// En iPhone se envía con el menú «Compartir» y, al terminar, la persona vuelve
+// sola al portal; en Android y en la computadora se abre WhatsApp directo
+// (ver lib/compartir.js).
 import { useState } from 'react';
 import { api } from '../lib/api.js';
-import { enviarPorWhatsApp } from '../lib/compartir.js';
+import { enviarPorWhatsApp, esAndroid } from '../lib/compartir.js';
 
 export const credencialUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
 
@@ -67,6 +68,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
         {resultado === 'cancelado' && <p className="inv-wa-texto">Todavía <strong>no se envió</strong>. Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
         {resultado === 'requiere-toque' && <p className="inv-wa-texto">Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
         {resultado === 'whatsapp' && <p className="inv-wa-texto">En WhatsApp, <strong>elige a la persona</strong> y toca <strong>enviar</strong>. Cuando escriba sus datos, aparecerá con su nombre en tus invitados.</p>}
+        {resultado === 'whatsapp' && esAndroid() && <p className="inv-wa-texto inv-wa-volver">Para volver aquí después de enviar, toca el icono de <strong>Lomas Lindas</strong> o el botón de apps recientes (▢ o ☰).</p>}
         {resultado !== null && (
           <button type="button" className={pendiente ? 'inv-wa-enviar' : 'inv-wa-enviar secundario-wa'} onClick={() => mandar(listo)}>
             {pendiente ? 'Enviar por WhatsApp' : 'Enviarla otra vez'}

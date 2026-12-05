@@ -36,7 +36,7 @@ export default function Credencial({ visitante, onCerrar }) {
     const mensaje = `Hola ${visitante.nombre}, esta es tu credencial de acceso al Centro de Retiro Lomas Lindas.\n` +
       `Código: ${visitante.codigo}\n` +
       `Ver credencial con QR: ${urlPublica}`;
-    // En el celular, menú «Compartir»: al enviar se vuelve al panel.
+    // En iPhone, menú «Compartir» (al enviar se vuelve al panel); si no, WhatsApp directo.
     enviarPorWhatsApp(mensaje, { telefono: tel });
   }
 
