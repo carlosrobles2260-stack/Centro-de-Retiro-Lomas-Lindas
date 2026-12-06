@@ -25,7 +25,7 @@ export const SERVICIOS_HOGAR = {
   tecnologia: { t: 'Internet y cámaras', i: '📡' },
   mudanza: { t: 'Mudanzas y transporte', i: '🚚' },
   colmado: { t: 'Colmado', i: '🛒' },
-  comida: { t: 'Comida y restaurantes', i: '🍽️' },
+  comida: { t: 'Restaurantes y pizzerías', i: '🍽️' },
   agua: { t: 'Agua (botellones)', i: '💧' },
   hospedaje: { t: 'Hospedaje', i: '🏨' },
   taxi: { t: 'Taxi', i: '🚕' },
@@ -55,7 +55,6 @@ export const GRUPOS_PROVEEDORES = [
 ];
 const OTROS_GRUPOS = new Set(GRUPOS_PROVEEDORES.flatMap((g) => g.cats || []));
 const catsDeGrupo = (g) => g.cats || Object.keys(SERVICIOS_HOGAR).filter((c) => !OTROS_GRUPOS.has(c));
-const enGrupo = (p, g) => p.categorias.some((c) => catsDeGrupo(g).includes(c));
 const CRITERIOS = [
   { k: 'puntualidad', t: 'Puntualidad', i: '⏰' },
   { k: 'calidad', t: 'Calidad del trabajo', i: '🔧' },
@@ -191,10 +190,9 @@ function Calificar({ proveedor, alCerrar, alGuardar }) {
 }
 
 // Directorio para el portal del residente.
-export default function DirectorioProveedores({ propiedad, grupoInicial = '' }) {
+export default function DirectorioProveedores({ propiedad }) {
   const { usuario } = useAuth();
   const [lista, setLista] = useState(null);
-  const [grupo, setGrupo] = useState(grupoInicial);
   const [filtro, setFiltro] = useState('');
   const [calificando, setCalificando] = useState(null);
   const [gracias, setGracias] = useState(null);
@@ -212,52 +210,17 @@ export default function DirectorioProveedores({ propiedad, grupoInicial = '' }) 
     } catch (err) { setError(err.message); }
   }
 
-  const g = GRUPOS_PROVEEDORES.find((x) => x.k === grupo);
-  const delGrupo = (lista || []).filter((p) => !g || enGrupo(p, g));
-  const cuantos = (x) => (lista || []).filter((p) => enGrupo(p, x)).length;
-  // Todos los íconos del grupo (o de todos los grupos, en orden). Los que no
-  // tienen proveedor se ven en gris con «No disponible aún» (pedido de Carlos).
-  const iconos = g ? catsDeGrupo(g) : GRUPOS_PROVEEDORES.flatMap(catsDeGrupo);
+  // Un solo nivel, como la tabla de Carlos (v116b): cada grupo es un título
+  // con TODOS sus íconos debajo; sin proveedor = gris y «No disponible aún».
+  // Al tocar un ícono, los proveedores salen justo debajo de ese grupo.
   const enCat = (c) => (lista || []).filter((p) => p.categorias.includes(c)).length;
-  const visibles = delGrupo.filter((p) => !filtro || p.categorias.includes(filtro));
-  const elegirGrupo = (k) => { setGrupo(grupo === k ? '' : k); setFiltro(''); };
+  const visibles = (lista || []).filter((p) => !filtro || p.categorias.includes(filtro));
   const elegirCat = (c) => {
     setFiltro(filtro === c ? '' : c);
     setTimeout(() => document.getElementById('pv-resultado')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   const vacio = (n) => lista && n === 0;
-
-  return (
-    <div className="proveedores">
-      <p className="descripcion">Comida a domicilio, técnicos, transporte, salud y más, recomendados para Lomas Lindas. Toca un ícono y escríbele por <strong>WhatsApp</strong>. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
-      {error && <p className="error">{error}</p>}
-      {gracias && <div className="card pv-gracias">⭐ ¡Gracias por calificar a <strong>{gracias}</strong>! Tu opinión ayuda a mantener la calidad del servicio en Lomas Lindas.</div>}
-      <div className="pv-filtros pv-grupos">
-        <button type="button" className={`pv-cat ${!grupo ? 'sel' : ''}`} onClick={() => elegirGrupo('')}><span aria-hidden="true">🏠</span><small>Todos</small></button>
-        {GRUPOS_PROVEEDORES.map((x) => (
-          <button type="button" key={x.k} className={`pv-cat ${grupo === x.k ? 'sel' : ''} ${vacio(cuantos(x)) ? 'vacio' : ''}`} onClick={() => elegirGrupo(x.k)}>
-            <span aria-hidden="true">{x.i}</span><small>{x.t}</small>
-            {vacio(cuantos(x)) && <em>No disponible aún</em>}
-          </button>
-        ))}
-      </div>
-      <div className="pv-filtros pv-iconos-cat">
-        {iconos.map((c) => (
-          <button type="button" key={c} className={`pv-cat ${filtro === c ? 'sel' : ''} ${vacio(enCat(c)) ? 'vacio' : ''}`} onClick={() => elegirCat(c)}>
-            <span aria-hidden="true">{servicio(c).i}</span><small>{servicio(c).t}</small>
-            {vacio(enCat(c)) ? <em>No disponible aún</em> : lista && <em className="hay">{enCat(c)} disponible{enCat(c) === 1 ? '' : 's'}</em>}
-          </button>
-        ))}
-      </div>
-      <div id="pv-resultado" />
-      {!lista ? <div className="cargando">Cargando…</div>
-        : visibles.length === 0 ? (
-          <div className="card pv-vacio">
-            <p style={{ marginTop: 0 }}><strong>{filtro ? `${servicio(filtro).i} ${servicio(filtro).t}: no disponible aún.` : g ? `${g.i} ${g.t}: no disponible aún.` : 'Todavía no hay proveedores registrados.'}</strong></p>
-            <p className="descripcion" style={{ margin: 0 }}>¿Conoces {filtro ? `a alguien de ${servicio(filtro).t.toLowerCase()}` : g ? g.ejemplo : 'un buen proveedor'} que sirva en Lomas Lindas? Pásale su nombre y su WhatsApp a la oficina (📞 809-350-4505) y lo agregan al directorio para todos los vecinos.</p>
-          </div>
-        )
-          : visibles.map((p) => {
+  const tarjeta = (p) => {
             const wa = numeroWhatsApp(p.whatsapp || p.telefono);
             const esPedido = p.categorias.some((c) => GRUPOS_PROVEEDORES[0].cats.includes(c));
             const texto = `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}${propiedad ? `, de ${propiedad}` : ''} en Lomas Lindas. ${esPedido ? 'Quiero hacer un pedido a domicilio: ' : 'Necesito un servicio de '}`;
@@ -289,7 +252,48 @@ export default function DirectorioProveedores({ propiedad, grupoInicial = '' }) 
                 </div>
               </div>
             );
-          })}
+  };
+  const resultados = !lista ? <div className="cargando">Cargando…</div>
+    : visibles.length === 0 ? (
+      <div className="card pv-vacio">
+        <p style={{ marginTop: 0 }}><strong>{filtro ? `${servicio(filtro).i} ${servicio(filtro).t}: no disponible aún.` : 'Todavía no hay proveedores registrados.'}</strong></p>
+        <p className="descripcion" style={{ margin: 0 }}>¿Conoces {filtro ? `a alguien de ${servicio(filtro).t.toLowerCase()}` : 'un buen proveedor'} que sirva en Lomas Lindas? Pásale su nombre y su WhatsApp a la oficina (📞 809-350-4505) y lo agregan al directorio para todos los vecinos.</p>
+      </div>
+    ) : visibles.map(tarjeta);
+
+  return (
+    <div className="proveedores">
+      <p className="descripcion">Comida a domicilio, técnicos, transporte, salud y más, recomendados para Lomas Lindas. Toca un ícono y escríbele por <strong>WhatsApp</strong>. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
+      {error && <p className="error">{error}</p>}
+      {gracias && <div className="card pv-gracias">⭐ ¡Gracias por calificar a <strong>{gracias}</strong>! Tu opinión ayuda a mantener la calidad del servicio en Lomas Lindas.</div>}
+      {GRUPOS_PROVEEDORES.map((x) => (
+        <section key={x.k} className="pv-seccion">
+          <h3 className="pv-seccion-t"><span aria-hidden="true">{x.i}</span> {x.t}</h3>
+          <div className="pv-filtros">
+            {catsDeGrupo(x).map((c) => (
+              <button type="button" key={c} className={`pv-cat ${filtro === c ? 'sel' : ''} ${vacio(enCat(c)) ? 'vacio' : ''}`} onClick={() => elegirCat(c)}>
+                <span aria-hidden="true">{servicio(c).i}</span><small>{servicio(c).t}</small>
+                {vacio(enCat(c)) ? <em>No disponible aún</em> : lista && <em className="hay">{enCat(c)} disponible{enCat(c) === 1 ? '' : 's'}</em>}
+              </button>
+            ))}
+          </div>
+          {filtro && catsDeGrupo(x).includes(filtro) && (
+            <div id="pv-resultado" className="pv-resultado">
+              <div className="pv-resultado-t">
+                <strong>{servicio(filtro).i} {servicio(filtro).t}</strong>
+                <button type="button" className="secundario chico" onClick={() => setFiltro('')}>✕ Ver todos</button>
+              </div>
+              {resultados}
+            </div>
+          )}
+        </section>
+      ))}
+      {!filtro && (
+        <section className="pv-seccion">
+          <h3 className="pv-seccion-t"><span aria-hidden="true">📋</span> Todos los proveedores</h3>
+          {resultados}
+        </section>
+      )}
       {esResidente && (lista || []).some((p) => p.me_avisa) && (
         <div className="card pv-pie">
           <p className="descripcion" style={{ marginTop: 0 }}>🔔 Para que los avisos te lleguen al celular, las notificaciones deben estar activadas aquí:</p>
