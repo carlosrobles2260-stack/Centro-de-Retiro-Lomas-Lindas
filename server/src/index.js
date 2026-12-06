@@ -59,6 +59,24 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, servicio: 'ERP Lomas Lindas' }));
 
+// Pase sin internet (v115): la librería que dibuja el QR en el celular y el
+// «service worker» que guarda la credencial para abrirla aunque no haya señal.
+// Van antes de /credencial/:codigo para que no se confundan con un código.
+app.get('/credencial/qr.js', async (req, res) => {
+  try {
+    const { default: fs } = await import('node:fs');
+    const ruta = new URL('./assets/qr-navegador.js', import.meta.url);
+    res.type('application/javascript').set('Cache-Control', 'public, max-age=86400').send(fs.readFileSync(ruta));
+  } catch { res.status(404).end(); }
+});
+app.get('/credencial/sw.js', async (req, res) => {
+  const { swCredencialJS } = await import('./credencial.js');
+  res.type('application/javascript').set('Cache-Control', 'no-cache').send(swCredencialJS());
+});
+// Hora del servidor: el celular corrige con ella su reloj (si está adelantado o
+// atrasado, su código no cuadraría con el de la garita).
+app.get('/pase/hora', (req, res) => res.set('Cache-Control', 'no-store').json({ ahora: Date.now() }));
+
 // Página pública de la credencial del visitante (para compartir por enlace/WhatsApp).
 app.get('/credencial/:codigo', async (req, res) => {
   try {
@@ -86,8 +104,22 @@ app.get('/credencial/:codigo', async (req, res) => {
     if (!v) return res.status(404).send('<h1>Credencial no encontrada</h1>');
     // Invitado: puede completar su cédula y placa desde aquí (ver datosInvitado.js).
     const { estadoDatosInvitado } = await import('./datosInvitado.js');
+    const datos = await estadoDatosInvitado(v);
+    // Qué QR lleva: el invitado, uno FIJO de su día (sirve en captura, sin
+    // internet); los demás, uno que cambia solo, creado en el celular.
+    const { datosPaseOffline, textoPaseDia } = await import('./acceso.js');
+    const { generarQrDataUrl } = await import('./credencial.js');
+    const { hoyRD } = await import('./db.js');
+    let pase;
+    if (!v.es_empleado && v.tipo === 'invitado') {
+      const hoy = hoyRD();
+      const dia = v.fecha_visita ? String(v.fecha_visita).slice(0, 10) : hoy;
+      pase = { modo: 'dia', dia, vencida: dia < hoy, qr: dia < hoy ? null : await generarQrDataUrl(textoPaseDia(v.codigo, dia)) };
+    } else {
+      pase = { modo: 'offline', ...datosPaseOffline(v.es_empleado ? 'empleado' : 'visitante', v.codigo) };
+    }
     res.set('Cache-Control', 'no-store');
-    res.type('html').send(paginaCredencialHTML(v, { datos: await estadoDatosInvitado(v) }));
+    res.type('html').send(paginaCredencialHTML(v, { datos, pase }));
   } catch (e) {
     res.status(500).send('Error al generar la credencial');
   }

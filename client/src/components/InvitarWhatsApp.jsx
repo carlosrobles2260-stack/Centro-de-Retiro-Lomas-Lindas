@@ -10,20 +10,26 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { enviarPorWhatsApp, esAndroid } from '../lib/compartir.js';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
+import { ElegirDia, fechaLarga, hoyRD } from './DiaVisita.jsx';
 
 export const credencialUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
 
+// Cómo guardar el código (va en los mensajes de WhatsApp a los invitados).
+export const COMO_GUARDAR = 'Hazle una captura de pantalla al código y muéstrala en la garita con tu cédula: así entras aunque no tengas internet.';
+
 // Texto del mensaje de WhatsApp para una invitación sin nombre.
-export function mensajeInvitacion(codigo, acompanantes = 0) {
+export function mensajeInvitacion(codigo, acompanantes = 0, fecha = null) {
   const n = Number(acompanantes) || 0;
   const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
-  return `Hola 👋, te invito al Centro de Retiro Lomas Lindas.${con} Abre este enlace, escribe tu nombre y tu cédula y toca «Guardar»: ahí aparece tu código para entrar. ${credencialUrl(codigo)}`;
+  const dia = fecha ? ` el ${fechaLarga(fecha)}` : '';
+  return `Hola 👋, te invito al Centro de Retiro Lomas Lindas${dia}.${con} Abre este enlace, escribe tu nombre y tu cédula y toca «Guardar»: ahí aparece tu código para entrar. ${COMO_GUARDAR} ${credencialUrl(codigo)}`;
 }
 
 
 export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   const [abierto, setAbierto] = useState(false);
   const [personas, setPersonas] = useState(0);
+  const [dia, setDia] = useState(hoyRD);
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(null); // { codigo, acompanantes }
   const [resultado, setResultado] = useState(null); // cómo terminó el envío (ver enviarPorWhatsApp)
@@ -31,14 +37,14 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
 
   async function mandar(datos) {
     setResultado(null);
-    setResultado(await enviarPorWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes), { alVolver: alCrear }));
+    setResultado(await enviarPorWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes, datos.fecha), { alVolver: alCrear }));
   }
 
   async function enviar() {
     setEnviando(true); setError(null);
     try {
-      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas });
-      const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0 };
+      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas, fecha_visita: dia });
+      const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0, fecha: r.fecha_visita || dia };
       setListo(datos);
       alCrear?.();
       setEnviando(false);
@@ -47,7 +53,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
     finally { setEnviando(false); }
   }
 
-  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setAbierto(false); setError(null); }
+  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setDia(hoyRD()); setAbierto(false); setError(null); }
 
   if (!abierto) {
     return (
@@ -86,6 +92,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   return (
     <div className="card inv-wa-panel">
       <p className="inv-wa-tit">📲 Invitar por WhatsApp</p>
+      <ElegirDia valor={dia} onChange={setDia} />
       <p className="inv-wa-texto">¿Cuántas personas vienen <strong>además</strong> de tu invitado?</p>
       <div className="inv-wa-contador">
         <button type="button" aria-label="Menos" onClick={() => setPersonas((n) => Math.max(0, n - 1))} disabled={personas === 0}>−</button>

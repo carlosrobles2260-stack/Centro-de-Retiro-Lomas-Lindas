@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ocultarDocumento } from './documento.js';
+import { fechaLarga } from './paseOffline.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOGO_PATH = path.join(__dirname, 'assets', 'logo.png');
@@ -27,9 +28,13 @@ export function generarQrBuffer(codigo) {
 }
 
 // Página web pública de la credencial (para abrir desde un enlace / WhatsApp).
-// El QR es DINÁMICO: la imagen se renueva sola cada pocos segundos (pase de
-// corta vida), de modo que una captura de pantalla caduca y no se reutiliza.
-export function paginaCredencialHTML(v, { datos = null } = {}) {
+// `pase` dice qué QR lleva (v115):
+//  - { modo: 'dia', dia, qr, vencida }: invitado. QR FIJO de su día: sirve en
+//    captura, foto o papel, sin internet.
+//  - { modo: 'offline', l, c, k }: empleado o familiar. El QR cambia solo cada
+//    30 s y lo crea el propio celular, aunque no tenga señal.
+//  - sin `pase`: QR que cambia, pedido al servidor (como antes de v115).
+export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   const logo = logoDataUrl();
   const cod = encodeURIComponent(v.codigo || '');
   // Invitación por WhatsApp sin nombre: primero sus datos; el QR llega después.
@@ -53,6 +58,13 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   .sub { color: #5d6b63; font-size: 13px; margin-bottom: 8px; }
   .qrbox { width: min(240px, 68vw, 34vh); width: min(240px, 68vw, 34dvh); margin: 0 auto; }
   .qr { width: 100%; height: auto; aspect-ratio: 1; display: block; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  /* Pase fijo del invitado: el día en grande y cómo guardarlo. */
+  .dia { margin: 2px 0 8px; background: #e8f3ec; color: #1f2a24; border-radius: 12px; padding: 8px; font-size: 15px; font-weight: 800; }
+  .dia small { display: block; font-size: 12px; font-weight: 600; color: #2f6e4f; }
+  .captura { margin-top: 8px; background: #fff7e6; color: #7a4a00; border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 700; }
+  .guardar-qr { display: block; margin: 8px auto 0; background: #2f6e4f; color: #fff; text-decoration: none; border-radius: 10px; padding: 10px; font-size: 15px; font-weight: 800; }
+  .vencida { background: #fde8e8; color: #9b1c1c; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 700; margin: 8px 0; }
   /* «en vivo» va DEBAJO del QR: encima tapaba una esquina de referencia del
      código y el lector de la garita no podía leerlo. */
   .vivo { margin-top: 4px; font-size: 11px; color: #2f6e4f; font-weight: 700; }
@@ -96,14 +108,7 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   ${formularioDatos(datos, v)}
 </div></body></html>`;
   }
-  return `${cabeza}  <div class="sub">${v.es_empleado ? 'Credencial de empleado' : 'Credencial de visitante'}</div>
-  <div class="qrbox">
-    <img class="qr" id="qr" src="/pase/${cod}.png" alt="Código QR dinámico" />
-    <div class="vivo"><span></span>en vivo</div>
-  </div>
-  <div id="sin-senal" class="sin-senal">⚠ Este código ya venció porque el celular no tiene internet.<br />Conéctate a datos o Wi-Fi y toca:
-    <button type="button" id="actualizar">🔄 Actualizar código</button></div>
-  ${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
+  const datosPersona = `${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
   <div class="nombre">${escape(v.nombre)}</div>
   <!-- La credencial es un enlace público (se comparte por WhatsApp): la cédula sale oculta. -->
   <div class="dato" style="text-transform:capitalize">${escape(v.tipo || '')}${v.documento ? ' · ' + escape(ocultarDocumento(v.documento)) : ''}</div>
@@ -112,36 +117,156 @@ export function paginaCredencialHTML(v, { datos = null } = {}) {
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:8px;font-weight:700;color:#1f2a24">👥 Viene con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
   ${v.placa_vehiculo ? `<div class="dato" style="margin-top:4px;font-weight:700;color:#1f2a24">🚗 Vehículo: ${escape(v.placa_vehiculo)}</div>` : ''}
   ${v.dependientes?.length ? `<div class="dato" style="margin-top:8px">Puede entrar con: ${v.dependientes.map((d) => escape(d.nombre) + (d.parentesco ? ' (' + escape(d.parentesco) + ')' : '')).join(', ')}</div>` : ''}
-  ${formularioDatos(datos, v)}
-  <p class="dato" style="margin-top:10px;font-size:12px">Presenta este código en la entrada. Se renueva solo; una captura de pantalla no sirve.</p>
+  ${formularioDatos(datos, v)}`;
+
+  // Invitado: QR fijo de su día.
+  if (pase?.modo === 'dia') {
+    const dia = fechaLarga(pase.dia);
+    const qr = pase.vencida
+      ? `<div class="vencida">📅 Esta invitación era para el ${escape(dia)} y ya pasó.<br />Pide a quien te invitó que cambie el día en su portal y te reenvíe este enlace.</div>`
+      : `<div class="dia">📅 Válido solo el ${escape(dia)}<small>Para entrar ese día</small></div>
+  <div class="qrbox"><img class="qr" src="${pase.qr}" alt="Código QR de tu invitación" /></div>
+  <div class="captura">📸 Hazle una <u>captura de pantalla</u> a este código: así entras aunque no tengas internet en la garita.</div>
+  <a class="guardar-qr" href="${pase.qr}" download="pase-lomas-lindas-${escape(pase.dia)}.png">⬇️ Guardar el QR en mis fotos</a>`;
+    return `${cabeza}  <div class="sub">Credencial de visitante</div>
+  ${qr}
+  ${datosPersona}
+  <p class="dato" style="margin-top:10px;font-size:12px">Presenta este código en la entrada junto con tu cédula. Sirve para entrar una vez ese día; para salir, siempre.</p>
+</div></body></html>`;
+  }
+
+  // Empleado o familiar: QR que cambia solo, hecho en el celular (sin internet).
+  const offline = pase?.modo === 'offline' ? { l: pase.l, c: pase.c, k: pase.k, paso: pase.paso } : null;
+  return `${cabeza}  <div class="sub">${v.es_empleado ? 'Credencial de empleado' : 'Credencial de visitante'}</div>
+  <div class="qrbox">
+    <div class="qr" id="qr-svg" role="img" aria-label="Código QR que cambia solo"${offline ? '' : ' hidden'}></div>
+    <img class="qr" id="qr" ${offline ? 'hidden' : `src="/pase/${cod}.png"`} alt="Código QR dinámico" />
+    <div class="vivo"><span></span>en vivo${offline ? ' · funciona sin internet' : ''}</div>
+  </div>
+  <div id="sin-senal" class="sin-senal">⚠ Este código ya venció porque el celular no tiene internet.<br />Conéctate a datos o Wi-Fi y toca:
+    <button type="button" id="actualizar">🔄 Actualizar código</button></div>
+  ${datosPersona}
+  <p class="dato" style="margin-top:10px;font-size:12px">Presenta este código en la entrada. Cambia solo cada 30 segundos y funciona sin internet; una foto o captura no sirve.${offline ? ' Abre este enlace una vez con internet y después ábrelo igual sin señal.' : ''}</p>
 </div>
+${offline ? '<script src="/credencial/qr.js"></script>' : ''}
 <script>
-  // Renueva el QR periódicamente (el pase caduca en menos de un minuto).
-  // El QR nuevo se descarga aparte y solo se cambia cuando llegó bien: si el
-  // celular se queda sin señal, se avisa en grande en vez de mostrar un QR
-  // vencido que la garita rechaza sin que el invitado sepa por qué.
+  var P = ${JSON.stringify(offline).replace(/</g, '\\u003c')};
   var img = document.getElementById('qr');
+  var svgBox = document.getElementById('qr-svg');
   var vivo = document.querySelector('.vivo');
   var aviso = document.getElementById('sin-senal');
-  var ultimoBien = Date.now();
-  function marcar() {
-    var vencido = Date.now() - ultimoBien > 40000;
-    img.style.opacity = vencido ? '0.15' : '1';
-    img.style.filter = vencido ? 'blur(6px)' : 'none';
-    vivo.style.visibility = vencido ? 'hidden' : 'visible';
-    aviso.style.display = vencido ? 'block' : 'none';
+
+  // Respaldo (celular muy viejo o sin clave): el QR se pide al servidor y
+  // necesita internet. Si no llega, se avisa en grande.
+  function modoServidor() {
+    svgBox.hidden = true; img.hidden = false;
+    var ultimoBien = Date.now();
+    function marcar() {
+      var vencido = Date.now() - ultimoBien > 40000;
+      img.style.opacity = vencido ? '0.15' : '1';
+      img.style.filter = vencido ? 'blur(6px)' : 'none';
+      vivo.style.visibility = vencido ? 'hidden' : 'visible';
+      aviso.style.display = vencido ? 'block' : 'none';
+    }
+    function renovar() {
+      var nueva = new Image();
+      nueva.onload = function () { img.src = nueva.src; ultimoBien = Date.now(); marcar(); };
+      nueva.onerror = marcar;
+      nueva.src = '/pase/${cod}.png?t=' + Date.now();
+    }
+    renovar();
+    setInterval(renovar, 15000);
+    setInterval(marcar, 2000);
+    document.getElementById('actualizar').addEventListener('click', renovar);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { marcar(); renovar(); } });
   }
-  function renovar() {
-    var nueva = new Image();
-    nueva.onload = function () { img.src = nueva.src; ultimoBien = Date.now(); marcar(); };
-    nueva.onerror = marcar;
-    nueva.src = '/pase/${cod}.png?t=' + Date.now();
+
+  // Pase sin internet: con la clave de esta credencial, el celular crea un
+  // código nuevo cada 30 s (mismo cálculo que comprueba la garita).
+  function modoSinInternet() {
+    var dif = 0; // diferencia entre la hora del celular y la del servidor
+    try { dif = Number(localStorage.getItem('ll_hora_dif')) || 0; } catch (e) {}
+    var clave = null, ultimaN = -1;
+    function aBytes(b64u) {
+      var b = atob(b64u.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64u.length + 3) % 4));
+      var u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u;
+    }
+    function aTexto(buf) {
+      var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+      return btoa(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+    }
+    function pintar(forzar) {
+      if (!clave) return;
+      var n = Math.floor((Date.now() + dif) / 1000 / P.paso);
+      if (n === ultimaN && !forzar) return;
+      ultimaN = n;
+      var base = P.l + '.' + P.c + '.' + n;
+      crypto.subtle.sign('HMAC', clave, new TextEncoder().encode(base)).then(function (f) {
+        window.QRCodeLL.toString('LL1.' + base + '.' + aTexto(f).slice(0, 16), { type: 'svg', margin: 1 }, function (err, svg) {
+          if (!err) svgBox.innerHTML = svg;
+        });
+      });
+    }
+    function sincronizar() {
+      var t0 = Date.now();
+      fetch('/pase/hora', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        dif = j.ahora - (t0 + Date.now()) / 2;
+        try { localStorage.setItem('ll_hora_dif', String(Math.round(dif))); } catch (e) {}
+        pintar(true);
+      }).catch(function () {});
+    }
+    crypto.subtle.importKey('raw', aBytes(P.k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      .then(function (k) { clave = k; pintar(true); setInterval(pintar, 1000); })
+      .catch(modoServidor);
+    sincronizar();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { sincronizar(); pintar(true); } });
+    // Guarda esta credencial en el celular para abrirla aunque no haya señal.
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/credencial/sw.js', { scope: '/credencial/' }).catch(function () {});
+    // Y se guarda ya mismo (la primera visita aún no pasa por el service worker).
+    if (window.caches && navigator.onLine !== false) {
+      caches.open('ll-credencial-v1').then(function (c) { return c.addAll([location.pathname, '/credencial/qr.js']); }).catch(function () {});
+    }
   }
-  setInterval(renovar, 15000);
-  setInterval(marcar, 2000);
-  document.getElementById('actualizar').addEventListener('click', renovar);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { marcar(); renovar(); } });
+
+  if (P && window.crypto && crypto.subtle && window.TextEncoder && window.QRCodeLL) modoSinInternet();
+  else modoServidor();
 </script></body></html>`;
+}
+
+// «Service worker» de las credenciales: guarda cada credencial abierta (y la
+// librería del QR) para que se abra aunque el celular no tenga señal en la
+// garita. Siempre intenta primero internet (para ver los cambios del día).
+export function swCredencialJS() {
+  return `// Lomas Lindas: credenciales sin internet (v115)
+var CACHE = 'll-credencial-v1';
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var u = new URL(req.url);
+  if (u.origin !== self.location.origin) return;
+  var esPagina = /^\\/credencial\\/LL-[A-Za-z0-9]+$/.test(u.pathname);
+  if (!esPagina && u.pathname !== '/credencial/qr.js') return;
+  e.respondWith(new Promise(function (resolver) {
+    var listo = false;
+    function desdeCache() {
+      return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || null; });
+    }
+    // Señal débil: si internet no responde en 4 s, se usa lo guardado.
+    var espera = setTimeout(function () {
+      desdeCache().then(function (r) { if (r && !listo) { listo = true; resolver(r); } });
+    }, 4000);
+    fetch(req).then(function (r) {
+      if (r.ok) { var copia = r.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }
+      if (!listo) { listo = true; clearTimeout(espera); resolver(r); }
+    }).catch(function () {
+      clearTimeout(espera);
+      desdeCache().then(function (r) { if (!listo) { listo = true; resolver(r || Response.error()); } });
+    });
+  }));
+});
+`;
 }
 
 // Cuadro para que el invitado complete su cédula y la placa (o «✓ listos»).
@@ -255,17 +380,21 @@ function formularioDatos(datos, v) {
   </script>`;
 }
 
-// Cuerpo HTML del correo con la credencial. No lleva QR fijo: la garita solo
-// acepta el pase «en vivo» que se abre con el botón.
+// Cuerpo HTML del correo con la credencial. No lleva el QR: se abre con el
+// botón (el del invitado vale solo su día; el de los demás cambia solo).
 export function emailCredencialHTML(v, urlPublica) {
+  const invitado = v.tipo === 'invitado';
   return `<div style="font-family:system-ui,sans-serif;max-width:360px;margin:auto;text-align:center;border:1px solid #dfe4e0;border-radius:14px;padding:24px">
     <img src="cid:logo" alt="Lomas Lindas" width="150" style="display:block;margin:0 auto 6px" />
     <p style="color:#5d6b63;font-size:13px;margin:0 0 16px">Tu credencial de visitante</p>
     <p style="font-size:20px;font-weight:700;color:#1f2a24;margin:0 0 2px">${escape(v.nombre)}</p>
     <p style="color:#5d6b63;margin:0;text-transform:capitalize">${escape(v.tipo || '')}</p>
     ${urlPublica ? `<p style="margin:18px 0 6px"><a href="${urlPublica}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:14px 22px;border-radius:10px">Abrir mi pase de entrada</a></p>` : ''}
-    <p style="color:#1f2a24;font-size:14px;margin-top:14px">Al llegar a la garita, abre tu pase y muestra el código que dice <b>«en vivo»</b>. Se renueva solo: <b>una foto o captura no sirve</b>.</p>
-    <p style="color:#5d6b63;font-size:13px;margin-top:10px">Necesitas internet en el celular al llegar. Si no tienes señal, dile tu nombre al guardia.</p>
+    ${invitado
+      ? `<p style="color:#1f2a24;font-size:14px;margin-top:14px">Abre tu pase antes de venir y <b>hazle una captura de pantalla</b> al código: así entras aunque no tengas internet. Vale solo el día de tu visita.</p>
+    <p style="color:#5d6b63;font-size:13px;margin-top:10px">En la garita muestra el código y tu cédula.</p>`
+      : `<p style="color:#1f2a24;font-size:14px;margin-top:14px">Abre tu pase una vez con internet. Después funciona <b>sin internet</b>: el código cambia solo cada 30 segundos, así que una foto o captura no sirve.</p>
+    <p style="color:#5d6b63;font-size:13px;margin-top:10px">Si tienes algún problema en la garita, dile tu nombre al guardia.</p>`}
   </div>`;
 }
 

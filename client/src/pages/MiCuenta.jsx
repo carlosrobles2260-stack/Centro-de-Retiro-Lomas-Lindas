@@ -15,7 +15,8 @@ import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
-import InvitarWhatsApp, { mensajeInvitacion } from '../components/InvitarWhatsApp.jsx';
+import InvitarWhatsApp, { mensajeInvitacion, COMO_GUARDAR } from '../components/InvitarWhatsApp.jsx';
+import { ElegirDia, DiaCorregible, fechaLarga, hoyRD } from '../components/DiaVisita.jsx';
 import VisorCredencial from '../components/VisorCredencial.jsx';
 import { EnlaceVisor } from '../components/Visor.jsx';
 import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
@@ -23,6 +24,7 @@ import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.j
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
+import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
 
 const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -114,39 +116,69 @@ function GrupoCategoria({ categoria, docs, fundamento, estatutoHref }) {
   );
 }
 
-// Pase de acceso del propietario: QR dinámico que se renueva solo (una captura
-// de pantalla caduca). Se presenta en el portón para levantar la barrera.
+// Pase de acceso del residente: QR que cambia solo cada 30 s (una captura
+// caduca). Desde v115 el propio celular lo crea, aunque no tenga señal en el
+// portón: solo necesita abrir esta pantalla con internet una vez.
 function PaseAcceso() {
-  const [pase, setPase] = useState(null);
+  const { usuario } = useAuth();
+  const llave = `ll_pase_offline_${usuario?.id || ''}`;
+  const [pase, setPase] = useState(() => leerGuardado(llave));
+  const [qr, setQr] = useState(null);
   const [error, setError] = useState(null);
   const [ultimoBien, setUltimoBien] = useState(0);
   const [ahora, setAhora] = useState(() => Date.now());
+  const sinInternet = !!pase?.offline && puedeSinInternet();
 
-  const cargar = useCallback(() => api.get('/acceso/mi-qr')
-    .then((p) => { setPase(p); setError(null); setUltimoBien(Date.now()); })
-    .catch((e) => setError(e.message)), []);
+  const cargar = useCallback(() => {
+    const t0 = Date.now();
+    return api.get('/acceso/mi-qr')
+      .then((p) => {
+        // Diferencia entre la hora del servidor y la del celular (si está mal, se corrige).
+        const dif = p.ahora ? Math.round(p.ahora - (t0 + Date.now()) / 2) : 0;
+        setPase({ ...p, dif }); setError(null); setUltimoBien(Date.now());
+        if (p.offline) guardar(llave, { titular: p.titular, detalle: p.detalle, offline: p.offline, dif });
+      })
+      .catch((e) => setError(e.message));
+  }, [llave]);
 
+  // Con internet: se actualizan los datos (cada 15 s en el modo anterior; cada
+  // 5 min cuando el celular crea su propio código).
   useEffect(() => {
     cargar();
-    // Renueva el pase antes de que caduque (ttl ~45 s).
-    const id = setInterval(cargar, 15000);
+    const id = setInterval(cargar, sinInternet ? 300000 : 15000);
     const reloj = setInterval(() => setAhora(Date.now()), 2000);
     const onVis = () => { if (!document.hidden) { setAhora(Date.now()); cargar(); } };
     document.addEventListener('visibilitychange', onVis);
     return () => { clearInterval(id); clearInterval(reloj); document.removeEventListener('visibilitychange', onVis); };
-  }, [cargar]);
+  }, [cargar, sinInternet]);
 
-  if (!pase && error) return <div className="card"><p className="descripcion">No se pudo generar tu pase. {error} Revisa que el celular tenga internet y vuelve a abrir esta pantalla.</p></div>;
-  if (!pase) return <div className="card"><div className="cargando">Generando pase...</div></div>;
+  // Sin internet: un código nuevo cada 30 s, hecho aquí mismo.
+  useEffect(() => {
+    if (!sinInternet) return undefined;
+    let ultima = -1, vivo = true;
+    const pintar = () => {
+      const n = ventanaActual(pase.offline, pase.dif || 0);
+      if (n === ultima) return;
+      ultima = n;
+      qrDeVentana(pase.offline, n).then((d) => { if (vivo) setQr(d); }).catch(() => {});
+    };
+    pintar();
+    const id = setInterval(pintar, 1000);
+    return () => { vivo = false; clearInterval(id); };
+  }, [sinInternet, pase?.offline?.k, pase?.dif]);
 
-  // Sin señal, el QR deja de renovarse y la garita lo rechaza: se avisa en grande.
+  if (!pase && error) return <div className="card"><p className="descripcion">No se pudo generar tu pase. {error} Abre esta pantalla una vez con internet (datos o Wi-Fi); después funciona aunque no tengas señal.</p></div>;
+  if (!pase || (sinInternet && !qr)) return <div className="card"><div className="cargando">Generando pase...</div></div>;
+
+  // Modo anterior (celular sin la clave): sin señal el QR deja de renovarse y
+  // la garita lo rechaza, así que se avisa en grande.
   const ttl = Number(pase.ttl) || 45;
-  const vencido = ahora - ultimoBien > (ttl - 5) * 1000;
+  const vencido = !sinInternet && ahora - ultimoBien > (ttl - 5) * 1000;
 
   return (
     <div className="card mc-pase">
       <div className="mc-pase-qr">
-        <img src={pase.qr} alt="Pase de acceso (QR dinámico)" style={{ opacity: vencido ? 0.15 : 1, filter: vencido ? 'blur(6px)' : 'none' }} />
+        <img src={sinInternet ? qr : pase.qr} alt="Pase de acceso (QR que cambia solo)" style={{ opacity: vencido ? 0.15 : 1, filter: vencido ? 'blur(6px)' : 'none' }} />
         {!vencido && <span className="mc-pase-vivo"><i></i>en vivo</span>}
       </div>
       {vencido && (
@@ -158,7 +190,8 @@ function PaseAcceso() {
       <div className="mc-pase-info">
         <strong>{pase.titular}</strong>
         {pase.detalle && <div className="mc-perfil-carnet">{pase.detalle}</div>}
-        <p className="descripcion">Presenta este código en el portón para entrar. Se <strong>renueva solo</strong> cada pocos segundos, así que una captura de pantalla no sirve. No lo compartas: tu acceso queda registrado y no permite reingresar sin haber salido.</p>
+        {sinInternet && <div className="mc-pase-sin-red">📶 Funciona sin internet{error ? ' (ahora mismo no tienes señal, pero tu código sirve igual)' : ''}</div>}
+        <p className="descripcion">Presenta este código en el portón para entrar. <strong>Cambia solo</strong> cada 30 segundos, así que una captura de pantalla no sirve. No lo compartas: tu acceso queda registrado y no permite reingresar sin haber salido.</p>
       </div>
     </div>
   );
@@ -373,7 +406,7 @@ function AcompanantesCorregibles({ ruta, valor, alGuardar }) {
 
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
-  const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
+  const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
   const [nuevo, setNuevo] = useState(null);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -405,8 +438,8 @@ function AutorizarInvitado() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono });
-      setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '' });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono, fecha: r.fecha_visita || form.fecha_visita });
+      setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
       cargar();
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
@@ -422,12 +455,13 @@ function AutorizarInvitado() {
     setEnvio(null);
     setEnvio(avisoEnvio(await enviarPorWhatsApp(texto, { telefono: numeroWhatsApp(telefono) || '', alVolver: cargar }), que));
   }
-  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '') {
+  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '', fecha = null) {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
     const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del auto para entrar más rápido.' : '';
-    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${con}${completa} Preséntala en la entrada: ${credUrl(codigo)}`;
+    const dia = fecha ? ` Vale solo el ${fechaLarga(fecha)}.` : '';
+    const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${dia}${con}${completa} Abre el enlace: ${COMO_GUARDAR} ${credUrl(codigo)}`;
     enviar(texto, telefono);
   }
   function copiar(codigo) {
@@ -451,6 +485,7 @@ function AutorizarInvitado() {
           <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><input id="inv-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
+        <ElegirDia valor={form.fecha_visita} onChange={(f) => set('fecha_visita', f)} />
         <div className="campo">
           <label>¿Cuántas personas vienen con él o ella? (sin contarlo)</label>
           <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
@@ -464,7 +499,7 @@ function AutorizarInvitado() {
           <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono, nuevo.fecha)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
             <button type="button" className="secundario" onClick={() => setViendo({ codigo: nuevo.codigo, titulo: `Credencial de ${nuevo.nombre}` })}>Ver credencial</button>
           </div>
@@ -487,6 +522,7 @@ function AutorizarInvitado() {
                 {/* Las etiquetas van en su propia línea, separadas del nombre. */}
                 <div className="mc-inv-etiquetas">
                     <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
+                    <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
                     {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
                     {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
                 </div>
@@ -494,8 +530,8 @@ function AutorizarInvitado() {
               </div>
               <div className="mc-inv-item-acc">
                 <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
-                  ? enviar(mensajeInvitacion(v.codigo, v.acompanantes), '', 'la invitación')
-                  : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono))}>WhatsApp</button>
+                  ? enviar(mensajeInvitacion(v.codigo, v.acompanantes, v.fecha_visita), '', 'la invitación')
+                  : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono, v.fecha_visita))}>WhatsApp</button>
                 <button type="button" className="secundario chico"
                   onClick={() => setViendo({ codigo: v.codigo, titulo: Number(v.nombre_pendiente) === 1 ? 'Invitación (esperando sus datos)' : `Credencial de ${v.nombre}` })}>Ver</button>
                 <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
@@ -980,9 +1016,16 @@ export default function MiCuenta() {
     return v || 'inicio';
   });
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [sinRed, setSinRed] = useState(false); // abierto sin internet (p. ej. en el portón)
 
   useEffect(() => {
-    api.get('/mi-cuenta').then(setDatos).catch((e) => setError(e.message));
+    const cargarDatos = () => api.get('/mi-cuenta')
+      .then((d) => { setDatos(d); setError(null); setSinRed(false); })
+      .catch((e) => { if (e.sinConexion) setSinRed(true); else setError(e.message); });
+    cargarDatos();
+    // Cuando vuelve la señal, se carga lo que faltaba.
+    window.addEventListener('online', cargarDatos);
+    return () => window.removeEventListener('online', cargarDatos);
   }, []);
 
   // «Atrás» del celular: de una sección vuelve al Inicio (antes cerraba la app).
@@ -1084,7 +1127,24 @@ export default function MiCuenta() {
       <main className="mc-main">
         {error && <p className="error">{error}</p>}
         <p className="mc-version-pie">Versión {VERSION}</p>
-        {!datos ? (
+        {!datos && sinRed ? (
+          // Sin internet: el pase de acceso funciona igual (lo crea el celular).
+          vista === 'pase' ? (
+            <>
+              <div className="mc-vista-cab">
+                <button type="button" className="mc-volver" onClick={() => ir('inicio')} aria-label="Volver al inicio">← Inicio</button>
+                <h2 className="mc-vista-tit">Mi pase de acceso</h2>
+              </div>
+              <PaseAcceso />
+            </>
+          ) : (
+            <div className="card mc-sin-red">
+              <strong>📶 Estás sin internet</strong>
+              <p className="descripcion">Tu pase de acceso funciona igual, sin señal. Lo demás del portal aparecerá cuando vuelva el internet.</p>
+              <button type="button" className="primario" onClick={() => ir('pase')}>🎫 Abrir mi pase de acceso</button>
+            </div>
+          )
+        ) : !datos ? (
           <div className="cargando">Cargando...</div>
         ) : (
           <>

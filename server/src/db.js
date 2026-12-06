@@ -882,6 +882,11 @@ if (!(await tieneColumna('visitantes', 'datos_invitado_en'))) {
 if (!(await tieneColumna('visitantes', 'nombre_pendiente'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN nombre_pendiente INTEGER NOT NULL DEFAULT 0');
 }
+// Día de la visita del invitado (aaaa-mm-dd). Su QR fijo vale solo ese día.
+// Vacío (invitaciones anteriores): el QR que se ve vale solo el día en que se abre.
+if (!(await tieneColumna('visitantes', 'fecha_visita'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN fecha_visita TEXT');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

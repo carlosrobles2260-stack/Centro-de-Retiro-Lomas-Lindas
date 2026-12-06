@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db, { generarCodigo } from '../db.js';
+import db, { generarCodigo, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
@@ -17,6 +17,23 @@ const MAX_ACOMPANANTES = 60;
 // Cada aviso dice qué hacer, para que el propietario lo resuelva solo
 // (sin llamar a la administración).
 const DEMASIADOS = `El máximo por invitación es ${MAX_ACOMPANANTES} acompañantes. ¿Son más (un autobús grande)? Pon ${MAX_ACOMPANANTES} en esta invitación y crea otra para el resto, por ejemplo a nombre del chofer o de otro responsable del grupo.`;
+// Día de la visita del invitado: su QR fijo vale solo ese día. Se puede
+// invitar con hasta MAX_DIAS_ANTES de anticipación.
+const MAX_DIAS_ANTES = 90;
+function revisarFechaVisita(valor) {
+  if (valor === undefined || valor === null || valor === '') return { valor: hoyRD() };
+  const f = String(valor).slice(0, 10);
+  const d = new Date(`${f}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== f) {
+    return { error: 'No se entendió el día de la visita. Elige «Hoy», «Mañana» u otro día en el calendario.' };
+  }
+  const hoy = hoyRD();
+  if (f < hoy) return { error: 'Ese día ya pasó. Elige «Hoy» o un día que venga.' };
+  const limite = new Date(Date.parse(`${hoy}T12:00:00Z`) + MAX_DIAS_ANTES * 864e5).toISOString().slice(0, 10);
+  if (f > limite) return { error: `Solo se puede invitar con hasta ${MAX_DIAS_ANTES} días de anticipación. Elige un día más cercano; después puedes cambiarlo con «Cambiar día».` };
+  return { valor: f };
+}
+
 const SIN_PROPIEDAD = 'Tu cuenta todavía no está unida a tu casa, por eso no puedes hacer esto aún. Escríbele a la administración para que la una (sus datos están en el menú ☰, en «Contactos de interés»).';
 
 // GET /api/mi-cuenta  -> portal del residente (propietario o inquilino).
@@ -100,7 +117,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
@@ -133,14 +150,16 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (acompanantes > MAX_ACOMPANANTES) {
     return res.status(400).json({ error: DEMASIADOS });
   }
+  const fecha = revisarFechaVisita(req.body?.fecha_visita);
+  if (fecha.error) return res.status(400).json({ error: fecha.error });
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? null : (telefono || null), propId,
-      porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0]
+      porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0, fecha.valor]
   );
-  res.status(201).json({ id: info.lastID, codigo, acompanantes });
+  res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor });
 }));
 
 // DELETE /api/mi-cuenta/invitados/:id -> el propietario revoca una credencial suya.
@@ -190,6 +209,24 @@ router.put('/invitados/:id/acompanantes', requiereRol('propietario', 'inquilino'
   );
   if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.' });
   res.json({ ok: true, acompanantes: n });
+}));
+
+// PUT /api/mi-cuenta/invitados/:id/fecha  { fecha_visita }
+// Cambia el día de la visita (p. ej., venía el sábado y ahora viene el
+// domingo). El enlace es el mismo, pero el QR cambia: hay que reenviárselo
+// para que haga una captura nueva (la del día anterior ya no vale).
+router.put('/invitados/:id/fecha', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  if (!req.body?.fecha_visita) return res.status(400).json({ error: 'Elige el día de la visita: «Hoy», «Mañana» u otro día en el calendario.' });
+  const fecha = revisarFechaVisita(req.body.fecha_visita);
+  if (fecha.error) return res.status(400).json({ error: fecha.error });
+  const info = await db.run(
+    `UPDATE visitantes SET fecha_visita = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'` + deQuien(req).sql,
+    [fecha.valor, req.params.id, propId, ...deQuien(req).params]
+  );
+  if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.' });
+  res.json({ ok: true, fecha_visita: fecha.valor });
 }));
 
 // ===== Núcleo familiar: cónyuge e hijos del residente (con credencial de acceso) =====

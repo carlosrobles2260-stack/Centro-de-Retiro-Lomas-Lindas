@@ -5,8 +5,9 @@
 // figura dentro.
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
-import db from './db.js';
+import db, { hoyRD } from './db.js';
 import { generarQrDataUrl } from './credencial.js';
+import { datosOffline, tokenDia, leerOffline, leerDia, fechaLarga } from './paseOffline.js';
 import { ocultarDocumento } from './documento.js';
 
 // Secreto propio del subsistema de acceso (independiente del login).
@@ -66,8 +67,27 @@ export async function generarPaseQr(tipo, codigo) {
   return { ...pase, qr: await generarQrDataUrl(pase.token) };
 }
 
-// Verifica el pase. Devuelve { tipo, codigo, jti } o lanza error.
+// Lo que el celular necesita para crear su pase sin internet (ver paseOffline.js).
+export function datosPaseOffline(tipo, codigo) {
+  if (!TIPOS[tipo] || !codigo) return null;
+  return datosOffline(SECRET, tipo, String(codigo));
+}
+
+// Texto del QR fijo de un invitado para un día (aaaa-mm-dd).
+export function textoPaseDia(codigo, fecha) {
+  return tokenDia(SECRET, String(codigo), fecha);
+}
+
+// Verifica el pase. Devuelve { tipo, codigo, jti } (y `dia` si es el pase fijo
+// de un invitado) o lanza error. Acepta los tres formatos:
+//  - LL1…  pase que cambia solo, creado en el celular sin internet;
+//  - LLD…  pase fijo del invitado, válido un solo día;
+//  - JWT   pase que cambia, creado por el servidor (versiones anteriores).
 export function verificarPase(token) {
+  const offline = leerOffline(SECRET, token);
+  if (offline) return offline;
+  const dia = leerDia(SECRET, token);
+  if (dia) return { tipo: 'visitante', codigo: dia.codigo, jti: null, dia: dia.dia };
   const p = jwt.verify(token, SECRET); // lanza si está expirado o alterado
   if (p.k !== 'acc' || !TIPOS[p.t] || !p.c) throw new Error('Pase no válido');
   return { tipo: p.t, codigo: String(p.c), jti: p.jti };
@@ -184,11 +204,13 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     const MANUAL = ' Si no puede, regístralo a mano: Visitas › «+ Registrar visita».';
     let msg;
     if (err?.name === 'TokenExpiredError') {
-      msg = 'Este QR ya venció (cada uno dura menos de un minuto; quizás el celular no tiene señal). Pide que abra su pase otra vez con internet y muestre el QR nuevo que dice «en vivo».' + MANUAL;
+      msg = 'Este QR ya venció. Si es una foto o una captura, no sirve: pide que abra su pase en el celular y muestre el código que cambia solo (no necesita internet). Si lo está mostrando en vivo, la hora de ese celular está atrasada: que abra el pase una vez con internet y se corrige solo.' + MANUAL;
+    } else if (err?.motivo === 'adelantado') {
+      msg = 'La hora de ese celular está adelantada y el QR no cuadra. Pide que abra su pase una vez con internet (la hora se corrige sola) y vuelva a mostrarlo.' + MANUAL;
     } else if (await esCodigoFijo(token)) {
-      msg = 'Ese QR es fijo (como el de un correo) y no abre el portón. Pide que abra su pase desde el enlace que le enviaron y muestre el QR que dice «en vivo».' + MANUAL;
+      msg = 'Ese QR es el código suelto de la credencial (como el de un correo viejo) y no abre el portón. Pide que abra su credencial desde el enlace que le enviaron y muestre el código que aparece ahí.' + MANUAL;
     } else {
-      msg = 'Este QR no es un pase de Lomas Lindas. Pide que abra su pase desde el enlace que le enviaron y muestre el QR que dice «en vivo».' + MANUAL;
+      msg = 'Este QR no es un pase de Lomas Lindas (o está alterado). Pide que abra su credencial desde el enlace que le enviaron y muestre el código que aparece ahí.' + MANUAL;
     }
     const e = new Error(msg); e.code = 'pase'; throw e;
   }
@@ -201,7 +223,10 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   // Antirreuso: el mismo pase (jti) no se acepta dos veces.
   if (pase.jti) {
     const usado = await db.get('SELECT id FROM accesos WHERE jti = ?', [pase.jti]);
-    if (usado) { const e = new Error('Este pase ya fue utilizado'); e.code = 'reuso'; throw e; }
+    if (usado) {
+      const e = new Error('Este código ya se usó hace un momento. Si es la misma persona, espera unos segundos a que el código cambie y vuelve a escanear. Si es otra persona con una foto del QR, no la dejes pasar.');
+      e.code = 'reuso'; throw e;
+    }
   }
 
   const sujeto = await resolverSujeto(pase.tipo, pase.codigo);
@@ -213,6 +238,9 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   }
 
   const dentro = await estaDentro(pase.tipo, sujeto.id);
+  // Pase fijo del invitado (captura o papel): vale solo su día y para entrar
+  // una vez. Para SALIR siempre vale, aunque ya sea otro día.
+  if (pase.dia) revisarPaseDia(pase, sujeto, dentro, punto);
   const direccion = dentro ? 'salida' : 'entrada';
 
   // Brazo a abrir: el que indique el escáner (su carril) o, por defecto, la dirección.
@@ -250,6 +278,33 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     documento_registrado: ocultarDocumento(documento),
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
+}
+
+// Reglas del pase fijo de un día (lanza con un mensaje que dice qué hacer).
+function revisarPaseDia(pase, sujeto, dentro, punto) {
+  const MANUAL = ' Si el propietario autoriza que entre, regístralo a mano: Visitas › «+ Registrar visita».';
+  const falla = (msg, code = 'pase') => { const e = new Error(msg); e.code = code; throw e; };
+  if (sujeto.tipo !== 'invitado') {
+    falla('Este QR fijo es solo para invitados. Pide que abra su credencial desde el enlace y muestre el código que cambia solo.' + MANUAL);
+  }
+  if (dentro) {
+    // Con una copia del QR, otra persona podría colarse «como salida» del
+    // invitado que ya está dentro: en el carril de entrada no se acepta.
+    if (punto === 'entrada') {
+      falla(`${sujeto.nombre} ya entró con este pase y todavía no ha salido. Si quien lo muestra es otra persona con una copia del QR, no la dejes pasar: compara el nombre con su cédula. Si es el invitado que se va, cambia arriba al carril «Salida» y escanea otra vez.`, 'reuso');
+    }
+    return; // salida: siempre se permite
+  }
+  const hoy = hoyRD();
+  if (pase.dia < hoy) {
+    falla(`Este pase era para el ${fechaLarga(pase.dia)} y ya venció. Pide al propietario que cambie el día en su portal (Invitados › «Cambiar día») y le reenvíe el enlace.` + MANUAL);
+  }
+  if (sujeto.fecha_visita && String(sujeto.fecha_visita).slice(0, 10) !== pase.dia) {
+    falla(`Este QR es de una fecha que ya no vale: el propietario cambió el día de la visita al ${fechaLarga(sujeto.fecha_visita)}. Pide que abra el enlace de su invitación otra vez y muestre el QR nuevo.` + MANUAL);
+  }
+  if (pase.dia > hoy) {
+    falla(`Este pase es para el ${fechaLarga(pase.dia)}. Hoy todavía no vale. Si debe entrar hoy, el propietario puede cambiar el día en su portal (Invitados › «Cambiar día») y reenviarle el enlace.` + MANUAL);
+  }
 }
 
 // Dirección sugerida (para mostrar en el escáner antes de confirmar).

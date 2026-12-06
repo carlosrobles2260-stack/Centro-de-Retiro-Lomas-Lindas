@@ -16,11 +16,19 @@ async function request(metodo, ruta, cuerpo) {
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`/api${ruta}`, {
-    method: metodo,
-    headers,
-    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`/api${ruta}`, {
+      method: metodo,
+      headers,
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+  } catch {
+    // Sin señal: el navegador no llegó al servidor (no es que la sesión venciera).
+    const err = new Error('Sin internet. Revisa los datos o el Wi-Fi del celular e inténtalo de nuevo.');
+    err.sinConexion = true;
+    throw err;
+  }
 
   if (res.status === 401) {
     setToken(null);
@@ -29,7 +37,8 @@ async function request(metodo, ruta, cuerpo) {
   }
 
   const texto = await res.text();
-  const datos = texto ? JSON.parse(texto) : null;
+  let datos = null;
+  try { datos = texto ? JSON.parse(texto) : null; } catch { datos = null; } // p. ej. página de error del proxy
   // Patrullero o jefe de garita fuera de su turno: la app pasa a la pantalla
   // «No está de servicio» (ver FueraDeTurno.jsx).
   if (res.status === 403 && datos?.codigo === 'fuera_de_turno') {

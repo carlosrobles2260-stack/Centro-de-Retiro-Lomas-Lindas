@@ -98,7 +98,8 @@ export default function Visitas() {
     // El QR en vivo trae un pase firmado (no el código fijo): el servidor
     // comprueba que sea auténtico y vigente y dice de quién es (sin gastarlo).
     let codigo = leido;
-    if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(String(leido || '').trim())) {
+    // Formatos: JWT (anterior), LL1… (cambia solo, sin internet) y LLD… (fijo de un día).
+    if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(String(leido || '').trim()) || /^LL[1D]\./.test(String(leido || '').trim())) {
       try {
         const r = await api.post('/acceso/resolver', { token: String(leido).trim() });
         if (r.tipo === 'propietario' || r.tipo === 'inquilino') {

@@ -3,6 +3,18 @@ import { api, setToken, getToken } from './api.js';
 
 const AuthContext = createContext(null);
 
+// Último usuario que entró en este celular (para abrir el portal sin internet).
+const USUARIO_KEY = 'll_usuario';
+function recordarUsuario(u) {
+  try {
+    if (u) localStorage.setItem(USUARIO_KEY, JSON.stringify(u));
+    else localStorage.removeItem(USUARIO_KEY);
+  } catch { /* sin almacenamiento */ }
+}
+function usuarioRecordado() {
+  try { return JSON.parse(localStorage.getItem(USUARIO_KEY) || 'null'); } catch { return null; }
+}
+
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -45,8 +57,15 @@ export function AuthProvider({ children }) {
     }
     api
       .get('/auth/me')
-      .then((d) => setUsuario(d.usuario))
-      .catch(() => setToken(null))
+      .then((d) => { setUsuario(d.usuario); recordarUsuario(d.usuario); })
+      .catch((e) => {
+        // Sin internet (p. ej. en el portón): se entra con el último usuario
+        // guardado en este celular, para que el pase de acceso siga sirviendo.
+        // Solo se cierra la sesión si el servidor dijo que no vale.
+        const guardado = e?.sinConexion ? usuarioRecordado() : null;
+        if (guardado) setUsuario({ ...guardado, sin_conexion: true });
+        else if (!e?.sinConexion) setToken(null);
+      })
       .finally(() => setCargando(false));
   }, []);
 
@@ -74,17 +93,20 @@ export function AuthProvider({ children }) {
     const { token, usuario } = await api.post('/auth/login', { email, password, recordar });
     setToken(token);
     setUsuario(usuario);
+    recordarUsuario(usuario);
   }
 
   function logout() {
     setToken(null);
     setUsuario(null);
+    recordarUsuario(null);
   }
 
   // Vuelve a leer el usuario del servidor (p. ej. tras cambiar la contraseña).
   async function recargarUsuario() {
     const d = await api.get('/auth/me');
     setUsuario(d.usuario);
+    recordarUsuario(d.usuario);
   }
 
   return (

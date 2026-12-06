@@ -1635,6 +1635,18 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 /* Aviso de un límite con la solución, para que el usuario lo resuelva solo. */
 .aviso-limite { background: #fff6dc; border-left: 4px solid #e3b505; border-radius: 8px; padding: 6px 10px; margin: 8px 0 0; font-size: .9rem; line-height: 1.35; color: #4a3b00; }
 /* Pase sin señal: el QR quedó vencido y se dice qué hacer. */
+.mc-sin-red { text-align: center; }
+.mc-sin-red .primario { width: 100%; margin-top: 8px; font-size: 17px; padding: 14px; }
+.mc-pase-sin-red { display: inline-block; margin: 6px 0 2px; background: #e8f3ec; color: #2f6e4f; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+/* Día de la visita del invitado (su QR fijo vale solo ese día). */
+.dia-visita { margin: 8px 0; }
+.dia-visita > span { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.dia-visita-opciones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dia-visita-opciones button { flex: 0 0 auto; padding: 8px 14px; font-weight: 700; }
+.dia-visita-opciones input[type=date] { width: auto; min-width: 150px; }
+.dia-visita-elegido { margin-top: 6px; font-size: 14px; color: #2f6e4f; font-weight: 700; }
+.dia-corregible { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dia-corregible .badge.rojo { background: #fde8e8; color: #9b1c1c; }
 .mc-pase-vencido { margin: 8px 0; background: #fde8e8; color: #9b1c1c; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; text-align: center; }
 .mc-pase-vencido button { display: block; width: 100%; margin-top: 8px; font-size: 16px; font-weight: 800; }
 /* Novedades de los proveedores («Llegó el hielo»): inicio del portal, directorio y oficina. */

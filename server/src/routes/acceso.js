@@ -4,7 +4,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
 import { normalizarDocumento, ocultarDocumento } from '../documento.js';
 import { puede } from '../permisos.js';
@@ -58,11 +58,20 @@ router.get('/mi-qr', ah(async (req, res) => {
       'SELECT u.nombre, p.propiedad FROM usuarios u LEFT JOIN propietarios p ON p.id = u.propietario_id WHERE u.id = ?',
       [req.usuario.id]
     );
-    return res.json({ titular: u?.nombre, detalle: ['Inquilino', u?.propiedad].filter(Boolean).join(' · '), ...(await generarPaseQr('inquilino', codigo)) });
+    return res.json({
+      titular: u?.nombre, detalle: ['Inquilino', u?.propiedad].filter(Boolean).join(' · '),
+      ...(await generarPaseQr('inquilino', codigo)),
+      offline: datosPaseOffline('inquilino', codigo), ahora: Date.now(),
+    });
   }
   const prop = await db.get('SELECT nombre, codigo FROM propietarios WHERE id = ?', [propId]);
-  if (!prop?.codigo) return res.status(404).json({ error: 'El propietario no tiene código de acceso.' });
-  res.json({ titular: prop.nombre, ...(await generarPaseQr('propietario', prop.codigo)) });
+  if (!prop?.codigo) return res.status(404).json({ error: 'Tu casa todavía no tiene código de acceso. Pídele a la administración que lo cree (menú ☰ › «Contactos de interés»).' });
+  // `offline`: con esto el celular crea su código cada 30 s aunque no tenga
+  // señal en el portón; `ahora` le corrige la hora si la tiene mal.
+  res.json({
+    titular: prop.nombre, ...(await generarPaseQr('propietario', prop.codigo)),
+    offline: datosPaseOffline('propietario', prop.codigo), ahora: Date.now(),
+  });
 }));
 
 // POST /api/acceso/registrar  { token }  -> valida el pase y registra entrada/salida.
