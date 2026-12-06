@@ -14,7 +14,7 @@ const MIEMBROS = [
   ['Vicepresidente', 'Gustavo Ortiz', 2],
   ['Secretario', 'Joel Lantigua', 3],
   ['Tesorero', 'Frank Abreu', 4],
-  ['Vocal', 'Ernesto Hansen', 5],
+  ['Vocal', 'Ernesto Jansen', 5], // JANSEN (antes decía «Hansen» por error)
   ['Vocal', 'Alejandro Meneses', 6],
   ['Vocal', 'Orlando Núñez', 7],
 ];

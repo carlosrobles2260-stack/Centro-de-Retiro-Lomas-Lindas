@@ -30,7 +30,9 @@ const ya = await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARC
 if (ya) { console.log('• arreglo de la Directiva ya aplicado antes. No se hace nada.'); process.exit(0); }
 
 // 1) Elimina los duplicados creados por el seed (dejan las tarjetas reales del usuario).
-const del = await db.run("DELETE FROM directiva WHERE tipo = 'directiva' AND nombre IN ('Francisco Abreu', 'Ernesto Jansen')");
+// (Ernesto Jansen ya no se borra: desde dic-2026 la galería usa ese nombre,
+// el correcto, y dejó de ser un duplicado. En producción esto ya corrió.)
+const del = await db.run("DELETE FROM directiva WHERE tipo = 'directiva' AND nombre IN ('Francisco Abreu')");
 console.log('duplicados eliminados:', del.changes || 0);
 
 // 2) Re-asigna por nombre exacto (cache-bust) a los que ya coinciden.

@@ -19,6 +19,7 @@ done
 SEEDS="
 seed-directiva.js
 seed-practica-propietarios.js
+seed-corregir-jansen.js
 seed-galeria-directiva.js
 seed-fotos-directiva.js
 seed-directiva-2026.js
