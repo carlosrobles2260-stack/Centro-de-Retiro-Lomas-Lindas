@@ -48,6 +48,7 @@ seed-proveedores-servicio.js
 seed-proveedores-correcciones.js
 seed-proveedor-christian-pizza.js
 seed-proveedor-little-caesars.js
+seed-proveedor-villa-lola.js
 seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
