@@ -96,6 +96,7 @@ seed-unir-ficha-carlos-265.js
 seed-pagos-2025-2027.js
 seed-cuotas-nov-dic-2026.js
 seed-miembros-directiva.js
+seed-relacion-titular.js
 "
 
 for SEED in $SEEDS; do

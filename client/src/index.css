@@ -1718,3 +1718,13 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 
 /* v122 · Recuperar contraseña: qué hacer si el correo no llega. */
 .login-card p.recuperar-ayuda { font-size: 14px; line-height: 1.45; background: var(--arena, #f6f1e7); border-radius: 8px; padding: 10px 12px; margin: 12px 0 0; color: var(--texto); }
+
+/* v123 · Ficha del propietario: cuentas con acceso a la propiedad. */
+.cuentas-acceso { background: var(--arena, #f6f1e7); border-radius: 10px; padding: 10px 12px; margin: 4px 0 14px; }
+.cuentas-acceso summary { cursor: pointer; font-weight: 600; }
+.cuentas-acceso ul { list-style: none; padding: 0; margin: 10px 0 6px; display: grid; gap: 8px; }
+.cuentas-acceso li { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 8px; padding: 8px 10px; flex-wrap: wrap; }
+.cuentas-acceso li.inactiva { opacity: .6; }
+.cuentas-acceso li small { display: block; color: var(--texto-suave); word-break: break-all; }
+.cuentas-acceso .nota-chica { margin: 6px 0 0; }
+button.enlace-cuentas { background: none; border: none; padding: 0; color: var(--verde); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; width: auto; box-shadow: none; }

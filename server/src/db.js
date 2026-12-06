@@ -854,6 +854,11 @@ if (!(await tieneColumna('usuarios', 'cargo_directiva'))) {
 if (!(await tieneColumna('usuarios', 'miembro_directiva'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN miembro_directiva INTEGER NOT NULL DEFAULT 0');
 }
+// Relación de una cuenta de propietario con el titular de la propiedad
+// (titular, cónyuge, hijo, apoderado…). Ver relacionTitular.js.
+if (!(await tieneColumna('usuarios', 'relacion_titular'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN relacion_titular TEXT');
+}
 // Acompañantes: cuántas personas puede traer el invitado (lo fija quien invita)
 // y cuántas entraron con él según la garita.
 if (!(await tieneColumna('visitantes', 'acompanantes'))) {

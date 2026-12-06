@@ -204,6 +204,11 @@ export default function Propietarios() {
                     {p.email ? <span>✉ {p.email}</span> : <span className="sin-dato">✉ Sin correo</span>}
                     {p.documento && <span>🪪 Céd. {p.documento}</span>}
                     {p.acceso_email && <span style={{ color: 'var(--verde)' }}>🔑 Acceso: {p.acceso_email}</span>}
+                    {Number(p.cuentas_acceso) > (p.acceso_email ? 1 : 0) && escribe && (
+                      <button type="button" className="enlace-cuentas" onClick={() => setModal(p)} title="Ver quiénes entran al portal con esta propiedad">
+                        👥 {p.cuentas_acceso} {Number(p.cuentas_acceso) === 1 ? 'cuenta' : 'cuentas'} con acceso
+                      </button>
+                    )}
                   </div>
                   {finanzas && <div className={debe ? 'tarj-saldo debe' : 'tarj-saldo'}>
                     {debe ? <>Saldo pendiente: <strong>{dinero(p.saldo)}</strong></> : 'Al día'}
@@ -336,6 +341,7 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
         <h3>{esNuevo ? 'Nuevo propietario' : 'Editar propietario'}</h3>
+        {!esNuevo && <CuentasConAcceso propietario={propietario} />}
 
         <div className="campo">
           <label>Nombre completo *</label>
@@ -492,5 +498,60 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
         )}
       </form>
     </div>
+  );
+}
+
+// Quiénes entran al portal con esta propiedad (titular, cónyuge, hijos,
+// apoderado, inquilino) y botón para quitarle el acceso a alguien.
+function CuentasConAcceso({ propietario }) {
+  const { usuario } = useAuth();
+  const puedeQuitar = ['admin', 'administracion'].includes(usuario?.rol);
+  const [cuentas, setCuentas] = useState(null);
+  const [aviso, setAviso] = useState(null);
+
+  const cargar = useCallback(() => {
+    api.get(`/propietarios/${propietario.id}/cuentas`).then(setCuentas).catch(() => setCuentas([]));
+  }, [propietario.id]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  async function quitar(c) {
+    if (!confirm(`¿Quitarle el acceso a ${c.nombre} (${c.relacion})?\n\n`
+      + 'Deja de entrar al portal de inmediato. Su historial se conserva y, si fue un error, '
+      + 'se puede activar otra vez en «Usuarios».')) return;
+    try {
+      const r = await api.post(`/propietarios/${propietario.id}/cuentas/${c.id}/quitar`, {});
+      setAviso(r.mensaje);
+      cargar();
+    } catch (e) { setAviso('No se pudo: ' + e.message); }
+  }
+
+  if (!cuentas) return null;
+  const activas = cuentas.filter((c) => Number(c.activo) === 1);
+  return (
+    <details className="cuentas-acceso" open={activas.length > 1}>
+      <summary>🔑 Cuentas con acceso a esta propiedad: <b>{activas.length}</b></summary>
+      {cuentas.length === 0 ? (
+        <p className="nota-chica">Nadie entra todavía al portal con esta propiedad. Para darle acceso al dueño usa el botón «Acceso» de la tarjeta.</p>
+      ) : (
+        <ul>
+          {cuentas.map((c) => (
+            <li key={c.id} className={Number(c.activo) === 1 ? '' : 'inactiva'}>
+              <span>
+                <b>{c.nombre}</b> · {c.relacion}
+                {c.relacion === 'Sin indicar' && <span className="badge amarillo" style={{ marginLeft: 6 }} title="Edítala en «Usuarios» y escoge su relación con el titular">Falta la relación</span>}
+                {Number(c.activo) !== 1 && <span className="badge gris" style={{ marginLeft: 6 }}>Sin acceso</span>}
+                {Number(c.activo) === 1 && Number(c.debe_cambiar) === 1 && <span className="badge amarillo" style={{ marginLeft: 6 }}>Falta su primer acceso</span>}
+                <small>{c.email}</small>
+              </span>
+              {puedeQuitar && Number(c.activo) === 1 && (
+                <button type="button" className="peligro chico" onClick={() => quitar(c)}>Quitar acceso</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {aviso && <p className="ok-msg">{aviso}</p>}
+      <p className="nota-chica">Todas estas cuentas ven lo mismo: cuotas, pagos, invitados y núcleo familiar. Para dar acceso a otra persona (cónyuge, hijo, apoderado), créala en «Usuarios» con su relación: al titular le llega un aviso.</p>
+    </details>
   );
 }

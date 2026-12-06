@@ -17,6 +17,21 @@ const CARGOS = [
 ];
 const tituloCargo = (clave) => CARGOS.find((c) => c.clave === clave)?.titulo || clave;
 
+// Relación de una cuenta de propietario con el titular de la propiedad
+// (igual que server/src/relacionTitular.js).
+const RELACIONES = [
+  { valor: 'titular', label: 'Titular (dueño de la propiedad)' },
+  { valor: 'conyuge', label: 'Cónyuge' },
+  { valor: 'hijo', label: 'Hijo' },
+  { valor: 'hija', label: 'Hija' },
+  { valor: 'padre', label: 'Padre' },
+  { valor: 'madre', label: 'Madre' },
+  { valor: 'otro_familiar', label: 'Otro familiar' },
+  { valor: 'apoderado', label: 'Apoderado(a) / representante' },
+  { valor: 'administrador', label: 'Administrador(a) de la propiedad' },
+];
+const etiquetaRelacion = (v) => RELACIONES.find((r) => r.valor === v)?.label.replace(/ \(.*\)$/, '') || '';
+
 const ROLES = [
   { valor: 'admin', label: 'Administrador' },
   { valor: 'supervisor', label: 'Supervisor de seguridad' },
@@ -76,8 +91,23 @@ export default function Usuarios() {
       : r.correo === 'simulada'
         ? 'Usuario creado. El correo NO se envió (falta configurar el correo del sistema): compártele el enlace tú.'
         : 'Usuario creado. No se pudo enviar el correo: compártele el enlace tú.';
-    if (!r.enlace) { alert(`${aviso}\n\nContraseña temporal: ${r.temporal}`); return; }
-    setAcceso(conTarjeta({ ...r, clave: r.temporal, aviso }));
+    const extra = [
+      r.agregado_al_nucleo ? '👨‍👩‍👧 También quedó en el núcleo familiar de esa propiedad (la garita la reconoce).' : '',
+      r.aviso_titular ? textoAvisoTitular(r.aviso_titular) : '',
+    ].filter(Boolean).join(' ');
+    const completo = extra ? `${aviso} ${extra}` : aviso;
+    if (!r.enlace) { alert(`${completo}\n\nContraseña temporal: ${r.temporal}`); return; }
+    setAcceso(conTarjeta({ ...r, clave: r.temporal, aviso: completo }));
+  }
+
+  // Al editar: si la cuenta recibió acceso a otra propiedad, se avisó al titular.
+  function avisarEditado(r) {
+    if (!r) return;
+    const partes = [
+      r.agregado_al_nucleo ? '👨‍👩‍👧 Quedó en el núcleo familiar de esa propiedad.' : '',
+      r.aviso_titular ? textoAvisoTitular(r.aviso_titular) : '',
+    ].filter(Boolean);
+    if (partes.length) alert(`✓ Guardado. ${partes.join(' ')}`);
   }
 
   // Nuevo enlace para una cuenta existente (no ha entrado nunca, olvidó la clave…).
@@ -98,6 +128,7 @@ export default function Usuarios() {
       endpoint="/auth/usuarios"
       grupos={GRUPOS}
       onCreado={avisarCreado}
+      onGuardado={avisarEditado}
       accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}
       columnas={[
         {
@@ -107,6 +138,13 @@ export default function Usuarios() {
             : <>{nombreConAlias(f)}{Number(f.miembro_directiva) === 1 && <span className="badge azul" style={{ marginLeft: 6 }} title="Cuenta personal de un miembro de la Directiva: en su portal ve también lo que la Directiva revisa (p. ej. proveedores en evaluación)">👔 Directiva</span>}</>),
         },
         { key: 'email', label: 'Correo' },
+        {
+          key: 'relacion_titular', label: 'Relación',
+          // Solo cuentas de propietario: con quién está ligada en la ficha.
+          render: (f) => (f.rol !== 'propietario' ? '' : f.relacion_titular
+            ? etiquetaRelacion(f.relacion_titular)
+            : <span className="badge amarillo" title="Edita la cuenta y escoge su relación con el titular de la propiedad">Sin indicar</span>),
+        },
         { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
         {
           key: 'activo', label: 'Estado',
@@ -130,6 +168,7 @@ export default function Usuarios() {
         { name: 'password', label: 'Contraseña (al crear: vacío = se genera una temporal y se envía por correo; al editar: vacío = no cambia; si pone una nueva, la persona deberá cambiarla al entrar)', type: 'password' },
         { name: 'rol', label: 'Rol', type: 'select', defecto: 'administracion', opciones: ROLES },
         { name: 'propietario_id', label: 'Propiedad vinculada (obligatoria para Propietario e Inquilino)', type: 'select', fuente: '/propietarios', labelKey: 'nombre' },
+        { name: 'relacion_titular', label: 'Relación con el titular (obligatoria para Propietario)', type: 'select', opciones: RELACIONES, ayuda: 'Titular si es el dueño de la propiedad; si no, su relación con el dueño. Si es familiar, queda también en el núcleo familiar, y al titular le llega un aviso para que sepa quién ve su cuenta. Para Inquilino y el personal déjalo vacío.' },
         { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
         { name: 'miembro_directiva', label: 'Miembro de la Directiva (en su cuenta personal de propietario ve lo que la Directiva revisa, como los proveedores en evaluación). En las cuentas de cargo (presidencia, tesorería…) déjalo en «No».', type: 'select', defecto: 0, opciones: [{ valor: 0, label: 'No' }, { valor: 1, label: 'Sí, es miembro de la Directiva' }] },
       ]}
@@ -150,6 +189,15 @@ export default function Usuarios() {
     )}
     </>
   );
+}
+
+// Resumen del aviso al titular para la oficina.
+function textoAvisoTitular(a) {
+  const correo = a.correo === 'enviada' ? 'se le envió un correo'
+    : a.correo === 'sin_correo' ? 'su ficha no tiene correo (avísale tú por WhatsApp)'
+      : 'el correo NO salió (avísale tú por WhatsApp)';
+  const cel = a.celulares > 0 ? ` y una notificación a ${a.celulares} celular(es)` : '';
+  return `📣 Aviso al titular: ${correo}${cel}.`;
 }
 
 // Cuentas de la Directiva por cargo: titular actual, tarjeta de acceso y

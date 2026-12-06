@@ -11,6 +11,7 @@ const NOMBRE_ROL = {
   jefe_garita: 'Jefe de garita', inquilino: 'Inquilino', propietario: 'Propietario',
 };
 import { enlaceDeAcceso } from '../urlPublica.js';
+import { etiquetaCorta } from '../relacionTitular.js';
 import { guardarImagenBase64 } from '../fotos.js';
 
 import { veFinanzas } from '../permisos.js';
@@ -114,7 +115,10 @@ router.get('/', ah(async (req, res) => {
 
   const selectBase = `
     SELECT p.*, ${SALDO} AS saldo,
-           (SELECT email FROM usuarios u WHERE u.propietario_id = p.id AND u.rol = 'propietario' AND u.activo = 1 LIMIT 1) AS acceso_email
+           (SELECT email FROM usuarios u WHERE u.propietario_id = p.id AND u.rol = 'propietario' AND u.activo = 1
+               AND (u.relacion_titular = 'titular' OR u.relacion_titular IS NULL)
+             ORDER BY CASE WHEN u.relacion_titular = 'titular' THEN 0 ELSE 1 END, u.id LIMIT 1) AS acceso_email,
+           (SELECT COUNT(*) FROM usuarios u WHERE u.propietario_id = p.id AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1) AS cuentas_acceso
     FROM propietarios p ${whereSql} ${orderSql}`;
 
   if (req.query.pagina !== undefined) {
@@ -228,10 +232,17 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
   const prop = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
   if (!prop) return res.status(404).json({ error: 'Propietario no encontrado' });
 
-  const existente = await db.get("SELECT * FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' LIMIT 1", [prop.id]);
+  // Solo la cuenta del TITULAR (o una vieja sin relación indicada): nunca se
+  // pisa la del cónyuge, un hijo o un apoderado ligados a la misma ficha.
+  const existente = await db.get(
+    `SELECT * FROM usuarios WHERE propietario_id = ? AND rol = 'propietario'
+       AND (relacion_titular = 'titular' OR relacion_titular IS NULL)
+     ORDER BY CASE WHEN relacion_titular = 'titular' THEN 0 ELSE 1 END, id LIMIT 1`,
+    [prop.id],
+  );
   // Si la ficha no tiene correo pero ya hay cuenta, se restablece con el de la cuenta.
   const email = String(req.body?.email || prop.email || existente?.email || '').trim().toLowerCase();
-  if (!email) return res.status(400).json({ error: 'Se requiere un correo para crear el acceso' });
+  if (!email) return res.status(400).json({ error: 'Esta ficha no tiene correo. Escribe el correo del dueño cuando te lo pida (o ponlo en «Editar») y vuelve a tocar «Acceso».' });
 
   const password = 'LL' + Math.random().toString(36).slice(2, 8); // contraseña temporal
   const hash = bcrypt.hashSync(password, 10);
@@ -246,9 +257,17 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
       });
     }
     // Clave temporal: al entrar, el propietario debe crear la suya.
-    await db.run('UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?', [prop.nombre, email, hash, existente.id]);
+    await db.run("UPDATE usuarios SET nombre = ?, email = ?, password = ?, activo = 1, debe_cambiar = 1, relacion_titular = 'titular' WHERE id = ?", [prop.nombre, email, hash, existente.id]);
   } else {
-    const dup = await db.get('SELECT id, rol, activo FROM usuarios WHERE email = ?', [email]);
+    const dup = await db.get('SELECT id, nombre, rol, activo, propietario_id, relacion_titular FROM usuarios WHERE email = ?', [email]);
+    // Ese correo es de otra persona con acceso a ESTA propiedad (cónyuge,
+    // hijo…): nunca se convierte en la cuenta del titular.
+    if (dup && dup.rol === 'propietario' && Number(dup.propietario_id) === Number(prop.id)) {
+      return res.status(409).json({
+        error: `Ese correo es de la cuenta de ${dup.nombre} en esta misma propiedad. `
+          + 'El dueño necesita su propio correo: escribe otro. Para ver quién entra con esta propiedad, abre «Editar».',
+      });
+    }
     // Cuenta vieja con ese correo y otro rol (p. ej. un miembro de la Directiva
     // que tenía cuenta de oficina): el admin puede convertirla aquí mismo en
     // cuenta de propietario de esta ficha. Nunca una cuenta admin ni la propia.
@@ -265,12 +284,12 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
     }
     if (dup) {
       await db.run(
-        "UPDATE usuarios SET nombre = ?, rol = 'propietario', propietario_id = ?, password = ?, activo = 1, debe_cambiar = 1 WHERE id = ?",
+        "UPDATE usuarios SET nombre = ?, rol = 'propietario', propietario_id = ?, password = ?, activo = 1, debe_cambiar = 1, relacion_titular = 'titular' WHERE id = ?",
         [prop.nombre, prop.id, hash, dup.id],
       );
       olvidarUsuario(dup.id); // el cambio de rol se aplica de inmediato
     } else {
-      await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar) VALUES (?, ?, ?, 'propietario', ?, 1)", [prop.nombre, email, hash, prop.id]);
+      await db.run("INSERT INTO usuarios (nombre, email, password, rol, propietario_id, debe_cambiar, relacion_titular) VALUES (?, ?, ?, 'propietario', ?, 1, 'titular')", [prop.nombre, email, hash, prop.id]);
     }
   }
   // Si la ficha no tenía correo y la oficina lo escribió al crear el acceso,
@@ -284,6 +303,34 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
   const cuenta = await db.get("SELECT id, password FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND email = ? LIMIT 1", [prop.id, email]);
   const enlace = enlaceDeAcceso(req, firmarInvitacion(cuenta));
   res.json({ ok: true, email, password, enlace });
+}));
+
+// Cuentas con acceso a esta propiedad (propietario e inquilino) y su relación
+// con el titular. Las ve quien administra propietarios.
+router.get('/:id/cuentas', requiereRol('admin', 'administracion', 'presidente'), ah(async (req, res) => {
+  const cuentas = await db.all(
+    `SELECT id, nombre, email, rol, activo, debe_cambiar, relacion_titular, creado_en
+       FROM usuarios WHERE propietario_id = ? AND rol IN ('propietario', 'inquilino')
+      ORDER BY activo DESC, CASE WHEN relacion_titular = 'titular' THEN 0 ELSE 1 END, nombre`,
+    [req.params.id],
+  );
+  res.json(cuentas.map((c) => ({
+    ...c,
+    relacion: c.rol === 'inquilino' ? 'Inquilino' : etiquetaCorta(c.relacion_titular),
+  })));
+}));
+
+// Quitar el acceso de una cuenta a esta propiedad: se desactiva (no se borra,
+// para conservar su historial) y se cierran sus sesiones abiertas.
+router.post('/:id/cuentas/:usuarioId/quitar', requiereRol('admin', 'administracion'), ah(async (req, res) => {
+  const u = await db.get(
+    "SELECT id, nombre FROM usuarios WHERE id = ? AND propietario_id = ? AND rol IN ('propietario', 'inquilino')",
+    [req.params.usuarioId, req.params.id],
+  );
+  if (!u) return res.status(404).json({ error: 'Esa cuenta ya no está ligada a esta propiedad. Cierra y vuelve a abrir la ficha para ver la lista al día.' });
+  await db.run('UPDATE usuarios SET activo = 0 WHERE id = ?', [u.id]);
+  olvidarUsuario(u.id); // deja de entrar de inmediato
+  res.json({ ok: true, mensaje: `Listo: ${u.nombre} ya no puede entrar. Si fue un error, en «Usuarios» edita su cuenta y ponla Activa otra vez.` });
 }));
 
 // Regenerar el enlace privado del estado de cuenta (invalida el anterior).

@@ -60,6 +60,7 @@ export default function CrudModule({
   accionesExtra = [], // [{ texto, onClick(fila), clase }]
   onCambio, // callback(filas) tras cada carga (crear/editar/eliminar)
   onCreado, // callback(respuesta) tras crear un registro nuevo
+  onGuardado, // callback(respuesta) tras editar un registro existente
   modulo, // clave de permisos; por defecto se deduce del endpoint (/viajes-vertedero -> viajes_vertedero)
   sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
   encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
@@ -143,12 +144,13 @@ export default function CrudModule({
 
   async function guardar(datos) {
     let resp;
-    if (modal.id) await api.put(`${endpoint}/${modal.id}`, datos);
+    if (modal.id) resp = await api.put(`${endpoint}/${modal.id}`, datos);
     else resp = await api.post(endpoint, datos);
     const creado = !modal.id;
     setModal(null);
     cargar();
     if (creado && onCreado) onCreado(resp);
+    if (!creado && onGuardado) onGuardado(resp);
   }
 
   async function eliminar(fila) {
@@ -419,6 +421,8 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
                 )}
               </>
             )}
+            {/* Ayuda bajo el campo (el GPS ya la muestra dentro de su bloque). */}
+            {c.ayuda && c.type !== 'gps' && <p className="descripcion" style={{ margin: '4px 0 0', fontSize: 13 }}>{c.ayuda}</p>}
           </div>
         ))}
         {error && <p className="error">{error}</p>}

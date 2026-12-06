@@ -7,6 +7,7 @@ import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno, rolEfectivo } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
+import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo } from '../relacionTitular.js';
 import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
@@ -184,7 +185,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, cargo_directiva, miembro_directiva, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, cargo_directiva, miembro_directiva, relacion_titular, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));
@@ -224,15 +225,28 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
   if (esCorreoDeCargo(email)) {
     return res.status(400).json({ error: 'Ese usuario está reservado para las cuentas de cargo de la Directiva (ya existen; usa «Traspaso de cargo»).' });
   }
+  // Cuenta de propietario: relación obligatoria con el titular de la propiedad.
+  const relacion = rolFinal === 'propietario' ? String(req.body?.relacion_titular || '').trim() : '';
+  if (rolFinal === 'propietario') {
+    if (!esRelacionValida(relacion)) return res.status(400).json({ error: FALTA_RELACION });
+    if (relacion === 'titular') {
+      const repetido = await errorTitularRepetido({ propietario_id });
+      if (repetido) return res.status(400).json({ error: repetido });
+    }
+  }
   const existe = await db.get('SELECT id FROM usuarios WHERE LOWER(email) = ?', [String(email).trim().toLowerCase()]);
-  if (existe) return res.status(409).json({ error: 'Ya existe un usuario con ese email' });
+  if (existe) return res.status(409).json({ error: 'Ya existe un usuario con ese correo. Búscalo en la lista (escribe el correo en el buscador) y usa «Editar» o «🔗 Enlace de acceso».' });
 
   const clave = password && String(password).trim() ? String(password).trim() : generarTempPassword();
   const hash = bcrypt.hashSync(clave, 10);
   const info = await db.run(
-    'INSERT INTO usuarios (nombre, alias, email, password, rol, debe_cambiar, propietario_id) VALUES (?, ?, ?, ?, ?, 1, ?)',
-    [nombre, alias, email, hash, rolFinal, propietario_id || null]
+    'INSERT INTO usuarios (nombre, alias, email, password, rol, debe_cambiar, propietario_id, relacion_titular) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
+    [nombre, alias, email, hash, rolFinal, propietario_id || null, relacion || null]
   );
+  // Núcleo familiar + aviso al titular (si no es el titular).
+  const acceso = rolFinal === 'propietario'
+    ? await alDarAcceso({ usuario_id: info.lastID, nombre, email, relacion, propietario_id })
+    : null;
 
   const enlace = enlaceDeAcceso(req, firmarInvitacion({ id: info.lastID, password: hash }));
   const envio = await enviarBienvenida({ nombre, email, clave, enlace, base: urlPublica(req) });
@@ -246,6 +260,7 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     // Devolvemos la clave temporal al admin por si el enlace no le sirve.
     temporal: clave,
     correo: envio.estado, // 'enviada' | 'simulada' | 'error'
+    ...(acceso || {}),
   });
 }));
 
@@ -332,6 +347,18 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   if ((rolFinal === 'propietario' || rolFinal === 'inquilino') && !propFinal) {
     return res.status(400).json({ error: 'Para el rol propietario o inquilino, selecciona la propiedad vinculada.' });
   }
+  // Cuenta de propietario: relación obligatoria con el titular de la propiedad.
+  const relEnviada = req.body?.relacion_titular;
+  const relFinal = rolFinal !== 'propietario'
+    ? null
+    : (relEnviada === undefined ? usuario.relacion_titular : (String(relEnviada || '').trim() || null));
+  if (rolFinal === 'propietario') {
+    if (!esRelacionValida(relFinal)) return res.status(400).json({ error: FALTA_RELACION });
+    if (relFinal === 'titular') {
+      const repetido = await errorTitularRepetido({ propietario_id: propFinal, excluirId: usuario.id });
+      if (repetido) return res.status(400).json({ error: repetido });
+    }
+  }
   const hash = password ? bcrypt.hashSync(password, 10) : usuario.password;
   await db.run(
     'UPDATE usuarios SET nombre = ?, alias = ?, email = ?, rol = ?, activo = ?, password = ?, propietario_id = ? WHERE id = ?',
@@ -356,8 +383,22 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   if (req.body?.miembro_directiva !== undefined && !cargo) {
     await db.run('UPDATE usuarios SET miembro_directiva = ? WHERE id = ?', [Number(req.body.miembro_directiva) === 1 ? 1 : 0, req.params.id]);
   }
+  await db.run('UPDATE usuarios SET relacion_titular = ? WHERE id = ?', [relFinal, req.params.id]);
+  // Si con este cambio la persona recibe acceso a una propiedad que no tenía,
+  // se hace lo mismo que al crearla (núcleo familiar + aviso al titular). Si
+  // solo se corrigió la relación, se agrega al núcleo si es familiar.
+  let acceso = null;
+  if (rolFinal === 'propietario') {
+    const nuevoAcceso = usuario.rol !== 'propietario' || Number(propFinal) !== Number(usuario.propietario_id);
+    const nombreFinal = nombre ?? usuario.nombre;
+    if (nuevoAcceso) {
+      acceso = await alDarAcceso({ usuario_id: usuario.id, nombre: nombreFinal, email: email ?? usuario.email, relacion: relFinal, propietario_id: propFinal });
+    } else if (relFinal !== usuario.relacion_titular) {
+      acceso = { agregado_al_nucleo: await agregarAlNucleo({ propietario_id: propFinal, nombre: nombreFinal, relacion: relFinal }) };
+    }
+  }
   olvidarUsuario(req.params.id); // el cambio (rol, activo) aplica de inmediato
-  res.json({ ok: true });
+  res.json({ ok: true, ...(acceso || {}) });
 }));
 
 export default router;
