@@ -53,6 +53,7 @@ seed-aprobar-villa-lola.js
 seed-colmado-agua.js
 seed-proveedor-la-jabalera.js
 seed-proveedor-masajista.js
+seed-aprobar-masajista.js
 seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
