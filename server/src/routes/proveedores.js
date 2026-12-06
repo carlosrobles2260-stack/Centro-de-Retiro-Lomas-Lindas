@@ -40,7 +40,11 @@ function datos(b) {
   };
   if (!d.nombre) return { error: 'El nombre de la empresa o del técnico es obligatorio.' };
   if (!d.categorias) return { error: 'Elige al menos un servicio.' };
-  if (!d.telefono && !d.whatsapp) return { error: 'Pon al menos un teléfono o WhatsApp.' };
+  // Sin número solo puede quedar «En evaluación» (p. ej. La Jabalera, 6-dic-2026):
+  // los vecinos únicamente ven los aprobados y necesitan cómo contactarlos.
+  if (!d.telefono && !d.whatsapp && d.estado === 'aprobado') {
+    return { error: 'Para aprobarlo pon al menos un teléfono o WhatsApp: sin eso los vecinos no pueden contactarlo. Si todavía no lo tienes, déjalo «En evaluación» y apruébalo cuando lo consigas.' };
+  }
   return { d };
 }
 

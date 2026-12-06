@@ -51,6 +51,7 @@ seed-proveedor-little-caesars.js
 seed-proveedor-villa-lola.js
 seed-aprobar-villa-lola.js
 seed-colmado-agua.js
+seed-proveedor-la-jabalera.js
 seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
