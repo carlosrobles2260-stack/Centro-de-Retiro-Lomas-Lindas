@@ -53,3 +53,10 @@ frase empezó en inglés, reescribirla en español antes de enviarla.
    en lenguaje sencillo **qué hacer** para resolverlo solo. Ej.: no «Máximo
    60», sino «Máximo 60 por invitación. ¿Son más? Deja 60 aquí y crea otra
    invitación para el resto». Nunca recortar un número en silencio.
+4. **Mensajes para enviar, siempre listos para copiar y pegar.** Todo mensaje
+   que Carlos tenga que mandar a alguien (WhatsApp, correo, grupo, privado) va
+   **dentro de un bloque de código** (``` … ```), que en la app trae el botón
+   de copiar. Nunca en cita («>») ni mezclado con mi explicación. Un bloque por
+   mensaje (si son para varias personas, un bloque para cada una, con el
+   destinatario indicado arriba del bloque). Dentro del bloque, solo el texto
+   a enviar, sin notas mías.
