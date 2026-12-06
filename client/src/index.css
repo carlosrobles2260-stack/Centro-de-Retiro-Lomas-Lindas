@@ -1706,3 +1706,12 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .instalar-corto { margin-top: 8px; }
 .instalar-corto .instalar-pasos { font-size: 13px; }
 .pie .instalar-corto .instalar-pasos { color: inherit; }
+
+/* v121 · Login: tras un intento fallido, «¿Olvidaste tu contraseña?» se
+   resalta como botón para que la persona vea la salida sin llamar a nadie. */
+.login-card p.error { font-size: 14px; line-height: 1.45; background: #fdecea; border-radius: 8px; padding: 10px 12px; }
+.login-card button.enlace-texto.destacado {
+  width: 100%; margin-top: 12px; padding: 12px; font-size: 15px;
+  background: #e8f3ec; border: 1.5px solid var(--verde); border-radius: 8px;
+}
+.login-card button.enlace-texto.destacado:hover { background: #dcefe3; text-decoration: none; }

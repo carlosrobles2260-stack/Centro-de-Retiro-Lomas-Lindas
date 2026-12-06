@@ -16,6 +16,7 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [fallos, setFallos] = useState(0); // intentos fallidos: resalta «¿Olvidaste…?»
   const [tg, setTg] = useState(null); // bot de Telegram para recuperar la clave
 
   useEffect(() => { api.get('/telegram/info').then((r) => r?.activo && setTg(r.bot)).catch(() => {}); }, []);
@@ -27,7 +28,13 @@ export default function Login() {
     try {
       await login(email, password, recordar);
     } catch (e) {
-      setError(e.message);
+      // Pista extra: una contraseña de menos de 6 caracteres nunca es válida
+      // (suele ser el PIN del celular). Se dice cuántos escribió y qué usar.
+      const corta = password.length > 0 && password.length < 6
+        ? `Escribiste solo ${password.length} caracteres y las contraseñas del sistema tienen 6 o más (¿pusiste el PIN del celular?). `
+        : '';
+      setError(corta + e.message);
+      setFallos((n) => n + 1);
       setCargando(false);
     }
   }
@@ -76,8 +83,8 @@ export default function Login() {
             </label>
             <button type="submit" disabled={cargando}>{cargando ? 'Ingresando...' : 'Ingresar'}</button>
             {error && <p className="error">{error}</p>}
-            <button type="button" className="enlace-texto" onClick={() => cambiarModo('recuperar')}>
-              ¿Olvidaste tu contraseña?
+            <button type="button" className={fallos > 0 ? 'enlace-texto destacado' : 'enlace-texto'} onClick={() => cambiarModo('recuperar')}>
+              {fallos > 0 ? '🔑 ¿Olvidaste tu contraseña? Toca aquí para crear una nueva' : '¿Olvidaste tu contraseña?'}
             </button>
           </form>
         ) : (

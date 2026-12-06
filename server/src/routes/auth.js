@@ -54,7 +54,13 @@ router.post('/login', ah(async (req, res) => {
   // Las cuentas de la Directiva entran con su usuario corto («presidencia»).
   const usuario = await db.get('SELECT * FROM usuarios WHERE LOWER(email) = ? AND activo = 1', [normalizarUsuario(email)]);
   if (!usuario || !bcrypt.compareSync(password, usuario.password)) {
-    return res.status(401).json({ error: 'Credenciales incorrectas' });
+    // Regla 3: el aviso dice qué hacer. No revela si el correo existe.
+    return res.status(401).json({
+      error: 'El usuario o la contraseña no coinciden. Revisa que el correo esté bien escrito y las mayúsculas de la contraseña. '
+        + 'Si es tu primera vez, usa la clave temporal que te dio la oficina (en la tarjeta o el mensaje). '
+        + 'Si no la recuerdas, toca «¿Olvidaste tu contraseña?» aquí abajo y te llega un enlace a tu correo para crear una nueva, '
+        + 'o pide a la oficina (809-350-4505) un enlace de acceso personal.',
+    });
   }
   const token = firmarToken(usuario, { recordar: !!req.body.recordar });
   const estado = await estadoServicio(usuario);
@@ -100,7 +106,7 @@ router.post('/cambiar-password', requiereAuth, ah(async (req, res) => {
   const usuario = await db.get('SELECT * FROM usuarios WHERE id = ? AND activo = 1', [req.usuario.id]);
   if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado.' });
   if (!actual || !bcrypt.compareSync(String(actual), usuario.password)) {
-    return res.status(400).json({ error: 'La contraseña actual no es correcta.' });
+    return res.status(400).json({ error: 'La contraseña actual no es correcta. Escribe la misma con la que entraste hoy (o la clave temporal, si es tu primera vez). Si no la recuerdas, cierra sesión y toca «¿Olvidaste tu contraseña?» para recibir un enlace en tu correo.' });
   }
   const hash = bcrypt.hashSync(String(nueva), 10);
   await db.run('UPDATE usuarios SET password = ?, debe_cambiar = 0 WHERE id = ?', [hash, usuario.id]);
