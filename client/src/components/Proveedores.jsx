@@ -213,7 +213,12 @@ export default function DirectorioProveedores({ propiedad }) {
   // Un solo nivel, como la tabla de Carlos (v116b): cada grupo es un título
   // con TODOS sus íconos debajo; sin proveedor = gris y «No disponible aún».
   // Al tocar un ícono, los proveedores salen justo debajo de ese grupo.
-  const enCat = (c) => (lista || []).filter((p) => p.categorias.includes(c)).length;
+  // «En evaluación»: solo llegan aquí para los miembros de la Directiva (en su
+  // cuenta de propietario). No cuentan como «disponibles» para los vecinos.
+  const enEval = (p) => p.estado === 'en_evaluacion';
+  const enCat = (c) => (lista || []).filter((p) => p.categorias.includes(c) && !enEval(p)).length;
+  const evalCat = (c) => (lista || []).filter((p) => p.categorias.includes(c) && enEval(p)).length;
+  const nEval = (lista || []).filter(enEval).length;
   const visibles = (lista || []).filter((p) => !filtro || p.categorias.includes(filtro));
   const elegirCat = (c) => {
     setFiltro(filtro === c ? '' : c);
@@ -223,12 +228,16 @@ export default function DirectorioProveedores({ propiedad }) {
   const tarjeta = (p) => {
             const wa = numeroWhatsApp(p.whatsapp || p.telefono);
             const esPedido = p.categorias.some((c) => GRUPOS_PROVEEDORES[0].cats.includes(c));
-            const texto = `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}${propiedad ? `, de ${propiedad}` : ''} en Lomas Lindas. ${esPedido ? 'Quiero hacer un pedido a domicilio: ' : 'Necesito un servicio de '}`;
+            const texto = enEval(p)
+              ? `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}, de la Directiva del residencial Lomas Lindas (Pedro Brand). Queremos recomendarlos a los vecinos: ¿hacen ${esPedido ? 'entregas a domicilio' : 'servicios'} hasta el residencial? ¿Cuál es su horario?`
+              : `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}${propiedad ? `, de ${propiedad}` : ''} en Lomas Lindas. ${esPedido ? 'Quiero hacer un pedido a domicilio: ' : 'Necesito un servicio de '}`;
             return (
-              <div key={p.id} className="card pv-card">
+              <div key={p.id} className={`card pv-card ${enEval(p) ? 'pv-en-eval' : ''}`}>
                 <div className="pv-iconos" aria-hidden="true">{p.categorias.slice(0, 3).map((c) => <span key={c}>{servicio(c).i}</span>)}</div>
                 <div className="pv-info">
                   <strong className="pv-nombre">{p.nombre}</strong>
+                  {enEval(p) && <div className="pv-eval-etq">🕵️ En evaluación · solo la Directiva lo ve</div>}
+                  {enEval(p) && p.notas_internas && <div className="pv-eval-nota">📝 <strong>Nota de la oficina:</strong> {p.notas_internas}</div>}
                   {p.contacto && <div className="ag-meta">Contacto: {p.contacto}</div>}
                   <Estrellas valor={p.stats?.promedio} total={p.stats?.total} />
                   {p.stats?.recomiendan_pct != null && <div className="ag-meta">👍 {p.stats.recomiendan_pct}% lo recomienda</div>}
@@ -241,10 +250,12 @@ export default function DirectorioProveedores({ propiedad }) {
                   <div className="pv-botones">
                     {p.telefono && <a className="pv-llamar" href={`tel:${numeroParaMarcar(p.telefono)}`}>📞 Llamar</a>}
                     {wa && <a className="pv-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-                    <button type="button" className="pv-calificar-btn" onClick={() => { setGracias(null); setCalificando(p); }}>⭐ Calificar servicio</button>
+                    {!enEval(p) && <button type="button" className="pv-calificar-btn" onClick={() => { setGracias(null); setCalificando(p); }}>⭐ Calificar servicio</button>}
                   </div>
+                  {enEval(p) && !p.telefono && !p.whatsapp && <div className="ag-meta">📞 Todavía sin número. Si lo consigues, pásalo a la oficina (809-350-4505) para poder aprobarlo.</div>}
+                  {enEval(p) && (p.telefono || p.whatsapp) && <div className="ag-meta">Si le escribes, el mensaje ya pregunta si llega al residencial. Pasa la respuesta a la oficina para aprobarlo.</div>}
                   {p.mi_ultima && <div className="ag-meta">✔️ Ya lo calificaste antes. Puedes calificar cada servicio nuevo.</div>}
-                  {esResidente && (
+                  {esResidente && !enEval(p) && (
                     <button type="button" className={`pv-avisarme ${p.me_avisa ? 'on' : ''}`} onClick={() => avisarme(p)}>
                       {p.me_avisa ? '🔔 Te avisamos cuando publique (toca para dejar de recibir)' : '🔕 Avisarme cuando publique novedades'}
                     </button>
@@ -265,6 +276,7 @@ export default function DirectorioProveedores({ propiedad }) {
     <div className="proveedores">
       <p className="descripcion">Comida a domicilio, técnicos, transporte, salud y más, recomendados para Lomas Lindas. Toca un ícono y escríbele por <strong>WhatsApp</strong>. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
       {error && <p className="error">{error}</p>}
+      {nEval > 0 && <div className="card pv-eval-aviso">👔 Como miembro de la Directiva ves también <strong>{nEval} proveedor{nEval === 1 ? '' : 'es'} en evaluación</strong> (marcados «🕵️ En evaluación»). Los vecinos todavía no los ven: la oficina los aprueba cuando se confirman.</div>}
       {gracias && <div className="card pv-gracias">⭐ ¡Gracias por calificar a <strong>{gracias}</strong>! Tu opinión ayuda a mantener la calidad del servicio en Lomas Lindas.</div>}
       {GRUPOS_PROVEEDORES.map((x) => (
         <section key={x.k} className="pv-seccion">
@@ -274,6 +286,7 @@ export default function DirectorioProveedores({ propiedad }) {
               <button type="button" key={c} className={`pv-cat ${filtro === c ? 'sel' : ''} ${vacio(enCat(c)) ? 'vacio' : ''}`} onClick={() => elegirCat(c)}>
                 <span aria-hidden="true">{servicio(c).i}</span><small>{servicio(c).t}</small>
                 {vacio(enCat(c)) ? <em>No disponible aún</em> : lista && <em className="hay">{enCat(c)} disponible{enCat(c) === 1 ? '' : 's'}</em>}
+                {lista && evalCat(c) > 0 && <em className="eval">🕵️ {evalCat(c)} en evaluación</em>}
               </button>
             ))}
           </div>

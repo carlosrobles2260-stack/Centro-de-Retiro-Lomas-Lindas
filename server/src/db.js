@@ -848,6 +848,12 @@ if (!(await tieneColumna('usuarios', 'codigo'))) {
 if (!(await tieneColumna('usuarios', 'cargo_directiva'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN cargo_directiva TEXT');
 }
+// Cuenta PERSONAL (de propietario) de un miembro de la Directiva (6-dic-2026).
+// Con ella ve en su portal lo que la Directiva revisa (p. ej. los proveedores
+// «en evaluación»). La marca la oficina en «Usuarios».
+if (!(await tieneColumna('usuarios', 'miembro_directiva'))) {
+  await db.exec('ALTER TABLE usuarios ADD COLUMN miembro_directiva INTEGER NOT NULL DEFAULT 0');
+}
 // Acompañantes: cuántas personas puede traer el invitado (lo fija quien invita)
 // y cuántas entraron con él según la garita.
 if (!(await tieneColumna('visitantes', 'acompanantes'))) {

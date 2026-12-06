@@ -51,7 +51,7 @@ async function estadoCuenta(id) {
   const c = vigente.get(Number(id));
   if (c && Date.now() - c.t < VIGENCIA_MS) return c.u;
   const { default: db } = await import('./db.js');
-  const u = await db.get('SELECT id, nombre, rol, activo, propietario_id, sesiones_desde FROM usuarios WHERE id = ?', [id]);
+  const u = await db.get('SELECT id, nombre, rol, activo, propietario_id, sesiones_desde, miembro_directiva FROM usuarios WHERE id = ?', [id]);
   vigente.set(Number(id), { t: Date.now(), u: u || null });
   return u || null;
 }
@@ -76,7 +76,7 @@ export async function requiereAuth(req, res, next) {
     if (u.sesiones_desde && Number(datos.iat || 0) < Math.floor(Date.parse(u.sesiones_desde) / 1000)) {
       return res.status(401).json({ error: 'Tu sesión se cerró porque la cuenta cambió de titular. Inicia sesión de nuevo.' });
     }
-    req.usuario = { ...datos, nombre: u.nombre, rol: u.rol, propietario_id: u.propietario_id ?? null };
+    req.usuario = { ...datos, nombre: u.nombre, rol: u.rol, propietario_id: u.propietario_id ?? null, miembro_directiva: Number(u.miembro_directiva) === 1 };
     // Acceso solo en turno (patrulleros y jefes de garita): fuera de su horario
     // solo pueden ver su próximo turno. Ver servicio.js.
     const sv = await import('./servicio.js');

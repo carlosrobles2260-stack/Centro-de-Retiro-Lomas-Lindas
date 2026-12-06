@@ -71,9 +71,14 @@ async function estadisticas() {
 }
 
 // GET /api/proveedores -> residentes: solo aprobados; oficina/Directiva: todos (con notas internas).
+// Miembro de la Directiva en su cuenta PERSONAL de propietario (Carlos,
+// 6-dic-2026): ve también los «en evaluación» (con sus notas) para ayudar a
+// confirmarlos. Los suspendidos siguen solo para la oficina.
 router.get('/', ah(async (req, res) => {
   const todos = veMonitoreo(req);
-  const lista = await db.all(`SELECT * FROM proveedores_servicio ${todos ? '' : "WHERE estado = 'aprobado'"} ORDER BY nombre`);
+  const directivaPortal = !todos && !!req.usuario?.miembro_directiva;
+  const donde = todos ? '' : directivaPortal ? "WHERE estado IN ('aprobado', 'en_evaluacion')" : "WHERE estado = 'aprobado'";
+  const lista = await db.all(`SELECT * FROM proveedores_servicio ${donde} ORDER BY nombre`);
   const est = await estadisticas();
   let mias = {};
   const avisa = new Set();
@@ -87,7 +92,7 @@ router.get('/', ah(async (req, res) => {
     const o = { ...p, categorias: String(p.categorias || '').split(',').filter(Boolean), stats: est[p.id] || { total: 0, promedio: null } };
     delete o.token_publicar; // el enlace solo lo entrega «/:id/enlace» a la oficina
     if (todos) { o.tiene_enlace = !!p.token_publicar; o.suscriptores = subs[p.id] || 0; }
-    if (!todos) { delete o.notas_internas; o.stats = { total: o.stats.total, promedio: o.stats.promedio, recomiendan_pct: o.stats.recomiendan_pct }; }
+    if (!todos) { if (!directivaPortal) delete o.notas_internas; o.stats ={ total: o.stats.total, promedio: o.stats.promedio, recomiendan_pct: o.stats.recomiendan_pct }; }
     if (esResidente(req)) { o.mi_ultima = mias[p.id] || null; o.me_avisa = avisa.has(p.id); }
     return o;
   }));

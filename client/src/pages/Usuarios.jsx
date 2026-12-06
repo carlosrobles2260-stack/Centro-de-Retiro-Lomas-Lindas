@@ -104,7 +104,7 @@ export default function Usuarios() {
           key: 'nombre', label: 'Nombre',
           render: (f) => (f.cargo_directiva
             ? <>{nombreConAlias(f)} <span className="badge azul" title="Cuenta del cargo: usuario y rol fijos">{tituloCargo(f.cargo_directiva)}</span></>
-            : nombreConAlias(f)),
+            : <>{nombreConAlias(f)}{Number(f.miembro_directiva) === 1 && <span className="badge azul" style={{ marginLeft: 6 }} title="Cuenta personal de un miembro de la Directiva: en su portal ve también lo que la Directiva revisa (p. ej. proveedores en evaluación)">👔 Directiva</span>}</>),
         },
         { key: 'email', label: 'Correo' },
         { key: 'rol', label: 'Rol', render: (f) => ROLES.find((r) => r.valor === f.rol)?.label.replace(/ \(.*\)$/, '') || f.rol },
@@ -131,6 +131,7 @@ export default function Usuarios() {
         { name: 'rol', label: 'Rol', type: 'select', defecto: 'administracion', opciones: ROLES },
         { name: 'propietario_id', label: 'Propiedad vinculada (obligatoria para Propietario e Inquilino)', type: 'select', fuente: '/propietarios', labelKey: 'nombre' },
         { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
+        { name: 'miembro_directiva', label: 'Miembro de la Directiva (en su cuenta personal de propietario ve lo que la Directiva revisa, como los proveedores en evaluación). En las cuentas de cargo (presidencia, tesorería…) déjalo en «No».', type: 'select', defecto: 0, opciones: [{ valor: 0, label: 'No' }, { valor: 1, label: 'Sí, es miembro de la Directiva' }] },
       ]}
     />
     {acceso && (

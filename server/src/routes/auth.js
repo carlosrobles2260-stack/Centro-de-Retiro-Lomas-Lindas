@@ -178,7 +178,7 @@ router.post('/restablecer', ah(async (req, res) => {
 // GET /api/auth/usuarios
 router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   const usuarios = await db.all(
-    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, cargo_directiva, creado_en FROM usuarios ORDER BY nombre'
+    'SELECT id, nombre, alias, email, rol, activo, debe_cambiar, (telegram_chat_id IS NOT NULL) AS telegram, propietario_id, cargo_directiva, miembro_directiva, creado_en FROM usuarios ORDER BY nombre'
   );
   res.json(usuarios);
 }));
@@ -314,6 +314,9 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
     if (propietario_id) {
       return res.status(400).json({ error: 'La cuenta de un cargo no se liga a una propiedad: cada miembro usa su cuenta personal de propietario.' });
     }
+    if (Number(req.body?.miembro_directiva) === 1) {
+      return res.status(400).json({ error: `La cuenta de ${cargo.titulo} ya es de la Directiva. La marca «Miembro de la Directiva» va en la cuenta PERSONAL de propietario de esa persona: edita esa cuenta.` });
+    }
   } else if (email !== undefined && esCorreoDeCargo(email) && String(email).trim().toLowerCase() !== String(usuario.email).toLowerCase()) {
     return res.status(400).json({ error: 'Ese usuario está reservado para las cuentas de cargo de la Directiva.' });
   }
@@ -342,6 +345,10 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   // suya, para que nadie más la conozca.
   if (password && Number(req.params.id) !== Number(req.usuario.id)) {
     await db.run('UPDATE usuarios SET debe_cambiar = 1 WHERE id = ?', [req.params.id]);
+  }
+  // Marca «Miembro de la Directiva» (solo cuentas personales; ver db.js).
+  if (req.body?.miembro_directiva !== undefined && !cargo) {
+    await db.run('UPDATE usuarios SET miembro_directiva = ? WHERE id = ?', [Number(req.body.miembro_directiva) === 1 ? 1 : 0, req.params.id]);
   }
   olvidarUsuario(req.params.id); // el cambio (rol, activo) aplica de inmediato
   res.json({ ok: true });
