@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db, { SQL, generarCodigo } from '../db.js';
 import { ah } from '../async.js';
-import { notificarPropietario } from '../notificaciones.js';
+import { avisarLlegadaVisita } from '../avisoVisita.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento } from '../documento.js';
 import { responderLista } from '../paginar.js';
@@ -20,34 +20,12 @@ const SELECT_VISITA = `
   LEFT JOIN usuarios u     ON u.id = vi.registrado_por
 `;
 
-// Construye y envía la notificación al propietario para una visita.
-async function notificarVisita(visitaId, tipo) {
-  const v = await db.get(SELECT_VISITA + ' WHERE vi.id = ?', [visitaId]);
-  if (!v || !v.propietario_id) return;
-  // Si el visitante lo registró un inquilino, el aviso es para el inquilino.
-  const inq = v.visitante_id ? await db.get(
-    'SELECT u.nombre, u.email FROM visitantes vs JOIN usuarios u ON u.id = vs.inquilino_id WHERE vs.id = ?',
-    [v.visitante_id]
-  ) : null;
-  if (inq) v.propietario_nombre = inq.nombre;
-  const mensajes = {
-    registrada: {
-      asunto: `Solicitud de acceso: ${v.visitante_nombre}`,
-      mensaje: `Estimado(a) ${v.propietario_nombre}, el visitante ${v.visitante_nombre}` +
-        `${v.placa_vehiculo ? ` (vehículo ${v.placa_vehiculo})` : ''} ha sido registrado en la entrada` +
-        `${v.motivo ? ` por "${v.motivo}"` : ''}. Por favor confirme la autorización de acceso.`,
-    },
-    ingreso: {
-      asunto: `Su visitante ingresó: ${v.visitante_nombre}`,
-      mensaje: `Estimado(a) ${v.propietario_nombre}, le informamos que ${v.visitante_nombre} ingresó al Centro de Retiro Lomas Lindas.`,
-    },
-  };
-  const m = mensajes[tipo];
-  if (!m) return;
-  // No se espera (no bloquea la respuesta HTTP).
-  notificarPropietario({ propietario_id: v.propietario_id, visita_id: visitaId, destinatario: inq, ...m }).catch((e) =>
-    console.error('Error notificando:', e)
-  );
+// Aviso al propietario cuando la garita verifica la ENTRADA de la visita
+// (campanita + celular; ya no por correo). No bloquea la respuesta.
+async function avisarIngreso(visitaId) {
+  const v = await db.get('SELECT id, visitante_id, propietario_id, placa FROM visitas WHERE id = ?', [visitaId]);
+  if (!v?.visitante_id || !v.propietario_id) return;
+  avisarLlegadaVisita({ visitante_id: v.visitante_id, propietario_id: v.propietario_id, placa: v.placa, clave: `visita:${v.id}:entrada` });
 }
 
 // GET /api/visitas  (filtros: estado, fecha, buscar)
@@ -145,9 +123,10 @@ router.post('/', ah(async (req, res) => {
       documento,
     ]
   );
-  notificarVisita(info.lastID, 'registrada');
-  // Si la visita entra directamente (escaneo en el portón), abre el brazo.
+  // Si la visita entra directamente (escaneo en el portón), abre el brazo y
+  // avisa al propietario de que su visita llegó.
   const entroDirecto = (estado ?? 'pendiente') === 'dentro';
+  if (entroDirecto) avisarIngreso(info.lastID);
   const barrera = entroDirecto ? await abrirBarreraPara('entrada') : null;
   const visita = await db.get(SELECT_VISITA + ' WHERE vi.id = ?', [info.lastID]);
   res.status(201).json({ ...visita, barrera });
@@ -182,7 +161,7 @@ router.patch('/:id/estado', ah(async (req, res) => {
     ]
   );
   if (estado === 'dentro' && visita.estado !== 'dentro') {
-    notificarVisita(Number(req.params.id), 'ingreso');
+    avisarIngreso(Number(req.params.id));
   }
   // Abre el brazo del portón al registrar entrada (y salida según configuración).
   let barrera = null;

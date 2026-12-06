@@ -1,0 +1,40 @@
+// Aviso al propietario cuando la garita verifica la ENTRADA de su visita
+// (6-dic-2026). Va a la campanita del portal y como notificación al celular;
+// ya no se envía por correo (decisión de Carlos: el correo de cada visita
+// sería demasiado). Si al invitado lo registró un inquilino, el aviso es solo
+// para ese inquilino. Los familiares del núcleo no generan aviso (son de la
+// casa). Nunca bloquea a la garita: si algo falla, solo se anota en el log.
+import db from './db.js';
+import { avisar } from './alertas.js';
+
+const horaRD = () => new Date().toLocaleTimeString('es-DO', {
+  timeZone: 'America/Santo_Domingo', hour: 'numeric', minute: '2-digit', hour12: true,
+});
+
+// visitante_id: ficha del visitante; propietario_id: casa que visita (si no
+// viene, se toma de la ficha); clave: evita repetir el aviso del mismo ingreso.
+export async function avisarLlegadaVisita({ visitante_id, propietario_id = null, placa = null, clave }) {
+  try {
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id FROM visitantes WHERE id = ?', [visitante_id]);
+    if (!v || v.tipo === 'familiar') return 0;
+    const casa = propietario_id || v.propietario_id;
+    if (!casa) return 0;
+
+    const destinatarios = v.inquilino_id
+      ? await db.all("SELECT id FROM usuarios WHERE id = ? AND rol = 'inquilino' AND activo = 1", [v.inquilino_id])
+      : await db.all("SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND activo = 1", [casa]);
+
+    const titulo = `🚪 Llegó tu visita: ${v.nombre}`;
+    // «6:42 p. m.» ya termina en punto: no se agrega otro.
+    const entrada = `La garita verificó su entrada a las ${horaRD()}${placa ? ` (vehículo ${placa})` : ''}`;
+    const mensaje = `${entrada}${entrada.endsWith('.') ? '' : '.'} Si no la esperabas, llama a la garita: 809-350-4505.`;
+    let n = 0;
+    for (const u of destinatarios) {
+      if (await avisar(u.id, { tipo: 'visita', titulo, mensaje, enlace: '/?vista=invitados', clave })) n += 1;
+    }
+    return n;
+  } catch (e) {
+    console.error('Aviso de visita no enviado:', e.message || e);
+    return 0;
+  }
+}

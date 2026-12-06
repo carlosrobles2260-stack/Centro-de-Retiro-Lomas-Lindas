@@ -196,7 +196,7 @@ function textoAvisoTitular(a) {
   const correo = a.correo === 'enviada' ? 'se le envió un correo'
     : a.correo === 'sin_correo' ? 'su ficha no tiene correo (avísale tú por WhatsApp)'
       : 'el correo NO salió (avísale tú por WhatsApp)';
-  const cel = a.celulares > 0 ? ` y una notificación a ${a.celulares} celular(es)` : '';
+  const cel = a.cuentas > 0 ? ` y un aviso en la app a ${a.cuentas} cuenta(s) de esa propiedad` : '';
   return `📣 Aviso al titular: ${correo}${cel}.`;
 }
 

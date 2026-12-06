@@ -1,5 +1,6 @@
 // Rutas del control de acceso por QR dinámico.
 import { Router } from 'express';
+import { avisarLlegadaVisita } from '../avisoVisita.js';
 import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
@@ -82,6 +83,10 @@ router.post('/registrar', requiereRol('seguridad', 'supervisor', 'jefe_garita', 
   const opciones = solo_residentes ? { tiposPermitidos: ['propietario', 'inquilino'] } : {};
   try {
     const r = await registrarAcceso(token, req.usuario?.id ?? null, punto || null, opciones);
+    // Invitado que ENTRA: aviso al propietario (campanita + celular). No espera.
+    if (r.direccion === 'entrada' && r.sujeto?.tipo === 'visitante') {
+      avisarLlegadaVisita({ visitante_id: r.sujeto.id, placa: r.placa_declarada, clave: `acceso:${r.acceso_id}:entrada` });
+    }
     res.status(201).json({ ok: true, ...r });
   } catch (e) {
     // Nota: un pase inválido NO devuelve 401 (eso lo reserva la sesión del operador).

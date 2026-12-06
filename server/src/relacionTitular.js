@@ -5,13 +5,14 @@
 // dueño:
 //   1. la oficina debe indicar su relación con el titular (obligatorio);
 //   2. si es familiar, queda también en el núcleo familiar (la garita lo ve);
-//   3. se avisa al titular y a las otras cuentas de esa propiedad, para que
+//   3. se avisa al titular (correo) y a las otras cuentas de esa propiedad
+//      (campanita + celular), para que
 //      reconozcan quién ve su cuenta (los seeds nunca avisan);
 //   4. la ficha del propietario lista las cuentas con acceso (ver
 //      routes/propietarios.js → GET /:id/cuentas).
 import db, { generarCodigo, SQL } from './db.js';
 import { enviarEmail } from './notificaciones.js';
-import { enviarPush } from './push.js';
+import { avisar } from './alertas.js';
 
 export const RELACIONES = [
   { valor: 'titular', etiqueta: 'Titular (dueño de la propiedad)' },
@@ -105,22 +106,23 @@ export async function avisarAlTitular({ usuario_id, nombre, email, relacion, pro
     await db.run(`UPDATE notificaciones SET estado = ?, detalle = ?, enviado_en = ${SQL.AHORA} WHERE id = ?`, [r.estado, r.detalle || null, info.lastID]);
   }
 
-  // 2) Notificación en el celular de las otras cuentas activas de la propiedad.
+  // 2) Aviso en la app (campanita + celular) a las otras cuentas activas de la propiedad.
   const otras = await db.all(
     "SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND activo = 1 AND id <> ?",
     [prop.id, usuario_id],
   );
-  let celulares = 0;
+  let cuentas = 0;
   for (const o of otras) {
-    try {
-      celulares += await enviarPush(o.id, {
-        titulo: 'Nueva cuenta con acceso a tu propiedad',
-        mensaje: `${quien} ya puede entrar a tu portal. Si no la reconoces, llama a la oficina: 809-350-4505.`,
-        enlace: '/',
-      });
-    } catch { /* sin push configurado: queda el correo */ }
+    const ok = await avisar(o.id, {
+      tipo: 'general',
+      clave: `acceso-nuevo:${usuario_id}:${prop.id}`,
+      titulo: 'Nueva cuenta con acceso a tu propiedad',
+      mensaje: `${quien} ya puede entrar a tu portal. Si no la reconoces, llama a la oficina: 809-350-4505.`,
+      enlace: '/',
+    });
+    if (ok) cuentas += 1;
   }
-  return { correo, celulares };
+  return { correo, cuentas };
 }
 
 // Todo lo que pasa cuando una cuenta de propietario recibe acceso a una

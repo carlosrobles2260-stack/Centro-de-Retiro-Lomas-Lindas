@@ -94,14 +94,17 @@ export async function enviar(id) {
   }
 
   try {
-    const transporter = await obtenerTransporter();
-    if (!transporter) {
+    // obtenerTransporter devuelve { transporter, from }: el remitente es el
+    // verificado en el panel (Brevo). Antes se llamaba sendMail sobre ese
+    // objeto y todos estos correos quedaban en «error» sin salir.
+    const t = await obtenerTransporter();
+    if (!t) {
       await marcar(id, 'simulada', 'SMTP no configurado; notificación registrada sin enviar');
       console.log(`📨 [simulada] Para ${n.destino}: ${n.asunto}`);
       return;
     }
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'no-reply@lomaslindas.com',
+    await t.transporter.sendMail({
+      from: t.from,
       to: n.destino,
       subject: n.asunto || 'Notificación · Lomas Lindas',
       text: n.mensaje,

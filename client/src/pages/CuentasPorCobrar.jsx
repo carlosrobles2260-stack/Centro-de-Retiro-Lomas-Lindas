@@ -58,9 +58,14 @@ export default function CuentasPorCobrar() {
     if (!confirm(`¿Enviar recordatorio de cuotas a ${p.nombre} (${dinero(p.saldo)})?`)) return;
     try {
       const r = await api.post('/cuentas-por-cobrar/recordatorio', { propietario_id: p.propietario_id });
+      // Cada resultado dice qué hacer (Regla 3).
       setMensaje(r.estado === 'enviada'
-        ? `Recordatorio enviado a ${p.nombre}.`
-        : `Recordatorio registrado para ${p.nombre} (correo ${r.estado}${!p.email ? ', sin correo registrado' : ''}).`);
+        ? `✓ Recordatorio enviado por correo a ${p.nombre}. Si dice que no le llegó, que mire en «Correo no deseado» o «Spam».`
+        : !p.email
+          ? `${p.nombre} no tiene correo en su ficha: el recordatorio no salió. Llámale o escríbele por WhatsApp, o pon su correo en Propietarios → Editar y vuelve a enviarlo.`
+          : r.estado === 'simulada'
+            ? `El correo del sistema no está configurado: el recordatorio a ${p.nombre} quedó registrado pero no salió. Actívalo en Notificaciones → «Correo saliente (SMTP)», o avísale por WhatsApp.`
+            : `No se pudo enviar el correo a ${p.nombre}${r.detalle ? ` (${r.detalle})` : ''}. Revisa que su correo esté bien escrito en Propietarios, o avísale por WhatsApp. Puedes reintentarlo en Notificaciones → «Reenviar».`);
     } catch (e) { setMensaje('Error: ' + e.message); }
   }
 
