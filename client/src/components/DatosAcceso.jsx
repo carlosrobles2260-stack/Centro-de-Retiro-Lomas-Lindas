@@ -86,7 +86,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
     '• iPhone: toca *«Abrir en Safari»* (el ícono de la brújula 🧭).',
     '',
     '📱 *Android (Chrome):* 3 puntitos *⋮* → *«Instalar aplicación»* (o *«Agregar a la pantalla principal»*).',
-    `🍎 *iPhone (Safari):* abre ${pagina} → *Compartir* ⬆️ → *«Agregar a inicio»* → *Agregar*.`,
+    `🍎 *iPhone (Safari o Chrome):* no hay botón «Instalar»; abre ${pagina} → *Compartir* ⬆️ (si no lo ves, está dentro de *«⋯»*) → *«Agregar a inicio»* → *Agregar*.`,
     `💻 *Computadora (Chrome o Edge):* abre ${pagina} → en la barra de la dirección toca el ícono de instalar (una pantallita con flecha ⬇️) → *Instalar*.`,
     '',
     '✅ Te aparecerá el icono verde de la montaña con el sol. Desde ahí entras cuando quieras, sin escribir la página.',
