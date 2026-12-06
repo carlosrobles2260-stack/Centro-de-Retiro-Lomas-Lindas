@@ -82,15 +82,23 @@ export async function agregarAlNucleo({ propietario_id, nombre, relacion }) {
 // registrado en «Notificaciones». Devuelve un resumen para la oficina.
 export async function avisarAlTitular({ usuario_id, nombre, email, relacion, propietario_id }) {
   const prop = await db.get('SELECT id, nombre, carnet, email FROM propietarios WHERE id = ?', [propietario_id]);
-  if (!prop) return { correo: 'sin_ficha', celulares: 0 };
-  const quien = `${nombre} (${etiquetaRelacion(relacion).toLowerCase()})`;
+  if (!prop) return { correo: 'sin_ficha', cuentas: 0 };
+  const inquilino = relacion === 'inquilino';
+  const quien = `${nombre} (${inquilino ? 'inquilino u ocupante' : etiquetaRelacion(relacion).toLowerCase()})`;
   const carnet = prop.carnet ? ` (carnet ${prop.carnet})` : '';
-  const asunto = 'Nueva cuenta con acceso a tu propiedad · Lomas Lindas';
+  const asunto = inquilino
+    ? 'Nuevo inquilino u ocupante registrado en tu propiedad · Lomas Lindas'
+    : 'Nueva cuenta con acceso a tu propiedad · Lomas Lindas';
+  // Lo que ve cada uno: el inquilino NO ve las cuotas ni los datos del dueño.
+  const alcance = inquilino
+    ? 'Como inquilino u ocupante tiene su propia credencial para la garita, sus invitados y su núcleo familiar. '
+      + 'NO ve tus cuotas, tus pagos ni tus datos personales, y tú no ves sus invitados.\n\n'
+    : 'Con ella puede ver las cuotas, los pagos, los invitados y el núcleo familiar, igual que tú.\n\n';
   const mensaje = `Hola ${prop.nombre}:\n\n`
-    + `La oficina creó una cuenta en el portal de Lomas Lindas para ${quien}, con acceso a tu propiedad${carnet}. `
-    + 'Con ella puede ver las cuotas, los pagos, los invitados y el núcleo familiar, igual que tú.\n\n'
-    + 'Si la reconoces, no tienes que hacer nada. Si NO la reconoces, avisa a la oficina al 809-350-4505 '
-    + 'y le quitamos el acceso de inmediato.';
+    + `La oficina registró en el portal de Lomas Lindas a ${quien} en tu propiedad${carnet}. `
+    + alcance
+    + 'Si estás de acuerdo, no tienes que hacer nada. Si NO lo reconoces o no estás de acuerdo, avisa a la oficina al 809-350-4505 '
+    + 'y revisamos el acceso de inmediato.';
 
   // 1) Correo a la ficha del titular (si no es el mismo correo de la cuenta nueva).
   let correo = 'sin_correo';
@@ -116,8 +124,10 @@ export async function avisarAlTitular({ usuario_id, nombre, email, relacion, pro
     const ok = await avisar(o.id, {
       tipo: 'general',
       clave: `acceso-nuevo:${usuario_id}:${prop.id}`,
-      titulo: 'Nueva cuenta con acceso a tu propiedad',
-      mensaje: `${quien} ya puede entrar a tu portal. Si no la reconoces, llama a la oficina: 809-350-4505.`,
+      titulo: inquilino ? 'Nuevo inquilino u ocupante en tu propiedad' : 'Nueva cuenta con acceso a tu propiedad',
+      mensaje: inquilino
+        ? `${quien} quedó registrado en tu propiedad. No ve tus cuotas ni tus datos. Si no estás de acuerdo, llama a la oficina: 809-350-4505.`
+        : `${quien} ya puede entrar a tu portal. Si no la reconoces, llama a la oficina: 809-350-4505.`,
       enlace: '/',
     });
     if (ok) cuentas += 1;

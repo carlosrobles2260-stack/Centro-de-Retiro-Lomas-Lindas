@@ -1,9 +1,17 @@
-// Aviso al propietario cuando la garita verifica la ENTRADA de su visita
+// Aviso de llegada cuando la garita verifica la ENTRADA de una visita
 // (6-dic-2026). Va a la campanita del portal y como notificación al celular;
 // ya no se envía por correo (decisión de Carlos: el correo de cada visita
-// sería demasiado). Si al invitado lo registró un inquilino, el aviso es solo
-// para ese inquilino. Los familiares del núcleo no generan aviso (son de la
+// sería demasiado). Los familiares del núcleo no generan aviso (son de la
 // casa). Nunca bloquea a la garita: si algo falla, solo se anota en el log.
+//
+// ¿A quién? (ajuste del 6-dic-2026, caso de una casa donde el dueño no vive):
+//   1. Invitación de un INQUILINO u ocupante → solo a ese inquilino.
+//   2. Invitación del PROPIETARIO desde su portal → a las cuentas de propietario.
+//   3. Visita registrada por la garita u oficina (nadie la invitó por el
+//      portal) → a QUIEN VIVE en la casa: los inquilinos/ocupantes activos de
+//      esa propiedad; si no hay, a las cuentas de propietario.
+//   Así el dueño que no vive ahí (o que alquila) no recibe las visitas de quien
+//   sí vive, ni al revés.
 import db from './db.js';
 import { avisar } from './alertas.js';
 
@@ -15,14 +23,21 @@ const horaRD = () => new Date().toLocaleTimeString('es-DO', {
 // viene, se toma de la ficha); clave: evita repetir el aviso del mismo ingreso.
 export async function avisarLlegadaVisita({ visitante_id, propietario_id = null, placa = null, clave }) {
   try {
-    const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id FROM visitantes WHERE id = ?', [visitante_id]);
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id, invitado_por FROM visitantes WHERE id = ?', [visitante_id]);
     if (!v || v.tipo === 'familiar') return 0;
     const casa = propietario_id || v.propietario_id;
     if (!casa) return 0;
 
-    const destinatarios = v.inquilino_id
-      ? await db.all("SELECT id FROM usuarios WHERE id = ? AND rol = 'inquilino' AND activo = 1", [v.inquilino_id])
-      : await db.all("SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND activo = 1", [casa]);
+    const propietarios = () => db.all("SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND activo = 1", [casa]);
+    let destinatarios;
+    if (v.inquilino_id) {
+      destinatarios = await db.all("SELECT id FROM usuarios WHERE id = ? AND rol = 'inquilino' AND activo = 1", [v.inquilino_id]);
+    } else if (v.invitado_por) {
+      destinatarios = await propietarios();
+    } else {
+      const viven = await db.all("SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'inquilino' AND activo = 1", [casa]);
+      destinatarios = viven.length ? viven : await propietarios();
+    }
 
     const titulo = `🚪 Llegó tu visita: ${v.nombre}`;
     // «6:42 p. m.» ya termina en punto: no se agrega otro.

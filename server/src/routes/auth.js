@@ -7,7 +7,7 @@ import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno, rolEfectivo } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
-import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo } from '../relacionTitular.js';
+import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo, avisarAlTitular } from '../relacionTitular.js';
 import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
@@ -244,9 +244,12 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     [nombre, alias, email, hash, rolFinal, propietario_id || null, relacion || null]
   );
   // Núcleo familiar + aviso al titular (si no es el titular).
+  // Inquilino u ocupante: también se avisa al titular (sin núcleo familiar).
   const acceso = rolFinal === 'propietario'
     ? await alDarAcceso({ usuario_id: info.lastID, nombre, email, relacion, propietario_id })
-    : null;
+    : rolFinal === 'inquilino'
+      ? { aviso_titular: await avisarAlTitular({ usuario_id: info.lastID, nombre, email, relacion: 'inquilino', propietario_id }) }
+      : null;
 
   const enlace = enlaceDeAcceso(req, firmarInvitacion({ id: info.lastID, password: hash }));
   const envio = await enviarBienvenida({ nombre, email, clave, enlace, base: urlPublica(req) });
@@ -388,6 +391,9 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
   // se hace lo mismo que al crearla (núcleo familiar + aviso al titular). Si
   // solo se corrigió la relación, se agrega al núcleo si es familiar.
   let acceso = null;
+  if (rolFinal === 'inquilino' && (usuario.rol !== 'inquilino' || Number(propFinal) !== Number(usuario.propietario_id))) {
+    acceso = { aviso_titular: await avisarAlTitular({ usuario_id: usuario.id, nombre: nombre ?? usuario.nombre, email: email ?? usuario.email, relacion: 'inquilino', propietario_id: propFinal }) };
+  }
   if (rolFinal === 'propietario') {
     const nuevoAcceso = usuario.rol !== 'propietario' || Number(propFinal) !== Number(usuario.propietario_id);
     const nombreFinal = nombre ?? usuario.nombre;

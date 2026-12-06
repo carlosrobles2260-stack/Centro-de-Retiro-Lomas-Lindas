@@ -154,10 +154,11 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (fecha.error) return res.status(400).json({ error: fecha.error });
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita, invitado_por)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? null : (telefono || null), propId,
-      porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0, fecha.valor]
+      porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0, fecha.valor,
+      req.usuario.id]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor });
 }));

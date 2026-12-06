@@ -859,6 +859,12 @@ if (!(await tieneColumna('usuarios', 'miembro_directiva'))) {
 if (!(await tieneColumna('usuarios', 'relacion_titular'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN relacion_titular TEXT');
 }
+// Cuenta que creó la invitación desde su portal (propietario o inquilino).
+// Sirve para avisar de la llegada a quien invitó; las que registra la garita
+// u oficina quedan sin ella y se avisan a quien vive en la casa (avisoVisita.js).
+if (!(await tieneColumna('visitantes', 'invitado_por'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN invitado_por INTEGER REFERENCES usuarios(id)');
+}
 // Acompañantes: cuántas personas puede traer el invitado (lo fija quien invita)
 // y cuántas entraron con él según la garita.
 if (!(await tieneColumna('visitantes', 'acompanantes'))) {
