@@ -46,6 +46,7 @@ seed-rol-seguridad-a-jefe-garita.js
 seed-garita-telefono.js
 seed-proveedores-servicio.js
 seed-proveedores-correcciones.js
+seed-proveedor-christian-pizza.js
 seed-personal-seguridad.js
 seed-desactivar-garita-compartida.js
 seed-salarios-seguridad.js
