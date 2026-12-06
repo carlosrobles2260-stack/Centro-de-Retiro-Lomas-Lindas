@@ -108,6 +108,12 @@ function rapidos(categorias) {
   const colmado = c.includes('colmado');
   if (colmado) lista.push('🧊 Llegó el hielo', '💧 Llegaron los botellones de agua', '🛵 Delivery disponible ahora', '🕒 Abrimos más tarde hoy', '🔒 Cerrado hoy');
   if (c.includes('gas')) lista.push('🔥 Hay gas: llenamos tanques hoy');
+  if (c.includes('comida')) lista.push('🍽️ Plato del día disponible', '🛵 Hacemos delivery al proyecto hoy');
+  if (c.includes('agua')) lista.push('💧 Pasamos hoy con botellones de agua');
+  if (c.includes('hospedaje')) lista.push('🏨 Hay habitaciones disponibles este fin de semana');
+  if (c.includes('taxi') || c.includes('motoconcho')) lista.push('🚕 Disponible ahora en Lomas Lindas', '🌙 Servicio esta noche: escríbenos');
+  if (c.includes('medico')) lista.push('🩺 Consultas hoy: escríbenos para cita');
+  if (c.includes('farmacia')) lista.push('💊 Delivery de medicinas al proyecto hoy');
   // Técnicos y servicios que vienen al proyecto.
   if (!colmado) lista.push('✅ Disponibles hoy en Lomas Lindas', '📅 Pasamos mañana por el proyecto', '🚫 No disponibles hoy');
   return [...new Set(lista)];

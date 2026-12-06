@@ -241,4 +241,41 @@ router.delete('/familia/:id', requiereRol('propietario', 'inquilino'), ah(async 
 router.put('/familia/:id/nombre', requiereRol('propietario', 'inquilino'),
   ah((req, res) => corregirNombre(req, res, 'familiar', 'Ese familiar ya no está en tu lista. Cierra y vuelve a abrir «Núcleo familiar»; si hace falta, agrégalo de nuevo.')));
 
+// ===== «La basura va por tu calle» =====
+// GET: cómo está el aviso de este residente (y si el GPS de la basura llega).
+router.get('/basura', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const { radioBasura, pasoHoy, estadoGpsBasura } = await import('../basura.js');
+  const u = await db.get('SELECT casa_lat, casa_lng, aviso_basura FROM usuarios WHERE id = ?', [req.usuario.id]);
+  res.json({
+    activo: Number(u?.aviso_basura) === 1 && u?.casa_lat != null,
+    casa_marcada: u?.casa_lat != null,
+    radio_m: await radioBasura(),
+    paso_hoy: await pasoHoy(req.usuario.id),
+    gps: await estadoGpsBasura(),
+  });
+}));
+
+// PUT { lat, lng, precision }: el residente marca su casa (estando en ella).
+router.put('/basura', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const lat = Number(req.body?.lat), lng = Number(req.body?.lng), precision = Number(req.body?.precision);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return res.status(400).json({ error: 'No llegó tu ubicación. Activa la ubicación del celular, permite que la app la use y vuelve a tocar el botón.' });
+  }
+  // República Dominicana, aproximadamente (evita marcar la casa estando de viaje).
+  if (lat < 17.3 || lat > 20.1 || lng < -72.1 || lng > -68.2) {
+    return res.status(400).json({ error: 'Tu ubicación no está en República Dominicana. Toca el botón cuando estés en tu casa de Lomas Lindas.' });
+  }
+  if (Number.isFinite(precision) && precision > 150) {
+    return res.status(400).json({ error: `La ubicación salió poco exacta (±${Math.round(precision)} m). Sal al frente de tu casa, espera unos segundos y vuelve a tocar el botón.` });
+  }
+  await db.run('UPDATE usuarios SET casa_lat = ?, casa_lng = ?, aviso_basura = 1 WHERE id = ?', [lat, lng, req.usuario.id]);
+  res.json({ ok: true });
+}));
+
+// DELETE: dejar de recibir el aviso (y olvidar la ubicación de la casa).
+router.delete('/basura', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  await db.run('UPDATE usuarios SET casa_lat = NULL, casa_lng = NULL, aviso_basura = 0 WHERE id = ?', [req.usuario.id]);
+  res.json({ ok: true });
+}));
+
 export default router;

@@ -11,7 +11,10 @@ import { novedadesVigentes, quitarNovedad, nuevoToken } from '../novedadesProvee
 
 const router = Router();
 export const CATEGORIAS = ['plomeria', 'aire', 'electricidad', 'gas', 'jardineria', 'piscina', 'limpieza', 'cocina',
-  'pintura', 'construccion', 'herreria', 'carpinteria', 'cerrajeria', 'fumigacion', 'tecnologia', 'mudanza', 'colmado', 'otro'];
+  'pintura', 'construccion', 'herreria', 'carpinteria', 'cerrajeria', 'fumigacion', 'tecnologia', 'mudanza', 'colmado',
+  // Servicios para la familia y los visitantes (6-dic-2026).
+  'comida', 'agua', 'hospedaje', 'taxi', 'motoconcho', 'medico', 'farmacia', 'veterinario', 'mecanico', 'lavanderia',
+  'belleza', 'otro'];
 const ESTADOS = ['aprobado', 'en_evaluacion', 'suspendido'];
 const rol = (req) => req.usuario?.rol;
 const esOficina = (req) => ['admin', 'administracion'].includes(rol(req));

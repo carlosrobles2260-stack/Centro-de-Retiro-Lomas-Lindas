@@ -55,6 +55,13 @@ export async function procesarPosicion(vehiculo, { lat, lng, velocidad, rumbo })
     [vehiculo.id, lat, lng, velocidad ?? null, rumbo ?? null]
   );
 
+  // «La basura va por tu calle»: avisa a las casas cercanas (nunca lanza).
+  if (vehiculo.tipo === 'basura') {
+    const { avisarBasuraCerca } = await import('./basura.js');
+    const avisados = await avisarBasuraCerca(vehiculo, previa, { lat, lng });
+    if (avisados) eventos.push({ tipo: 'aviso_basura', vehiculo: vehiculo.nombre, avisados });
+  }
+
   for (const g of geocercas) {
     const entro = ahora.has(g.id) && !antes.has(g.id);
     const salio = !ahora.has(g.id) && antes.has(g.id);

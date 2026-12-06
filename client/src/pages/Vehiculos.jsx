@@ -6,6 +6,7 @@ const TIPOS = [
   { valor: 'pickup', label: 'Pick-up' },
   { valor: 'patrulla', label: 'Patrulla' },
   { valor: 'moto', label: 'Motocicleta' },
+  { valor: 'basura', label: 'Basura (avisa a los vecinos cuando pasa)' },
   { valor: 'otro', label: 'Otro' },
 ];
 const ETIQUETA_TIPO = Object.fromEntries(TIPOS.map((t) => [t.valor, t.label]));

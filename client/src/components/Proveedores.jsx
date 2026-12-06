@@ -25,6 +25,17 @@ export const SERVICIOS_HOGAR = {
   tecnologia: { t: 'Internet y cámaras', i: '📡' },
   mudanza: { t: 'Mudanzas y transporte', i: '🚚' },
   colmado: { t: 'Colmado', i: '🛒' },
+  comida: { t: 'Comida y restaurantes', i: '🍽️' },
+  agua: { t: 'Agua (botellones)', i: '💧' },
+  hospedaje: { t: 'Hospedaje', i: '🏨' },
+  taxi: { t: 'Taxi', i: '🚕' },
+  motoconcho: { t: 'Motoconcho', i: '🛵' },
+  medico: { t: 'Médicos', i: '🩺' },
+  farmacia: { t: 'Farmacia', i: '💊' },
+  veterinario: { t: 'Veterinario', i: '🐾' },
+  mecanico: { t: 'Mecánico y gomero', i: '🔧' },
+  lavanderia: { t: 'Lavandería', i: '🧺' },
+  belleza: { t: 'Salón y barbería', i: '💇' },
   otro: { t: 'Otros servicios', i: '🛠️' },
 };
 const servicio = (c) => SERVICIOS_HOGAR[c] || SERVICIOS_HOGAR.otro;
@@ -191,7 +202,7 @@ export default function DirectorioProveedores({ propiedad }) {
 
   return (
     <div className="proveedores">
-      <p className="descripcion">Proveedores recomendados para tu casa. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
+      <p className="descripcion">Proveedores recomendados para tu casa y tu familia: técnicos, comida, transporte, salud y más. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
       {error && <p className="error">{error}</p>}
       {gracias && <div className="card pv-gracias">⭐ ¡Gracias por calificar a <strong>{gracias}</strong>! Tu opinión ayuda a mantener la calidad del servicio en Lomas Lindas.</div>}
       {disponibles.length > 1 && (

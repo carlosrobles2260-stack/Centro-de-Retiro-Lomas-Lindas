@@ -10,6 +10,7 @@ import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
 import DirectorioProveedores, { NovedadesProveedores } from '../components/Proveedores.jsx';
+import AvisoBasura, { TarjetaBasuraInicio } from '../components/AvisoBasura.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
@@ -671,6 +672,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       {!esInq && <TarjetaSaldo datos={datos} />}
       <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
       <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
+      <TarjetaBasuraInicio alAbrir={() => ir('basura')} />
       <InvitarWhatsApp verInvitados={() => ir('invitados')} />
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
@@ -1011,6 +1013,7 @@ export default function MiCuenta() {
     { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
     { clave: 'proveedores', t: 'Proveedores de servicios', i: '🛠️' },
+    { clave: 'basura', t: 'Aviso de la basura', i: '🗑️' },
     { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
     { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
@@ -1101,6 +1104,7 @@ export default function MiCuenta() {
             {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
             {vista === 'servicios' && <MisServicios />}
             {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}
+            {vista === 'basura' && <AvisoBasura />}
             {vista === 'denuncias' && <Denuncias irA={ir} />}
             {vista === 'avisos-seguridad' && <AvisosSeguridad />}
             {vista === 'invitados' && <AutorizarInvitado />}

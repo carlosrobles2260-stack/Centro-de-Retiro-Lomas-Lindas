@@ -678,6 +678,10 @@ for (const [col, tipo] of [['lat', 'REAL'], ['lng', 'REAL'], ['precision_m', 'RE
   if (!(await tieneColumna('incidentes', col))) await db.exec(`ALTER TABLE incidentes ADD COLUMN ${col} ${tipo}`);
 }
 // Videos de evidencia de los incidentes (arreglo JSON de rutas /uploads/...).
+// «La basura va por tu calle»: ubicación de la casa que marca el residente.
+for (const [col, tipo] of [['casa_lat', T.num], ['casa_lng', T.num], ['aviso_basura', 'INTEGER DEFAULT 0']]) {
+  if (!(await tieneColumna('usuarios', col))) await db.exec(`ALTER TABLE usuarios ADD COLUMN ${col} ${tipo}`);
+}
 // Enlace privado con el que un proveedor publica novedades (sin clave).
 if (!(await tieneColumna('proveedores_servicio', 'token_publicar'))) await db.exec('ALTER TABLE proveedores_servicio ADD COLUMN token_publicar TEXT');
 if (!(await tieneColumna('incidentes', 'videos'))) await db.exec('ALTER TABLE incidentes ADD COLUMN videos TEXT');

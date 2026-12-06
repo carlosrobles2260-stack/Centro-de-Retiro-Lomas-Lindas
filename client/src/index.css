@@ -1650,3 +1650,12 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .pv-avisarme { display: block; width: 100%; margin-top: 8px; background: #fff; color: #2f6e4f; border: 1px dashed #2f6e4f; border-radius: 10px; padding: 9px; font-size: 14px; font-weight: 700; text-align: left; }
 .pv-avisarme.on { background: #e8f3ec; border-style: solid; }
 .pv-enlace { width: 100%; box-sizing: border-box; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--borde, #dfe4e0); }
+/* «La basura va por tu calle» */
+.basura h3 { margin: 0 0 6px; }
+.basura-ok { color: var(--verde, #2f6e4f); font-weight: 700; margin: 6px 0; }
+.basura-hoy { background: #e8f3ec; border-radius: 10px; padding: 8px 10px; margin: 6px 0; }
+.basura-paso { margin: 8px 0 6px; }
+.basura-boton { width: 100%; padding: 14px; font-size: 17px; font-weight: 800; }
+.basura-nota { background: #fff7e6; color: #7a4a00; border-radius: 10px; padding: 8px 10px; }
+.basura-inicio { position: relative; }
+.basura-cerrar { position: absolute; top: 6px; right: 6px; background: none !important; color: var(--texto-suave, #5d6b63) !important; border: 0; font-size: 16px; padding: 4px 8px; }
