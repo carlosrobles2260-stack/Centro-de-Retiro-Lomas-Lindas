@@ -8,6 +8,7 @@ import Energia from '../components/Energia.jsx';
 import { ProximasActividades } from '../components/Agenda.jsx';
 import MiProximoTurno from '../components/MiProximoTurno.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
+import { TarjetaInstalar } from '../components/InstalarApp.jsx';
 import { useNavigate } from 'react-router-dom';
 
 export default function Dashboard() {
@@ -32,6 +33,7 @@ export default function Dashboard() {
     <div>
       <h2>Panel principal</h2>
       <p className="descripcion">Resumen general del Centro de Retiro Lomas Lindas.</p>
+      <TarjetaInstalar />
       {/* Lo que la garita usa todo el día, a un toque (antes: ☰ → Seguridad → Portón). */}
       {['seguridad', 'supervisor', 'jefe_garita'].includes(usuario?.rol) && (
         <Link to="/porton" className="boton-escanear">

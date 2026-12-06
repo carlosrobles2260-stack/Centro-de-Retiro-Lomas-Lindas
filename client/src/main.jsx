@@ -6,6 +6,8 @@ import ActualizarApp from './components/ActualizarApp.jsx';
 import { AuthProvider } from './lib/auth.jsx';
 import { VisorProvider } from './components/Visor.jsx';
 import './index.css';
+// Captura desde el arranque el aviso del navegador para instalar la app.
+import './lib/instalarApp.js';
 import { activarTablasResponsivas } from './lib/tablasResponsivas.js';
 
 import { activarLimpiezaNotificaciones } from './lib/limpiarNotificaciones.js';

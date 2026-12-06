@@ -1,42 +1,70 @@
-import { useEffect, useState } from 'react';
+// Instalar la app (6-dic-2026). Dos formas:
+//  - <TarjetaInstalar />: tarjeta visible en el Inicio (portal y panel) con el
+//    botón de un toque o, si el navegador no lo ofrece, los pasos exactos para
+//    ESE aparato (Android, iPhone, PC, o la página abierta dentro de WhatsApp).
+//  - <InstalarApp /> (por defecto): versión corta para el menú ☰.
+import { useState } from 'react';
+import { useInstalar, plataforma, esCelular, PASOS } from '../lib/instalarApp.js';
 
-// Muestra un botón para instalar la PWA cuando el navegador lo permite.
-export default function InstalarApp() {
-  const [prompt, setPrompt] = useState(null);
+export function TarjetaInstalar({ compacta = false }) {
+  const ins = useInstalar();
+  const [listo, setListo] = useState(false);
+  const [verPasos, setVerPasos] = useState(!compacta);
+  if (ins.instalada) return null;                       // ya se abrió como app
+  if (!compacta && (ins.marcadaComoInstalada || ins.oculta) && !listo) return null;
 
-  useEffect(() => {
-    function handler(e) {
-      e.preventDefault();
-      setPrompt(e);
-    }
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+  const p = plataforma();
+  const donde = esCelular(p) ? 'tu celular' : 'tu computadora';
 
-  // En iPhone (Safari) no existe el botón de instalar: se explica cómo
-  // agregarla a la pantalla de inicio. Si ya está instalada, no se muestra nada.
-  if (!prompt) {
-    const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const instalada = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
-    if (esIOS && !instalada) {
-      return (
-        <p className="instalar-ios">
-          📲 <b>Para tener la app en tu iPhone:</b> en Safari toca <b>Compartir</b> (el cuadro con la flecha ⬆️) y luego <b>«Agregar a inicio»</b>.
-        </p>
-      );
-    }
-    return null;
+  if (listo) {
+    return (
+      <div className={compacta ? 'instalar-corto' : 'card instalar-tarjeta'}>
+        <strong>✅ ¡Listo! La app quedó instalada.</strong>
+        <p className="descripcion" style={{ margin: '4px 0 0' }}>Busca el ícono verde de la montaña con el sol en {esCelular(p) ? 'la pantalla de tu celular' : 'el escritorio o en el menú Inicio de la computadora'} y entra siempre desde ahí.</p>
+      </div>
+    );
   }
 
   async function instalar() {
-    prompt.prompt();
-    await prompt.userChoice;
-    setPrompt(null);
+    if (await ins.instalar()) setListo(true);
+  }
+
+  if (compacta) {
+    return (
+      <div className="instalar-corto">
+        {ins.puedeDeUnToque
+          ? <button type="button" onClick={instalar}>📲 Instalar la app</button>
+          : <button type="button" className="secundario" onClick={() => setVerPasos((v) => !v)}>📲 Cómo instalar la app</button>}
+        {!ins.puedeDeUnToque && verPasos && <ol className="instalar-pasos">{PASOS[p].map((t) => <li key={t}>{t}</li>)}</ol>}
+      </div>
+    );
   }
 
   return (
-    <button onClick={instalar} style={{ marginTop: 8 }}>
-      📲 Instalar aplicación
-    </button>
+    <section className="card instalar-tarjeta">
+      <div className="instalar-cab">
+        <span className="instalar-ic" aria-hidden="true">📲</span>
+        <div>
+          <strong>Instala la app de Lomas Lindas en {donde}</strong>
+          <p className="descripcion" style={{ margin: '2px 0 0' }}>Queda como un ícono verde, igual que WhatsApp: entras con un toque, sin buscar la página ni escribir la dirección.</p>
+        </div>
+      </div>
+      {ins.puedeDeUnToque ? (
+        <button type="button" className="instalar-boton" onClick={instalar}>📲 Instalar ahora</button>
+      ) : (
+        <>
+          <p className="instalar-sub">Sigue estos pasos:</p>
+          <ol className="instalar-pasos">{PASOS[p].map((t) => <li key={t}>{t}</li>)}</ol>
+        </>
+      )}
+      <div className="instalar-pie">
+        <button type="button" className="secundario chico" onClick={ins.yaLaTengo}>✓ Ya la instalé</button>
+        <button type="button" className="secundario chico" onClick={() => ins.ahoraNo(7)}>Ahora no</button>
+      </div>
+    </section>
   );
+}
+
+export default function InstalarApp() {
+  return <TarjetaInstalar compacta />;
 }

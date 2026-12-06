@@ -8,7 +8,7 @@ import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
 import { PreferenciasTemas } from '../components/Temas.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
-import InstalarApp from '../components/InstalarApp.jsx';
+import InstalarApp, { TarjetaInstalar } from '../components/InstalarApp.jsx';
 import DirectorioProveedores, { NovedadesProveedores } from '../components/Proveedores.jsx';
 import AvisoBasura, { TarjetaBasuraInicio } from '../components/AvisoBasura.jsx';
 import Denuncias from '../components/Denuncias.jsx';
@@ -703,6 +703,8 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
   ];
   return (
     <>
+      {/* Instalar la app: visible en el Inicio hasta que la instale (antes solo al final del menú ☰). */}
+      <TarjetaInstalar />
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}

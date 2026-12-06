@@ -1694,3 +1694,15 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .pv-eval-etq { display: inline-block; margin: 4px 0; padding: 2px 10px; border-radius: 999px; background: #ece6f8; color: #4b3380; font-size: 13px; font-weight: 600; }
 .pv-eval-nota { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #fff7e0; font-size: 13.5px; line-height: 1.4; }
 .pv-eval-aviso { background: #f3effb; border-left: 4px solid #8a6cc9; }
+/* Tarjeta «Instala la app» en el Inicio (6-dic-2026). */
+.instalar-tarjeta { border: 2px solid var(--verde); background: var(--verde-muy-claro); margin-bottom: 16px; }
+.instalar-cab { display: flex; gap: 12px; align-items: flex-start; }
+.instalar-ic { font-size: 34px; line-height: 1; }
+.instalar-boton { width: 100%; margin-top: 12px; font-size: 18px; padding: 14px; }
+.instalar-sub { margin: 12px 0 4px; font-weight: 600; }
+.instalar-pasos { margin: 4px 0 0; padding-left: 22px; line-height: 1.5; }
+.instalar-pasos li { margin-bottom: 6px; }
+.instalar-pie { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.instalar-corto { margin-top: 8px; }
+.instalar-corto .instalar-pasos { font-size: 13px; }
+.pie .instalar-corto .instalar-pasos { color: inherit; }
