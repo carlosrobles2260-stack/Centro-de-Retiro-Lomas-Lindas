@@ -699,7 +699,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
     esInq ? { c: 'familia', t: 'Núcleo familiar', i: '👪' } : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'denuncias', t: 'Denuncias', i: '📣' },
     { c: 'agenda', t: 'Agenda', i: '🗓️' },
-    { c: 'proveedores', t: 'Proveedores', i: '🛠️' },
+    { c: 'proveedores', t: 'Comida y servicios', i: '🍕' },
   ];
   return (
     <>
@@ -1055,7 +1055,7 @@ export default function MiCuenta() {
     { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
     { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
-    { clave: 'proveedores', t: 'Proveedores de servicios', i: '🛠️' },
+    { clave: 'proveedores', t: 'Comida y servicios (proveedores)', i: '🍕' },
     { clave: 'basura', t: 'Aviso de la basura', i: '🗑️' },
     { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
     { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },

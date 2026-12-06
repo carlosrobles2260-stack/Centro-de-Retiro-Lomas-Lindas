@@ -1,6 +1,6 @@
 // Proveedores de servicios para los propietarios y calificación del servicio.
 // Cada servicio se representa con un ícono (filtros, tarjetas y calificación).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal } from '../lib/format.jsx';
@@ -40,6 +40,22 @@ export const SERVICIOS_HOGAR = {
   otro: { t: 'Otros servicios', i: '🛠️' },
 };
 const servicio = (c) => SERVICIOS_HOGAR[c] || SERVICIOS_HOGAR.otro;
+
+// Grupos que el residente ve SIEMPRE (v116), aunque todavía no haya
+// proveedores en alguno: Carlos buscaba dónde pedir una pizza y no aparecía
+// nada porque solo se mostraban las categorías con proveedores. «Hogar» se
+// queda con todo lo que no está en otro grupo.
+export const GRUPOS_PROVEEDORES = [
+  { k: 'comida', t: 'Comida y delivery', i: '🍕', cats: ['comida', 'colmado', 'agua'], ejemplo: 'una pizzería, restaurante o colmado que haga delivery' },
+  { k: 'transporte', t: 'Transporte', i: '🚕', cats: ['taxi', 'motoconcho', 'mudanza', 'mecanico'], ejemplo: 'un taxista, motoconcho o mecánico de confianza' },
+  { k: 'salud', t: 'Salud', i: '🩺', cats: ['medico', 'farmacia', 'veterinario'], ejemplo: 'un médico, farmacia o veterinario' },
+  { k: 'hospedaje', t: 'Hospedaje', i: '🏨', cats: ['hospedaje'], ejemplo: 'un lugar de hospedaje para tus visitas' },
+  { k: 'hogar', t: 'Hogar', i: '🔧', cats: null, ejemplo: 'un técnico de confianza' },
+  { k: 'personal', t: 'Personal', i: '💇', cats: ['lavanderia', 'belleza', 'masajes'], ejemplo: 'una lavandería, salón o barbería' },
+];
+const OTROS_GRUPOS = new Set(GRUPOS_PROVEEDORES.flatMap((g) => g.cats || []));
+const catsDeGrupo = (g) => g.cats || Object.keys(SERVICIOS_HOGAR).filter((c) => !OTROS_GRUPOS.has(c));
+const enGrupo = (p, g) => p.categorias.some((c) => catsDeGrupo(g).includes(c));
 const CRITERIOS = [
   { k: 'puntualidad', t: 'Puntualidad', i: '⏰' },
   { k: 'calidad', t: 'Calidad del trabajo', i: '🔧' },
@@ -175,9 +191,10 @@ function Calificar({ proveedor, alCerrar, alGuardar }) {
 }
 
 // Directorio para el portal del residente.
-export default function DirectorioProveedores({ propiedad }) {
+export default function DirectorioProveedores({ propiedad, grupoInicial = '' }) {
   const { usuario } = useAuth();
   const [lista, setLista] = useState(null);
+  const [grupo, setGrupo] = useState(grupoInicial);
   const [filtro, setFiltro] = useState('');
   const [calificando, setCalificando] = useState(null);
   const [gracias, setGracias] = useState(null);
@@ -195,32 +212,55 @@ export default function DirectorioProveedores({ propiedad }) {
     } catch (err) { setError(err.message); }
   }
 
-  const disponibles = useMemo(() => {
-    const set = new Set(); (lista || []).forEach((p) => p.categorias.forEach((c) => set.add(c)));
-    return Object.keys(SERVICIOS_HOGAR).filter((c) => set.has(c));
-  }, [lista]);
-  const visibles = (lista || []).filter((p) => !filtro || p.categorias.includes(filtro));
+  const g = GRUPOS_PROVEEDORES.find((x) => x.k === grupo);
+  const delGrupo = (lista || []).filter((p) => !g || enGrupo(p, g));
+  const cuantos = (x) => (lista || []).filter((p) => enGrupo(p, x)).length;
+  // Todos los íconos del grupo (o de todos los grupos, en orden). Los que no
+  // tienen proveedor se ven en gris con «No disponible aún» (pedido de Carlos).
+  const iconos = g ? catsDeGrupo(g) : GRUPOS_PROVEEDORES.flatMap(catsDeGrupo);
+  const enCat = (c) => (lista || []).filter((p) => p.categorias.includes(c)).length;
+  const visibles = delGrupo.filter((p) => !filtro || p.categorias.includes(filtro));
+  const elegirGrupo = (k) => { setGrupo(grupo === k ? '' : k); setFiltro(''); };
+  const elegirCat = (c) => {
+    setFiltro(filtro === c ? '' : c);
+    setTimeout(() => document.getElementById('pv-resultado')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+  const vacio = (n) => lista && n === 0;
 
   return (
     <div className="proveedores">
-      <p className="descripcion">Proveedores recomendados para tu casa y tu familia: técnicos, comida, transporte, salud y más. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
+      <p className="descripcion">Comida a domicilio, técnicos, transporte, salud y más, recomendados para Lomas Lindas. Toca un ícono y escríbele por <strong>WhatsApp</strong>. Después de cada servicio, <strong>califícalo</strong>: así la Directiva monitorea la calidad y los vecinos eligen mejor.</p>
       {error && <p className="error">{error}</p>}
       {gracias && <div className="card pv-gracias">⭐ ¡Gracias por calificar a <strong>{gracias}</strong>! Tu opinión ayuda a mantener la calidad del servicio en Lomas Lindas.</div>}
-      {disponibles.length > 1 && (
-        <div className="pv-filtros">
-          <button type="button" className={`pv-cat ${!filtro ? 'sel' : ''}`} onClick={() => setFiltro('')}><span aria-hidden="true">🏠</span><small>Todos</small></button>
-          {disponibles.map((c) => (
-            <button type="button" key={c} className={`pv-cat ${filtro === c ? 'sel' : ''}`} onClick={() => setFiltro(filtro === c ? '' : c)}>
-              <span aria-hidden="true">{servicio(c).i}</span><small>{servicio(c).t}</small>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="pv-filtros pv-grupos">
+        <button type="button" className={`pv-cat ${!grupo ? 'sel' : ''}`} onClick={() => elegirGrupo('')}><span aria-hidden="true">🏠</span><small>Todos</small></button>
+        {GRUPOS_PROVEEDORES.map((x) => (
+          <button type="button" key={x.k} className={`pv-cat ${grupo === x.k ? 'sel' : ''} ${vacio(cuantos(x)) ? 'vacio' : ''}`} onClick={() => elegirGrupo(x.k)}>
+            <span aria-hidden="true">{x.i}</span><small>{x.t}</small>
+            {vacio(cuantos(x)) && <em>No disponible aún</em>}
+          </button>
+        ))}
+      </div>
+      <div className="pv-filtros pv-iconos-cat">
+        {iconos.map((c) => (
+          <button type="button" key={c} className={`pv-cat ${filtro === c ? 'sel' : ''} ${vacio(enCat(c)) ? 'vacio' : ''}`} onClick={() => elegirCat(c)}>
+            <span aria-hidden="true">{servicio(c).i}</span><small>{servicio(c).t}</small>
+            {vacio(enCat(c)) ? <em>No disponible aún</em> : lista && <em className="hay">{enCat(c)} disponible{enCat(c) === 1 ? '' : 's'}</em>}
+          </button>
+        ))}
+      </div>
+      <div id="pv-resultado" />
       {!lista ? <div className="cargando">Cargando…</div>
-        : visibles.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay proveedores en esta categoría.</p></div>
+        : visibles.length === 0 ? (
+          <div className="card pv-vacio">
+            <p style={{ marginTop: 0 }}><strong>{filtro ? `${servicio(filtro).i} ${servicio(filtro).t}: no disponible aún.` : g ? `${g.i} ${g.t}: no disponible aún.` : 'Todavía no hay proveedores registrados.'}</strong></p>
+            <p className="descripcion" style={{ margin: 0 }}>¿Conoces {filtro ? `a alguien de ${servicio(filtro).t.toLowerCase()}` : g ? g.ejemplo : 'un buen proveedor'} que sirva en Lomas Lindas? Pásale su nombre y su WhatsApp a la oficina (📞 809-350-4505) y lo agregan al directorio para todos los vecinos.</p>
+          </div>
+        )
           : visibles.map((p) => {
             const wa = numeroWhatsApp(p.whatsapp || p.telefono);
-            const texto = `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}${propiedad ? `, de ${propiedad}` : ''} en Lomas Lindas. Necesito un servicio de `;
+            const esPedido = p.categorias.some((c) => GRUPOS_PROVEEDORES[0].cats.includes(c));
+            const texto = `Hola, ${p.contacto || p.nombre}. Soy ${usuario?.nombre || ''}${propiedad ? `, de ${propiedad}` : ''} en Lomas Lindas. ${esPedido ? 'Quiero hacer un pedido a domicilio: ' : 'Necesito un servicio de '}`;
             return (
               <div key={p.id} className="card pv-card">
                 <div className="pv-iconos" aria-hidden="true">{p.categorias.slice(0, 3).map((c) => <span key={c}>{servicio(c).i}</span>)}</div>

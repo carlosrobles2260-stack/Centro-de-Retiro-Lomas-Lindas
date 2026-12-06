@@ -1671,3 +1671,12 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .basura-nota { background: #fff7e6; color: #7a4a00; border-radius: 10px; padding: 8px 10px; }
 .basura-inicio { position: relative; }
 .basura-cerrar { position: absolute; top: 6px; right: 6px; background: none !important; color: var(--texto-suave, #5d6b63) !important; border: 0; font-size: 16px; padding: 4px 8px; }
+/* v116: íconos de proveedores siempre visibles; sin proveedor = «No disponible aún». */
+.pv-grupos { margin-bottom: 8px; }
+.pv-cat em { font-style: normal; font-size: 10.5px; line-height: 1.15; text-align: center; color: #9a6b00; }
+.pv-cat em.hay { color: var(--verde); }
+.pv-cat.sel em, .pv-cat.sel em.hay { color: #fff; }
+.pv-cat.vacio { background: #f6f5f1; color: #8a8a8a; border-style: dashed; }
+.pv-cat.vacio span { filter: grayscale(0.6); opacity: 0.75; }
+.pv-cat.vacio.sel { background: #8a8a8a; color: #fff; border-color: #8a8a8a; }
+.pv-vacio { border-left: 4px solid #d9a400; }
