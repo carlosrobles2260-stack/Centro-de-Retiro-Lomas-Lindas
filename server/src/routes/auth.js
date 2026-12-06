@@ -138,7 +138,7 @@ router.post('/recuperar', ah(async (req, res) => {
       await enviarEmail({ to: usuario.email, subject: 'Restablecer tu contraseña · Lomas Lindas', text: texto, html });
     }
   }
-  res.json({ ok: true, mensaje: 'Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.' });
+  res.json({ ok: true, mensaje: 'Listo. Si ese correo tiene cuenta en el sistema, te enviamos un enlace para crear una nueva contraseña.' });
 }));
 
 // Valida un enlace de restablecer o de primer acceso y devuelve la cuenta.

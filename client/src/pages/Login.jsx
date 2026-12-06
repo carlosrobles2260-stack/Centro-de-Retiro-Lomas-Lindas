@@ -96,6 +96,10 @@ export default function Login() {
                 <p style={{ textAlign: 'center', color: 'var(--texto-suave)', fontSize: 15 }}>
                   Revisa tu correo y abre el enlace para crear una nueva contraseña. El enlace es válido por 1 hora.
                 </p>
+                <p className="recuperar-ayuda">
+                  <b>¿No te llega en 5 minutos?</b> Busca en <b>«Correo no deseado»</b> o «Spam» (en Hotmail y Outlook suele caer ahí) y márcalo como «No es correo no deseado».
+                  Si tampoco está, pide a la oficina (📞 809-350-4505) un <b>enlace de acceso por WhatsApp</b>: entras sin depender del correo.
+                </p>
               </>
             ) : (
               <>

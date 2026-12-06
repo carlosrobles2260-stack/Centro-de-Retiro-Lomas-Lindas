@@ -1715,3 +1715,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
   background: #e8f3ec; border: 1.5px solid var(--verde); border-radius: 8px;
 }
 .login-card button.enlace-texto.destacado:hover { background: #dcefe3; text-decoration: none; }
+
+/* v122 · Recuperar contraseña: qué hacer si el correo no llega. */
+.login-card p.recuperar-ayuda { font-size: 14px; line-height: 1.45; background: var(--arena, #f6f1e7); border-radius: 8px; padding: 10px 12px; margin: 12px 0 0; color: var(--texto); }
