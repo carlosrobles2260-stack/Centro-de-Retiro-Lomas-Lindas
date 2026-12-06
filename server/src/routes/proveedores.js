@@ -14,7 +14,7 @@ export const CATEGORIAS = ['plomeria', 'aire', 'electricidad', 'gas', 'jardineri
   'pintura', 'construccion', 'herreria', 'carpinteria', 'cerrajeria', 'fumigacion', 'tecnologia', 'mudanza', 'colmado',
   // Servicios para la familia y los visitantes (6-dic-2026).
   'comida', 'agua', 'hospedaje', 'taxi', 'motoconcho', 'medico', 'farmacia', 'veterinario', 'mecanico', 'lavanderia',
-  'belleza', 'otro'];
+  'belleza', 'masajes', 'otro'];
 const ESTADOS = ['aprobado', 'en_evaluacion', 'suspendido'];
 const rol = (req) => req.usuario?.rol;
 const esOficina = (req) => ['admin', 'administracion'].includes(rol(req));

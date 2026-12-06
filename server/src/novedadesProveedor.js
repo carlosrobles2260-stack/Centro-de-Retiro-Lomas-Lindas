@@ -114,6 +114,7 @@ function rapidos(categorias) {
   if (c.includes('taxi') || c.includes('motoconcho')) lista.push('🚕 Disponible ahora en Lomas Lindas', '🌙 Servicio esta noche: escríbenos');
   if (c.includes('medico')) lista.push('🩺 Consultas hoy: escríbenos para cita');
   if (c.includes('farmacia')) lista.push('💊 Delivery de medicinas al proyecto hoy');
+  if (c.includes('masajes')) lista.push('💆 Hay turnos de masaje hoy: escríbenos para cita');
   // Técnicos y servicios que vienen al proyecto.
   if (!colmado) lista.push('✅ Disponibles hoy en Lomas Lindas', '📅 Pasamos mañana por el proyecto', '🚫 No disponibles hoy');
   return [...new Set(lista)];

@@ -36,6 +36,7 @@ export const SERVICIOS_HOGAR = {
   mecanico: { t: 'Mecánico y gomero', i: '🔧' },
   lavanderia: { t: 'Lavandería', i: '🧺' },
   belleza: { t: 'Salón y barbería', i: '💇' },
+  masajes: { t: 'Masajes', i: '💆' },
   otro: { t: 'Otros servicios', i: '🛠️' },
 };
 const servicio = (c) => SERVICIOS_HOGAR[c] || SERVICIOS_HOGAR.otro;
