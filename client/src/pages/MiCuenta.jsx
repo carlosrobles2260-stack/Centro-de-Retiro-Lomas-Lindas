@@ -9,7 +9,7 @@ import { PreferenciasTemas } from '../components/Temas.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp from '../components/InstalarApp.jsx';
-import DirectorioProveedores from '../components/Proveedores.jsx';
+import DirectorioProveedores, { NovedadesProveedores } from '../components/Proveedores.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
@@ -670,6 +670,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       {!esInq && <VotacionDirectiva />}
       {!esInq && <TarjetaSaldo datos={datos} />}
       <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
+      <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
       <InvitarWhatsApp verInvitados={() => ir('invitados')} />
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />

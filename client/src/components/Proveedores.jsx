@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal } from '../lib/format.jsx';
 import { numeroParaMarcar, numeroWhatsApp, TextoConTelefonos } from '../lib/telefonos.jsx';
+import { ActivarNotificaciones } from './Avisos.jsx';
 
 export const SERVICIOS_HOGAR = {
   plomeria: { t: 'Plomería', i: '🚿' },
@@ -54,6 +55,48 @@ function SelectorEstrellas({ valor, onChange, etiqueta }) {
         <button type="button" key={n} className={n <= (valor || 0) ? 'on' : ''} aria-label={`${n} estrella${n > 1 ? 's' : ''}`}
           aria-checked={valor === n} role="radio" onClick={() => onChange(valor === n ? null : n)}>★</button>
       ))}
+    </div>
+  );
+}
+
+// «hace 5 min», «hace 2 h», «ayer»: cuándo se publicó una novedad.
+export function haceCuanto(fecha) {
+  const t = fecha instanceof Date ? fecha.getTime() : Date.parse(String(fecha).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(fecha)) ? '' : 'Z'));
+  if (!Number.isFinite(t)) return '';
+  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (min < 1) return 'ahora mismo';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  return h < 48 ? 'ayer' : `hace ${Math.round(h / 24)} días`;
+}
+
+// Una novedad de proveedor: «🛒 Colmado Lomas Lindas · hace 5 min — Llegó el hielo».
+export function NovedadTarjeta({ n, alQuitar }) {
+  const wa = numeroWhatsApp(n.whatsapp || n.telefono);
+  return (
+    <div className="pv-novedad">
+      <div className="pv-nov-cab"><span aria-hidden="true">{servicio(n.categorias?.[0]).i}</span> <strong>{n.proveedor}</strong> <small>· {haceCuanto(n.creado_en)}</small></div>
+      <p>{n.texto}</p>
+      <div className="pv-nov-acciones">
+        {n.telefono && <a href={`tel:${numeroParaMarcar(n.telefono)}`}>📞 Llamar</a>}
+        {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+        {alQuitar && <button type="button" className="av-link pv-nov-quitar" onClick={() => alQuitar(n)}>Quitar aviso</button>}
+      </div>
+    </div>
+  );
+}
+
+// Inicio del portal: las novedades vigentes de los proveedores (nada si no hay).
+export function NovedadesProveedores({ alVerTodo }) {
+  const [lista, setLista] = useState([]);
+  useEffect(() => { api.get('/proveedores/novedades').then(setLista).catch(() => {}); }, []);
+  if (!lista.length) return null;
+  return (
+    <div className="card pv-novedades">
+      <h3>🛒 Novedades de los proveedores</h3>
+      {lista.slice(0, 3).map((n) => <NovedadTarjeta key={n.id} n={n} />)}
+      <button type="button" className="av-link" onClick={alVerTodo}>{lista.length > 3 ? `Ver las ${lista.length} novedades →` : '🔔 Elegir de quién recibir avisos →'}</button>
     </div>
   );
 }
@@ -128,8 +171,17 @@ export default function DirectorioProveedores({ propiedad }) {
   const [gracias, setGracias] = useState(null);
   const [error, setError] = useState(null);
 
+  const [novedades, setNovedades] = useState([]);
   const cargar = () => api.get('/proveedores').then(setLista).catch((e) => setError(e.message));
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => { cargar(); api.get('/proveedores/novedades').then(setNovedades).catch(() => {}); }, []);
+  const esResidente = ['propietario', 'inquilino'].includes(usuario?.rol);
+  async function avisarme(p) {
+    setError(null);
+    try {
+      const r = await api.post(`/proveedores/${p.id}/avisarme`, { activo: !p.me_avisa });
+      setLista((l) => l.map((x) => (x.id === p.id ? { ...x, me_avisa: r.me_avisa } : x)));
+    } catch (err) { setError(err.message); }
+  }
 
   const disponibles = useMemo(() => {
     const set = new Set(); (lista || []).forEach((p) => p.categorias.forEach((c) => set.add(c)));
@@ -168,16 +220,30 @@ export default function DirectorioProveedores({ propiedad }) {
                   <div className="pv-chips">{p.categorias.map((c) => <span key={c} className="pv-chip"><span aria-hidden="true">{servicio(c).i}</span> {servicio(c).t}</span>)}</div>
                   {p.descripcion && <p className="ag-desc"><TextoConTelefonos texto={p.descripcion} /></p>}
                   {p.horario && <div className="ag-meta">🕒 {p.horario}</div>}
+                  {novedades.filter((n) => n.proveedor_id === p.id).map((n) => (
+                    <div key={n.id} className="pv-nov-propia">📢 {n.texto} <small>· {haceCuanto(n.creado_en)}</small></div>
+                  ))}
                   <div className="pv-botones">
                     {p.telefono && <a className="pv-llamar" href={`tel:${numeroParaMarcar(p.telefono)}`}>📞 Llamar</a>}
                     {wa && <a className="pv-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
                     <button type="button" className="pv-calificar-btn" onClick={() => { setGracias(null); setCalificando(p); }}>⭐ Calificar servicio</button>
                   </div>
                   {p.mi_ultima && <div className="ag-meta">✔️ Ya lo calificaste antes. Puedes calificar cada servicio nuevo.</div>}
+                  {esResidente && (
+                    <button type="button" className={`pv-avisarme ${p.me_avisa ? 'on' : ''}`} onClick={() => avisarme(p)}>
+                      {p.me_avisa ? '🔔 Te avisamos cuando publique (toca para dejar de recibir)' : '🔕 Avisarme cuando publique novedades'}
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
+      {esResidente && (lista || []).some((p) => p.me_avisa) && (
+        <div className="card pv-pie">
+          <p className="descripcion" style={{ marginTop: 0 }}>🔔 Para que los avisos te lleguen al celular, las notificaciones deben estar activadas aquí:</p>
+          <ActivarNotificaciones compacto />
+        </div>
+      )}
       <p className="descripcion pv-pie">¿Conoces un proveedor serio y de calidad? Recomiéndalo a la oficina para evaluarlo e incluirlo.</p>
       {calificando && <Calificar proveedor={calificando} alCerrar={() => setCalificando(null)} alGuardar={() => { setGracias(calificando.nombre); setCalificando(null); cargar(); try { window.scrollTo(0, 0); } catch { /* */ } }} />}
     </div>

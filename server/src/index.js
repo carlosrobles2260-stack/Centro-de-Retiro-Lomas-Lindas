@@ -106,6 +106,46 @@ app.post('/credencial/:codigo/datos', async (req, res) => {
   }
 });
 
+// ===== Avisos de los proveedores (enlace privado, sin clave) =====
+// El proveedor aprobado publica novedades para los residentes («Llegó el hielo»).
+app.get('/suplidor/:token', async (req, res) => {
+  try {
+    const m = await import('./novedadesProveedor.js');
+    const p = await m.proveedorPorToken(req.params.token);
+    res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
+    if (!p) return res.status(404).type('html').send(m.paginaEnlaceInvalidoHTML());
+    res.type('html').send(await m.paginaPublicarHTML(p, req.params.token));
+  } catch (e) {
+    console.error('Página del proveedor:', e);
+    res.status(500).send('No se pudo abrir la página. Intenta de nuevo en un momento.');
+  }
+});
+app.post('/suplidor/:token/publicar', async (req, res) => {
+  try {
+    const m = await import('./novedadesProveedor.js');
+    const p = await m.proveedorPorToken(req.params.token);
+    if (!p) return res.status(404).json({ error: 'Este enlace ya no sirve. Pide a la oficina de la asociación tu enlace actual.' });
+    const r = await m.publicarNovedad(p, req.body || {});
+    const { status, ...resto } = r;
+    res.status(status).json(resto.error ? { error: resto.error } : resto);
+  } catch (e) {
+    console.error('Publicar novedad:', e);
+    res.status(500).json({ error: 'No se pudo publicar. Revisa tu internet e intenta de nuevo.' });
+  }
+});
+app.post('/suplidor/:token/quitar/:id', async (req, res) => {
+  try {
+    const m = await import('./novedadesProveedor.js');
+    const p = await m.proveedorPorToken(req.params.token);
+    if (!p) return res.status(404).json({ error: 'Este enlace ya no sirve. Pide a la oficina de la asociación tu enlace actual.' });
+    const ok = await m.quitarNovedad(Number(req.params.id), { proveedorId: p.id, quien: 'proveedor' });
+    res.status(ok ? 200 : 404).json(ok ? { ok: true } : { error: 'Ese aviso ya no está publicado. Recarga la página.' });
+  } catch (e) {
+    console.error('Quitar novedad:', e);
+    res.status(500).json({ error: 'No se pudo quitar. Revisa tu internet e intenta de nuevo.' });
+  }
+});
+
 // Imagen del QR (pase dinámico) de una credencial, para refrescarse desde la
 // página pública. Cada llamada devuelve un pase nuevo de corta vida.
 app.get('/pase/:codigo.png', async (req, res) => {

@@ -7,6 +7,7 @@ import { Router } from 'express';
 import db from '../db.js';
 import { ah } from '../async.js';
 import { avisar } from '../alertas.js';
+import { novedadesVigentes, quitarNovedad, nuevoToken } from '../novedadesProveedor.js';
 
 const router = Router();
 export const CATEGORIAS = ['plomeria', 'aire', 'electricidad', 'gas', 'jardineria', 'piscina', 'limpieza', 'cocina',
@@ -68,16 +69,67 @@ router.get('/', ah(async (req, res) => {
   const lista = await db.all(`SELECT * FROM proveedores_servicio ${todos ? '' : "WHERE estado = 'aprobado'"} ORDER BY nombre`);
   const est = await estadisticas();
   let mias = {};
+  const avisa = new Set();
   if (esResidente(req)) {
     for (const f of await db.all('SELECT proveedor_id, MAX(creado_en) AS ultima FROM calificaciones_servicio WHERE usuario_id = ? GROUP BY proveedor_id', [req.usuario.id])) mias[f.proveedor_id] = f.ultima;
+    for (const f of await db.all('SELECT proveedor_id FROM suscripciones_proveedor WHERE usuario_id = ?', [req.usuario.id])) avisa.add(f.proveedor_id);
   }
+  const subs = {};
+  if (todos) for (const f of await db.all('SELECT proveedor_id, COUNT(*) AS n FROM suscripciones_proveedor GROUP BY proveedor_id')) subs[f.proveedor_id] = Number(f.n);
   res.json(lista.map((p) => {
     const o = { ...p, categorias: String(p.categorias || '').split(',').filter(Boolean), stats: est[p.id] || { total: 0, promedio: null } };
+    delete o.token_publicar; // el enlace solo lo entrega «/:id/enlace» a la oficina
+    if (todos) { o.tiene_enlace = !!p.token_publicar; o.suscriptores = subs[p.id] || 0; }
     if (!todos) { delete o.notas_internas; o.stats = { total: o.stats.total, promedio: o.stats.promedio, recomiendan_pct: o.stats.recomiendan_pct }; }
-    if (esResidente(req)) o.mi_ultima = mias[p.id] || null;
+    if (esResidente(req)) { o.mi_ultima = mias[p.id] || null; o.me_avisa = avisa.has(p.id); }
     return o;
   }));
 }));
+
+// ===== Novedades de los proveedores («Llegó el hielo») =====
+// GET /api/proveedores/novedades -> las vigentes (todos los usuarios con sesión).
+router.get('/novedades', ah(async (req, res) => {
+  res.json((await novedadesVigentes()).map((n) => ({ ...n, categorias: String(n.categorias || '').split(',').filter(Boolean) })));
+}));
+
+// DELETE /api/proveedores/novedades/:id -> la oficina, la Directiva o la Presidencia quitan un aviso.
+router.delete('/novedades/:id', ah(async (req, res) => {
+  if (!veMonitoreo(req)) return res.status(403).json({ error: 'Solo la oficina, la Directiva o la Presidencia pueden quitar avisos de proveedores.' });
+  const ok = await quitarNovedad(Number(req.params.id), { quien: req.usuario?.nombre || 'oficina' });
+  if (!ok) return res.status(404).json({ error: 'Ese aviso ya no está publicado. Recarga la pantalla.' });
+  res.json({ ok: true });
+}));
+
+// POST /api/proveedores/:id/avisarme { activo } -> el residente pide (o deja de pedir) avisos al celular.
+router.post('/:id/avisarme', ah(async (req, res) => {
+  if (!esResidente(req)) return res.status(403).json({ error: 'Solo los propietarios e inquilinos se suscriben a los avisos de los proveedores.' });
+  const p = await db.get("SELECT id FROM proveedores_servicio WHERE id = ? AND estado = 'aprobado'", [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Este proveedor ya no está en el directorio. Recarga la pantalla.' });
+  if (req.body?.activo === false) {
+    await db.run('DELETE FROM suscripciones_proveedor WHERE proveedor_id = ? AND usuario_id = ?', [p.id, req.usuario.id]);
+  } else if (!(await db.get('SELECT id FROM suscripciones_proveedor WHERE proveedor_id = ? AND usuario_id = ?', [p.id, req.usuario.id]))) {
+    try { await db.run('INSERT INTO suscripciones_proveedor (proveedor_id, usuario_id) VALUES (?, ?)', [p.id, req.usuario.id]); } catch { /* doble toque */ }
+  }
+  res.json({ ok: true, me_avisa: req.body?.activo !== false });
+}));
+
+// Enlace privado del proveedor para publicar (solo la oficina).
+// GET: el actual (lo crea si no tiene). POST: uno nuevo (el anterior deja de servir).
+async function enlace(req, res, nuevo) {
+  if (!esOficina(req)) return res.status(403).json({ error: 'Solo la oficina entrega los enlaces de los proveedores.' });
+  const p = await db.get('SELECT id, estado, token_publicar FROM proveedores_servicio WHERE id = ?', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Proveedor no encontrado.' });
+  if (p.estado !== 'aprobado') return res.status(400).json({ error: 'Solo los proveedores «Aprobados» pueden publicar avisos. Cambia su estado a «Aprobado» y vuelve a intentarlo.' });
+  let token = p.token_publicar;
+  if (nuevo || !token) {
+    token = nuevoToken();
+    await db.run('UPDATE proveedores_servicio SET token_publicar = ? WHERE id = ?', [token, p.id]);
+  }
+  // Solo la ruta: la pantalla le pone la dirección de la web (como la credencial).
+  res.json({ ruta: `/suplidor/${token}` });
+}
+router.get('/:id/enlace', ah((req, res) => enlace(req, res, false)));
+router.post('/:id/enlace', ah((req, res) => enlace(req, res, true)));
 
 // GET /api/proveedores/:id/calificaciones -> comentarios (solo oficina, Directiva y Presidencia).
 router.get('/:id/calificaciones', ah(async (req, res) => {

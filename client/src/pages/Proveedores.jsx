@@ -6,7 +6,8 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { fecha } from '../lib/format.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
-import { SERVICIOS_HOGAR, Estrellas } from '../components/Proveedores.jsx';
+import { SERVICIOS_HOGAR, Estrellas, NovedadTarjeta } from '../components/Proveedores.jsx';
+import { numeroWhatsApp } from '../lib/telefonos.jsx';
 
 const ESTADOS = { aprobado: ['Aprobado', 'verde'], en_evaluacion: ['En evaluación', 'amarillo'], suspendido: ['Suspendido', 'rojo'] };
 const servicio = (c) => SERVICIOS_HOGAR[c] || SERVICIOS_HOGAR.otro;
@@ -85,6 +86,45 @@ function Formulario({ inicial, alCerrar, alGuardar }) {
   );
 }
 
+// Enlace privado del proveedor para publicar avisos (sin clave). La oficina se
+// lo manda por WhatsApp; si se pierde o lo vio otra persona, se cambia.
+function EnlacePublicar({ p, alCerrar }) {
+  const [url, setUrl] = useState(null);
+  const [error, setError] = useState(null);
+  const [copiado, setCopiado] = useState(false);
+  const pedir = (nuevo) => (nuevo ? api.post(`/proveedores/${p.id}/enlace`) : api.get(`/proveedores/${p.id}/enlace`))
+    .then((r) => { setUrl(`${window.location.origin}${r.ruta}`); setCopiado(false); }).catch((e) => setError(e.message));
+  useEffect(() => { pedir(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const wa = numeroWhatsApp(p.whatsapp || p.telefono);
+  const texto = url ? `Hola, ${p.contacto || p.nombre}. Este es tu enlace para publicar avisos a los propietarios de Lomas Lindas (por ejemplo «Llegó el hielo» o «Hay gas»): ${url} . Es solo tuyo: guárdalo y no lo compartas.` : '';
+  async function copiar() {
+    try { await navigator.clipboard.writeText(url); setCopiado(true); } catch { setError('No se pudo copiar solo. Mantén el dedo sobre el enlace y elige «Copiar».'); }
+  }
+  function cambiar() {
+    if (window.confirm('¿Cambiar el enlace? El que tiene ahora dejará de servir y tendrás que mandarle el nuevo.')) pedir(true);
+  }
+  return (
+    <div className="modal-fondo" onClick={alCerrar}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h3>🔗 Enlace para publicar avisos</h3>
+        <p className="descripcion" style={{ marginTop: 0 }}>Con este enlace, <strong>{p.nombre}</strong> publica avisos para los propietarios («Llegó el hielo», «Hay gas», «Cerrado hoy»), sin clave. Los avisos se borran solos y tú puedes quitarlos.</p>
+        {error && <p className="error">{error}</p>}
+        {!url ? <div className="cargando">Preparando…</div> : (
+          <>
+            <input className="pv-enlace" readOnly value={url} onFocus={(e) => e.target.select()} />
+            <div className="pie-modal" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+              <button type="button" onClick={copiar}>{copiado ? '✓ Copiado' : '📋 Copiar enlace'}</button>
+              {wa && <a className="boton-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">Enviárselo por WhatsApp</a>}
+            </div>
+            <p className="descripcion">Mándaselo por privado, nunca en un grupo. Si se pierde o lo vio otra persona: <button type="button" className="av-link" onClick={cambiar}>🔄 Cambiar enlace</button> (el anterior deja de servir).</p>
+          </>
+        )}
+        <div className="pie-modal"><button type="button" className="secundario" onClick={alCerrar}>Cerrar</button></div>
+      </div>
+    </div>
+  );
+}
+
 function Comentarios({ id }) {
   const [lista, setLista] = useState(null);
   useEffect(() => { api.get(`/proveedores/${id}/calificaciones`).then(setLista).catch(() => setLista([])); }, [id]);
@@ -114,9 +154,19 @@ export default function ProveedoresPagina() {
   const [orden, setOrden] = useState('atencion');
   const [abierto, setAbierto] = useState(null);
   const [editando, setEditando] = useState(null);
+  const [enlaceDe, setEnlaceDe] = useState(null);
+  const [novedades, setNovedades] = useState([]);
   const [error, setError] = useState(null);
-  const cargar = () => api.get('/proveedores').then(setLista).catch((e) => setError(e.message));
+  const cargar = () => {
+    api.get('/proveedores').then(setLista).catch((e) => setError(e.message));
+    api.get('/proveedores/novedades').then(setNovedades).catch(() => {});
+  };
   useEffect(() => { cargar(); }, []);
+  const puedeQuitar = ['admin', 'administracion', 'presidente', 'directiva'].includes(usuario?.rol);
+  async function quitar(n) {
+    if (!window.confirm(`¿Quitar el aviso «${n.texto}» de ${n.proveedor}? Los propietarios dejarán de verlo.`)) return;
+    try { await api.del(`/proveedores/novedades/${n.id}`); cargar(); } catch (e) { setError(e.message); }
+  }
 
   const ordenada = [...(lista || [])].sort((a, b) => {
     if (orden === 'nombre') return a.nombre.localeCompare(b.nombre);
@@ -145,6 +195,11 @@ export default function ProveedoresPagina() {
         <div className="card stat"><div className="etiqueta">Calificaciones</div><div className="valor">{totalCalif}</div></div>
         <div className="card stat"><div className="etiqueta">Promedio general</div><div className="valor verde">{promGeneral ? `${promGeneral.toFixed(1)} ★` : '—'}</div></div>
         <div className="card stat"><div className="etiqueta">Requieren atención</div><div className="valor rojo">{(lista || []).filter(alerta).length}</div></div>
+      </div>
+      <div className="card pv-novedades" style={{ marginBottom: 16 }}>
+        <h3>🛒 Avisos de los proveedores que ven ahora los propietarios</h3>
+        {novedades.length ? novedades.map((n) => <NovedadTarjeta key={n.id} n={n} alQuitar={puedeQuitar ? quitar : null} />)
+          : <p className="descripcion" style={{ margin: 0 }}>Ninguno por ahora. Cada proveedor «Aprobado» puede publicar con su enlace: tócalo en «🔗 Enlace para publicar» y mándaselo por WhatsApp.</p>}
       </div>
       <div className="filtros" style={{ marginBottom: 12 }}>
         <select value={orden} onChange={(e) => setOrden(e.target.value)}>
@@ -176,10 +231,15 @@ export default function ProveedoresPagina() {
           <div className="ag-acciones">
             <button type="button" className="av-link" onClick={() => setAbierto(abierto === p.id ? null : p.id)}>{abierto === p.id ? 'Ocultar comentarios' : `💬 Ver comentarios (${p.stats.total || 0})`}</button>
             {esOficina && <button type="button" className="av-link" onClick={() => setEditando({ ...p })}>✏️ Editar</button>}
+            {esOficina && p.estado === 'aprobado' && <button type="button" className="av-link" onClick={() => setEnlaceDe(p)}>🔗 Enlace para publicar</button>}
           </div>
+          {p.estado === 'aprobado' && (p.tiene_enlace || p.suscriptores > 0) && (
+            <div className="ag-meta">📢 {p.tiene_enlace ? 'Tiene enlace para publicar' : 'Aún sin enlace'} · 🔔 {p.suscriptores || 0} vecino(s) reciben sus avisos</div>
+          )}
           {abierto === p.id && <Comentarios id={p.id} />}
         </div>
       ))}
+      {enlaceDe && <EnlacePublicar p={enlaceDe} alCerrar={() => { setEnlaceDe(null); cargar(); }} />}
       {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); }} />}
     </div>
   );

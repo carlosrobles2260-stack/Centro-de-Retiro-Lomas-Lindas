@@ -283,6 +283,27 @@ CREATE TABLE IF NOT EXISTS calificaciones_servicio (
   creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+-- Novedades que publica un proveedor aprobado desde su enlace privado
+-- («Llegó el hielo», «Hay gas»…). Caducan solas y la oficina puede quitarlas.
+CREATE TABLE IF NOT EXISTS novedades_proveedor (
+  id             ${T.id},
+  proveedor_id   INTEGER NOT NULL REFERENCES proveedores_servicio(id) ON DELETE CASCADE,
+  texto          TEXT NOT NULL,
+  vence_en       TEXT NOT NULL,                     -- ISO UTC (aaaa-mm-ddThh:mm:ss.sssZ)
+  quitada        INTEGER NOT NULL DEFAULT 0,
+  quitada_por    TEXT,                              -- 'proveedor' | nombre de quien la quitó
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+-- Residentes que pidieron «Avisarme» cuando un proveedor publica una novedad.
+CREATE TABLE IF NOT EXISTS suscripciones_proveedor (
+  id             ${T.id},
+  proveedor_id   INTEGER NOT NULL REFERENCES proveedores_servicio(id) ON DELETE CASCADE,
+  usuario_id     INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora},
+  UNIQUE (proveedor_id, usuario_id)
+);
+
 CREATE TABLE IF NOT EXISTS rotaciones_turno (
   id           ${T.id},
   empleado_id  INTEGER NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -657,6 +678,8 @@ for (const [col, tipo] of [['lat', 'REAL'], ['lng', 'REAL'], ['precision_m', 'RE
   if (!(await tieneColumna('incidentes', col))) await db.exec(`ALTER TABLE incidentes ADD COLUMN ${col} ${tipo}`);
 }
 // Videos de evidencia de los incidentes (arreglo JSON de rutas /uploads/...).
+// Enlace privado con el que un proveedor publica novedades (sin clave).
+if (!(await tieneColumna('proveedores_servicio', 'token_publicar'))) await db.exec('ALTER TABLE proveedores_servicio ADD COLUMN token_publicar TEXT');
 if (!(await tieneColumna('incidentes', 'videos'))) await db.exec('ALTER TABLE incidentes ADD COLUMN videos TEXT');
 // Turnos automáticos: de qué rotación salió, si está cancelado y quién lo cambió.
 for (const [col, tipo] of [['origen', "TEXT DEFAULT 'manual'"], ['rotacion_id', 'INTEGER'], ['estado', "TEXT DEFAULT 'programado'"],
