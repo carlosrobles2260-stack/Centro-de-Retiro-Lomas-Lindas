@@ -86,7 +86,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
     '• iPhone: toca *«Abrir en Safari»* (el ícono de la brújula 🧭).',
     '',
     '📱 *Android (Chrome):* 3 puntitos *⋮* → *«Instalar aplicación»* (o *«Agregar a la pantalla principal»*).',
-    `🍎 *iPhone (Safari o Chrome):* no hay botón «Instalar»; abre ${pagina} → *Compartir* ⬆️ (si no lo ves, está dentro de *«⋯»*) → *«Agregar a inicio»* → *Agregar*.`,
+    `🍎 *iPhone (Safari o Chrome):* no hay botón «Instalar»; abre ${pagina} → *Compartir* ⬆️ (si no lo ves, está dentro de *«⋯»*) → *«Agregar a inicio»*. Antes de tocar *Agregar*, revisa que salgan la montaña verde y el nombre *«Lomas Lindas»*; si sale una letra u otro nombre, toca *Cancelar*, recarga la página y repite.`,
     `💻 *Computadora (Chrome o Edge):* abre ${pagina} → en la barra de la dirección toca el ícono de instalar (una pantallita con flecha ⬇️) → *Instalar*.`,
     '',
     '✅ Te aparecerá el icono verde de la montaña con el sol. Desde ahí entras cuando quieras, sin escribir la página.',
@@ -188,7 +188,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
         titulo: 'Para tener el icono de la app en su celular',
         bloques: [
           ['Android (Chrome):', `Abra ${pagina} en Chrome. En el Inicio toque «📲 Instalar ahora». Si no sale: los 3 puntitos ⋮ → «Instalar aplicación».`],
-          ['iPhone (Safari):', `Abra ${pagina} en Safari, toque Compartir (el cuadro con la flecha hacia arriba) → «Agregar a inicio» → Agregar.`],
+          ['iPhone (Safari):', `Abra ${pagina} en Safari, toque Compartir (el cuadro con la flecha hacia arriba) → «Agregar a inicio». Antes de tocar Agregar, revise que salgan la montaña verde y el nombre «Lomas Lindas»; si sale una letra u otro nombre, toque Cancelar, recargue la página y repita.`],
           ['Computadora:', `Abra ${pagina} en Chrome o Edge y toque el ícono de instalar en la barra de la dirección → Instalar.`],
         ],
       },

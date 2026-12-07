@@ -41,6 +41,10 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   const sinNombre = !!datos?.falta_nombre;
   const cabeza = `<!doctype html>
 <html lang="es"><head>
+<!-- Ícono y nombre al «Agregar a inicio» en el iPhone (7-dic-2026). -->
+<meta name="apple-mobile-web-app-title" content="Lomas Lindas" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${sinNombre ? 'Invitación · Lomas Lindas' : 'Credencial · ' + escape(v.nombre)}</title>
