@@ -10,6 +10,7 @@ const URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${
   + '&hourly=precipitation_probability,precipitation'
   + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
   + '&timezone=America%2FSanto_Domingo&forecast_days=4';
+const RADAR = `https://www.windy.com/-Weather-radar-radar?radar,${LAT},${LON},10`;
 const CLAVE = 'clima_lomas_lindas_v2'; // v2: incluye la lluvia por hora
 const VIGENCIA = 15 * 60 * 1000;
 
@@ -90,7 +91,9 @@ export default function Clima() {
     <section className="card clima">
       <div className="clima-cab">
         <span className="clima-lugar">📍 Lomas Lindas · Pedro Brand</span>
-        <a className="clima-mas" href="https://www.google.com/search?q=clima+Pedro+Brand" target="_blank" rel="noreferrer">Ver más</a>
+        {/* Radar de lluvia en vivo centrado en Lomas Lindas (7-dic-2026): el pronóstico
+            no ve los aguaceros pasajeros; el radar sí. */}
+        <a className="clima-mas" href={RADAR} target="_blank" rel="noreferrer">🛰️ Ver radar</a>
       </div>
       <div className="clima-ahora">
         <span className="clima-icono" aria-hidden="true">{icono}</span>
@@ -105,7 +108,7 @@ export default function Clima() {
           {ll?.prob != null && ll.prob >= 20 && <li>Lluvia esta hora <strong>{ll.prob}%</strong></li>}
         </ul>
       </div>
-      {a.time && <div className="clima-act">Actualizado {horaCorta(a.time)} · Es un pronóstico: un aguacero pasajero puede no salir aquí.</div>}
+      {a.time && <div className="clima-act">Actualizado {horaCorta(a.time)} · Es un pronóstico: para ver si llueve ahora, toca «Ver radar».</div>}
       {dias.length > 0 && (
         <div className="clima-dias">
           {dias.map((t, i) => {
