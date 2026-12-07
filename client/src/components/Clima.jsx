@@ -7,9 +7,10 @@ const LAT = 18.566;
 const LON = -70.123;
 const URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}`
   + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day'
+  + '&hourly=precipitation_probability,precipitation'
   + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
   + '&timezone=America%2FSanto_Domingo&forecast_days=4';
-const CLAVE = 'clima_lomas_lindas';
+const CLAVE = 'clima_lomas_lindas_v2'; // v2: incluye la lluvia por hora
 const VIGENCIA = 15 * 60 * 1000;
 
 // Códigos de tiempo (WMO) → texto e ícono.
@@ -29,6 +30,23 @@ function describir(codigo, esDia = 1) {
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const nombreDia = (iso, i) => (i === 0 ? 'Hoy' : DIAS[new Date(iso + 'T12:00:00').getDay()]);
 const r = (n) => Math.round(Number(n));
+
+// Lluvia de la hora actual (7-dic-2026). Open-Meteo calcula «ahora» con modelos
+// de pronóstico y no ve un aguacero local que sí ve el radar del celular; por
+// eso, si en esta hora hay lluvia o buena probabilidad, se avisa aunque el
+// cielo diga «Despejado».
+function lluviaAhora(d) {
+  const h = d.hourly;
+  const ahora = String(d.current?.time || '').slice(0, 13); // «2026-12-06T22»
+  const i = (h?.time || []).findIndex((t) => String(t).slice(0, 13) === ahora);
+  if (i < 0) return null;
+  return { prob: h.precipitation_probability?.[i], mm: h.precipitation?.[i] };
+}
+const horaCorta = (iso) => {
+  const [hh, mm] = String(iso || '').slice(11, 16).split(':').map(Number);
+  if (Number.isNaN(hh)) return '';
+  return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'a. m.' : 'p. m.'}`;
+};
 
 export default function Clima() {
   const [d, setD] = useState(null);
@@ -57,7 +75,15 @@ export default function Clima() {
   // Si no hay conexión al servicio, la tarjeta no aparece (no estorba).
   if (error || !d?.current) return null;
   const a = d.current;
-  const [icono, texto] = describir(a.weather_code, a.is_day);
+  let [icono, texto] = describir(a.weather_code, a.is_day);
+  const ll = lluviaAhora(d);
+  const llueve = Number(a.precipitation) > 0 || Number(ll?.mm) > 0;
+  const probable = ll?.prob != null && ll.prob >= 50;
+  // El cielo dice despejado/nublado, pero esta hora trae lluvia: se dice.
+  if (Number(a.weather_code) < 51 && (llueve || probable)) {
+    icono = Number(a.is_day) ? '🌦️' : '🌧️'; // de noche, sin sol
+    texto = llueve ? 'Lluvia por momentos' : 'Posibles aguaceros';
+  }
   const dias = (d.daily?.time || []).slice(0, 4);
 
   return (
@@ -76,9 +102,10 @@ export default function Clima() {
           <li>Sensación <strong>{r(a.apparent_temperature)}°</strong></li>
           <li>Humedad <strong>{r(a.relative_humidity_2m)}%</strong></li>
           <li>Viento <strong>{r(a.wind_speed_10m)} km/h</strong></li>
-          {Number(a.precipitation) > 0 && <li>Lluvia <strong>{a.precipitation} mm</strong></li>}
+          {ll?.prob != null && ll.prob >= 20 && <li>Lluvia esta hora <strong>{ll.prob}%</strong></li>}
         </ul>
       </div>
+      {a.time && <div className="clima-act">Actualizado {horaCorta(a.time)} · Es un pronóstico: un aguacero pasajero puede no salir aquí.</div>}
       {dias.length > 0 && (
         <div className="clima-dias">
           {dias.map((t, i) => {

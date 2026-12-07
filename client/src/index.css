@@ -975,6 +975,7 @@ button.primario-link { border: 0; }
 .clima-texto { font-size: 15px; opacity: .95; }
 .clima-datos { list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 13px; display: grid; gap: 2px; text-align: right; }
 .clima-datos strong { font-weight: 700; }
+.clima-act { font-size: 11px; opacity: .85; margin-top: 8px; }
 .clima-dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); }
 .clima-dia { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 13px; }
 .clima-dia-nom { text-transform: capitalize; opacity: .9; }
