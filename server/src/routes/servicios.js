@@ -16,18 +16,34 @@ function filtro(req) {
   if (esOficina(req)) return { sql: "ambito = 'asociacion'", params: [] };
   return null;
 }
+// Empresa según el servicio (pedido de Carlos, 7-dic-2026):
+//   - Luz: siempre Edesur.
+//   - Agua: siempre la CAASD, con su tipo de contrato: «CAASD · Acueducto» o «CAASD · Pozo».
+//   - El resto (internet: Claro, Altice, Viva, EMASH u otra): lo que se escogió.
+function empresaDe(b) {
+  const texto = String(b?.empresa || '').trim().slice(0, 80);
+  if (b?.servicio === 'luz') return 'Edesur';
+  if (b?.servicio === 'agua') {
+    const t = texto.toLowerCase();
+    if (t.includes('pozo')) return 'CAASD · Pozo';
+    if (t.includes('acueducto')) return 'CAASD · Acueducto';
+    return undefined; // falta el tipo de contrato
+  }
+  return texto || null;
+}
+
 function datos(b) {
   const dia = Number(b?.dia_pago);
   const d = {
     servicio: SERVICIOS.includes(b?.servicio) ? b.servicio : 'otro',
-    // La luz en Lomas Lindas es siempre Edesur (pedido de Carlos, 7-dic-2026).
-    empresa: b?.servicio === 'luz' ? 'Edesur' : (String(b?.empresa || '').trim().slice(0, 80) || null),
+    empresa: empresaDe(b),
     contrato: String(b?.contrato || '').trim().slice(0, 40) || null,
     dia_pago: dia,
     monto: b?.monto === '' || b?.monto == null ? null : Number(b.monto),
     activo: b?.activo === 0 || b?.activo === false ? 0 : 1,
   };
   if (!Number.isInteger(dia) || dia < 1 || dia > 31) return { error: 'El día de pago debe estar entre 1 y 31.' };
+  if (d.empresa === undefined) return { error: 'Escoge el tipo de contrato del agua: Acueducto o Pozo. Lo dice tu factura de la CAASD; si no lo sabes, pregúntalo en la oficina.' };
   if (d.monto != null && !(d.monto >= 0)) return { error: 'El monto no es válido.' };
   return { d };
 }

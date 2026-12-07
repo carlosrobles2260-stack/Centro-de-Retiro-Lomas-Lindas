@@ -7,13 +7,17 @@ import { dinero } from '../lib/format.jsx';
 
 export const SERVICIOS = {
   luz: { t: 'Luz', i: '💡', ej: 'Edesur', fija: 'Edesur' }, // en Lomas Lindas la luz es siempre Edesur
-  agua: { t: 'Agua', i: '🚰', ej: 'CAASD / camión' },
-  internet: { t: 'Internet', i: '🌐', ej: 'Claro, Altice' },
+  // El agua es siempre la CAASD, con dos tipos de contrato (7-dic-2026).
+  agua: { t: 'Agua', i: '🚰', ej: 'CAASD', fija: 'CAASD', tipos: ['Acueducto', 'Pozo'] },
+  // Internet: se escoge de la lista (o «Otra» y se escribe).
+  internet: { t: 'Internet', i: '🌐', ej: 'Claro, Altice', opciones: ['Claro', 'Altice', 'Viva', 'EMASH'] },
   telefono: { t: 'Teléfono', i: '📞', ej: 'Claro, Altice' },
   cable: { t: 'Cable / TV', i: '📺', ej: 'Claro TV, Sky' },
   otro: { t: 'Otro', i: '📄', ej: 'Gas, seguridad privada…' },
 };
 const dos = (n) => String(n).padStart(2, '0');
+// Tipo de contrato guardado en la empresa: «CAASD · Pozo» → «Pozo».
+const tipoDe = (sv, empresa) => (sv?.tipos || []).find((t) => String(empresa || '').toLowerCase().includes(t.toLowerCase())) || '';
 
 // Situación del mes actual: pagado, cuántos días faltan o hace cuánto venció.
 function situacion(s) {
@@ -33,7 +37,12 @@ function Formulario({ inicial, alGuardar, alCerrar, asociacion }) {
   const [f, setF] = useState(() => ({ servicio: 'luz', empresa: '', contrato: '', dia_pago: '', monto: '', ...inicial }));
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const sv = SERVICIOS[f.servicio];
+  // «Otra» compañía (no está en la lista): se escribe a mano.
+  const [otra, setOtra] = useState(() => !!(sv?.opciones && inicial?.empresa && !sv.opciones.includes(inicial.empresa)));
   const cambia = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  // Al cambiar de servicio, la empresa del anterior ya no aplica.
+  const cambiaServicio = (e) => { setOtra(false); setF((x) => ({ ...x, servicio: e.target.value, empresa: '' })); };
 
   async function guardar(e) {
     e.preventDefault(); setError(null); setGuardando(true);
@@ -53,15 +62,35 @@ function Formulario({ inicial, alGuardar, alCerrar, asociacion }) {
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
         <h3>{f.id ? 'Editar servicio' : 'Agregar servicio'}</h3>
         <div className="campo"><label>Servicio</label>
-          <select value={f.servicio} onChange={cambia('servicio')}>
+          <select value={f.servicio} onChange={cambiaServicio}>
             {Object.entries(SERVICIOS).map(([k, v]) => <option key={k} value={k}>{v.i} {v.t}</option>)}
           </select>
         </div>
         <div className="campo"><label>Empresa</label>
-          {SERVICIOS[f.servicio]?.fija
-            ? <input value={SERVICIOS[f.servicio].fija} readOnly aria-readonly="true" className="campo-fijo" />
-            : <input value={f.empresa || ''} onChange={cambia('empresa')} placeholder={`Ej.: ${SERVICIOS[f.servicio]?.ej || ''}`} maxLength={80} />}
+          {sv?.fija && <input value={sv.fija} readOnly aria-readonly="true" className="campo-fijo" />}
+          {sv?.opciones && (
+            <select value={otra ? '__otra' : (f.empresa || '')} onChange={(e) => {
+              const v = e.target.value;
+              setOtra(v === '__otra');
+              setF((x) => ({ ...x, empresa: v === '__otra' ? '' : v }));
+            }} required>
+              <option value="" disabled>Escoge la compañía…</option>
+              {sv.opciones.map((o) => <option key={o} value={o}>{o}</option>)}
+              <option value="__otra">Otra (escribirla)</option>
+            </select>
+          )}
+          {!sv?.fija && (!sv?.opciones || otra) && (
+            <input value={f.empresa || ''} onChange={cambia('empresa')} placeholder={`Ej.: ${sv?.ej || ''}`} maxLength={80} required={!!otra} style={otra ? { marginTop: 8 } : undefined} />
+          )}
         </div>
+        {sv?.tipos && (
+          <div className="campo"><label>Tipo de contrato *</label>
+            <select value={tipoDe(sv, f.empresa)} onChange={(e) => setF((x) => ({ ...x, empresa: `${sv.fija} · ${e.target.value}` }))} required>
+              <option value="" disabled>Escoge: {sv.tipos.join(' o ')}</option>
+              {sv.tipos.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+        )}
         <div className="campo"><label>N.º de contrato o cuenta (opcional)</label><input value={f.contrato || ''} onChange={cambia('contrato')} maxLength={40} /></div>
         <div className="fila">
           <div className="campo"><label>Día de pago *</label><input type="number" inputMode="numeric" min={1} max={31} value={f.dia_pago} onChange={cambia('dia_pago')} placeholder="1 a 31" required /></div>
@@ -109,7 +138,7 @@ export default function MisServicios({ asociacion = false }) {
               <div key={s.id} className="card sv-item">
                 <span className="sv-ic" aria-hidden="true">{sv.i}</span>
                 <div className="sv-info">
-                  <strong>{sv.t}{(sv.fija || s.empresa) ? ` · ${sv.fija || s.empresa}` : ''}</strong>
+                  <strong>{sv.t}{(s.empresa || sv.fija) ? ` · ${s.servicio === 'luz' ? sv.fija : (s.empresa || sv.fija)}` : ''}</strong>
                   <div className="ag-meta">Día de pago: {s.dia_pago}{s.monto != null ? ` · ${dinero(s.monto)}` : ''}{s.contrato ? ` · Contrato ${s.contrato}` : ''}</div>
                   <div className="sv-acciones">
                     <span className={`badge ${st.c}`}>{st.t}</span>
