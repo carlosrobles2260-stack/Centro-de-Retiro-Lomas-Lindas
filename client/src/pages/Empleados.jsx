@@ -35,6 +35,20 @@ export default function Empleados() {
         descripcion="Personal de la asociación: seguridad, ornato (recolección), mantenimiento y administración. Abre la ficha para ver todos los datos y calcular prestaciones."
         endpoint="/empleados"
         accionesExtra={[{ texto: 'Ficha', onClick: (f) => setFicha(f) }]}
+        columnasExcel={[
+          { key: 'nombre', label: 'Nombre', ancho: 32 },
+          { key: 'alias', label: 'Alias', ancho: 14 },
+          { key: 'documento', label: 'Cédula', ancho: 15 },
+          { key: 'puesto', label: 'Puesto', ancho: 22 },
+          { key: 'departamento', label: 'Departamento', ancho: 16, fmt: (v) => DEPARTAMENTOS.find((d) => d.valor === v)?.label || v || '' },
+          { key: 'tipo_contrato', label: 'Contrato', ancho: 12, fmt: (v) => CONTRATOS.find((c) => c.valor === v)?.label || v || '' },
+          { key: 'fecha_ingreso', label: 'Fecha de ingreso', ancho: 13, fmt: (v) => (v ? String(v).slice(0, 10) : '') },
+          { key: 'telefono', label: 'Teléfono', ancho: 15 },
+          { key: 'email', label: 'Correo', ancho: 30 },
+          { key: 'salario', label: 'Salario mensual (RD$)', ancho: 14, fmt: (v) => Number(v) || 0 },
+          { key: 'nss', label: 'NSS / TSS', ancho: 14 },
+          { key: 'activo', label: 'Estado', ancho: 10, fmt: (v) => (Number(v) ? 'Activo' : 'Inactivo') },
+        ]}
         columnas={[
           { key: 'nombre', label: 'Nombre', render: (f) => nombreConAlias(f) },
           { key: 'puesto', label: 'Puesto' },

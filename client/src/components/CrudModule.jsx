@@ -7,6 +7,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import { Telefono } from '../lib/telefonos.jsx';
+import { exportarExcel } from '../lib/exportar.js';
 
 // Columnas de teléfono: se muestran como enlace para llamar con un toque.
 const ES_TELEFONO = /^(telefono|movil|celular|telefono_emergencia|representante_telefono)$/;
@@ -46,6 +47,8 @@ const correoPartible = (t) => { const i = t.indexOf('@'); return <>{t.slice(0, i
  *  - filtros           [{ name, label, opciones:[{valor,label}] }]  (opcional)
  *  - permiteCrear      bool (default true)
  *  - grupos            [{ valor, label, incluye(fila) }]  botones para separar la lista (opcional)
+ *  - columnasExcel     [{ key, label, fmt?, ancho? }]  columnas del botón «Excel» (opcional;
+ *                      si no se da, usa las columnas de la tabla). sinExcel oculta el botón.
  * Siempre trae un cuadro «Buscar» que filtra la lista en pantalla (nombre,
  * correo, alias…), sin importar tildes ni mayúsculas.
  */
@@ -66,6 +69,8 @@ export default function CrudModule({
   encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
   grupos = [], // [{ valor, label, incluye(fila) }]
   cabeceraNuevo = null, // ({ datos, completar }) => contenido arriba del formulario, solo al crear
+  columnasExcel = null, // columnas del Excel; por defecto, las de la tabla
+  sinExcel = false, // true: sin botón «Excel»
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
@@ -143,6 +148,46 @@ export default function CrudModule({
   }, [filas, grupo, busqueda]); // eslint-disable-line
   const cuantos = (g) => filas.filter((f) => g.incluye(f)).length;
 
+  // Excel con TODOS los registros del filtro y la búsqueda (no solo la página
+  // que se ve): pide las páginas de 100 en 100 hasta tenerlas todas.
+  const [exportando, setExportando] = useState(false);
+  const [errorExcel, setErrorExcel] = useState('');
+  async function descargarExcel() {
+    setExportando(true);
+    setErrorExcel('');
+    try {
+      const base = new URLSearchParams(Object.entries(filtroValores).filter(([, v]) => v));
+      if (buscarServidor) base.set('buscar', buscarServidor);
+      base.set('limite', '100');
+      let todas = [];
+      for (let p = 1; p <= 200; p++) {
+        base.set('pagina', String(p));
+        const r = await api.get(`${endpoint}?${base.toString()}`);
+        if (Array.isArray(r)) { todas = r; break; }
+        todas = todas.concat(r.datos || []);
+        if (p >= (r.paginas || 1)) break;
+      }
+      const elegidas = primeroLosExactos(todas.filter((f) => (!grupoSel || grupoSel.incluye(f))
+        && (palabras.length === 0 || palabras.every((w) => textoDeFila(f).includes(w)))), busqueda);
+      // Sin columnas propias: las de la tabla, con su texto si es texto simple.
+      const columnas_ = columnasExcel || columnas.filter((c) => c.label).map((c) => ({
+        key: c.key,
+        label: c.label,
+        fmt: (v, f) => {
+          const r = c.render ? c.render(f) : v;
+          return typeof r === 'string' || typeof r === 'number' ? r : (v ?? '');
+        },
+      }));
+      const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+      const nombre = `${normalizar(titulo || 'lista').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}${busqueda || grupo || Object.values(filtroValores).some(Boolean) ? '-filtrado' : ''}-${hoy}`;
+      await exportarExcel({ nombre, hoja: String(titulo || 'Lista'), columnas: columnas_, filas: elegidas });
+    } catch (e) {
+      setErrorExcel(`No se pudo crear el Excel (${e.message}). Revisa tu conexión a internet y vuelve a tocar «Excel».`);
+    } finally {
+      setExportando(false);
+    }
+  }
+
   async function guardar(datos) {
     let resp;
     if (modal.id) resp = await api.put(`${endpoint}/${modal.id}`, datos);
@@ -203,7 +248,13 @@ export default function CrudModule({
           <div className="crud-buscar-fila">
             <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="🔍 Buscar por nombre, correo…" aria-label="Buscar" />
             {busqueda && <button type="button" className="secundario chico" onClick={() => setBusqueda('')}>Borrar</button>}
+            {!sinExcel && (
+              <button type="button" className="secundario chico" onClick={descargarExcel} disabled={exportando || cargando || visibles.length === 0} title="Descarga en Excel todo lo que muestra este filtro o búsqueda">
+                {exportando ? 'Preparando…' : '📥 Excel'}
+              </button>
+            )}
           </div>
+          {errorExcel && <p className="error">{errorExcel}</p>}
           {!cargando && (busqueda || grupo) && filas.length > 0 && <p className="crud-cuenta">{visibles.length === 0 ? 'No se encontró nada con eso.' : `${paginas > 1 ? total : visibles.length} ${(paginas > 1 ? total : visibles.length) === 1 ? 'encontrado' : 'encontrados'}`}</p>}
         </div>
       )}

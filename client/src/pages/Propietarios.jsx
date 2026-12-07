@@ -3,6 +3,7 @@ import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import DatosAcceso from '../components/DatosAcceso.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
+import { exportarExcel } from '../lib/exportar.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
 
@@ -38,9 +39,9 @@ export default function Propietarios() {
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    const params = new URLSearchParams({ pagina: String(pagina), limite: String(POR_PAGINA) });
+  // Los filtros y el orden de la pantalla (los usa la lista y el Excel).
+  const paramsFiltros = () => {
+    const params = new URLSearchParams();
     if (busqueda) params.set('q', busqueda);
     if (filtroLoc) params.set('localizable', filtroLoc);
     if (filtroDeuda) params.set('deuda', filtroDeuda);
@@ -48,6 +49,14 @@ export default function Propietarios() {
     if (conCorreo) params.set('con_correo', conCorreo);
     params.set('orden', orden);
     params.set('dir', dir);
+    return params;
+  };
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const params = paramsFiltros();
+    params.set('pagina', String(pagina));
+    params.set('limite', String(POR_PAGINA));
     const r = await api.get(`/propietarios?${params.toString()}`);
     setFilas(r.datos || []);
     setPaginas(r.paginas || 1);
@@ -56,6 +65,48 @@ export default function Propietarios() {
     // Si quedamos en una página que ya no existe (p. ej. al eliminar), retrocede.
     if (pagina > (r.paginas || 1)) setPagina(r.paginas || 1);
   }, [pagina, busqueda, filtroLoc, filtroDeuda, conTel, conCorreo, orden, dir]);
+
+  // Excel de TODOS los que cumplen el filtro (no solo la página que se ve).
+  const [exportando, setExportando] = useState(false);
+  const [errorExcel, setErrorExcel] = useState('');
+  async function descargarExcel() {
+    setExportando(true);
+    setErrorExcel('');
+    try {
+      const r = await api.get(`/propietarios?${paramsFiltros().toString()}`);
+      const lista = Array.isArray(r) ? r : (r.datos || []);
+      const sino = (v) => (Number(v ?? 1) ? 'Sí' : 'No');
+      const columnas = [
+        { key: 'carnet', label: 'Carnet', ancho: 9 },
+        { key: 'nombre', label: 'Nombre', ancho: 34 },
+        { key: 'propiedad', label: 'Propiedad', ancho: 16 },
+        { key: 'tipo_propiedad', label: 'Tipo', ancho: 11, fmt: (v) => (v === 'solar' ? 'Solar' : v === 'edificado' ? 'Edificado' : v || '') },
+        { key: 'documento', label: 'Cédula', ancho: 15 },
+        { key: 'telefono', label: 'Teléfono', ancho: 15 },
+        { key: 'movil', label: 'Celular', ancho: 15 },
+        { key: 'email', label: 'Correo', ancho: 30 },
+        { key: 'localizable', label: 'Localizable', ancho: 11, fmt: sino },
+        { key: 'cuentas_acceso', label: 'Cuentas en la app', ancho: 10, fmt: (v) => Number(v) || 0 },
+      ];
+      if (finanzas) columnas.push({ key: 'saldo', label: 'Saldo pendiente (RD$)', ancho: 14, fmt: (v) => Number(v) || 0 });
+      // El nombre del archivo dice qué filtro se usó.
+      const partes = ['propietarios'];
+      if (conCorreo === '0') partes.push('sin-correo');
+      if (conCorreo === '1') partes.push('con-correo');
+      if (conTel) partes.push('con-telefono');
+      if (filtroLoc === '1') partes.push('localizables');
+      if (filtroLoc === '0') partes.push('no-localizables');
+      if (filtroDeuda === 'con') partes.push('con-deuda');
+      if (filtroDeuda === 'sin') partes.push('al-dia');
+      if (busqueda) partes.push('busqueda');
+      partes.push(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' }));
+      await exportarExcel({ nombre: partes.join('-'), hoja: 'Propietarios', columnas, filas: lista });
+    } catch (e) {
+      setErrorExcel(`No se pudo crear el Excel (${e.message}). Revisa tu conexión a internet y vuelve a tocar «Excel».`);
+    } finally {
+      setExportando(false);
+    }
+  }
 
   // Al cambiar un filtro u orden, vuelve a la primera página.
   const alFiltrar = (fn) => (v) => { fn(v); setPagina(1); };
@@ -171,8 +222,12 @@ export default function Propietarios() {
           {!cargando && (
             <span className="filtros-conteo">{total} propietario{total === 1 ? '' : 's'}</span>
           )}
+          <button type="button" className="secundario" onClick={descargarExcel} disabled={exportando || cargando || !total} title="Descarga en Excel todos los propietarios de este filtro">
+            {exportando ? 'Preparando…' : '📥 Excel'}
+          </button>
         </div>
       </div>
+      {errorExcel && <p className="error">{errorExcel}</p>}
 
       <div>
         {cargando ? (
