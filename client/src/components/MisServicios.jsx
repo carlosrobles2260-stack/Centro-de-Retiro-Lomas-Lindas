@@ -9,10 +9,11 @@ export const SERVICIOS = {
   luz: { t: 'Luz', i: '💡', ej: 'Edesur', fija: 'Edesur' }, // en Lomas Lindas la luz es siempre Edesur
   // El agua es siempre la CAASD, con dos tipos de contrato (7-dic-2026).
   agua: { t: 'Agua', i: '🚰', ej: 'CAASD', fija: 'CAASD', tipos: ['Acueducto', 'Pozo'] },
-  // Internet: se escoge de la lista (o «Otra» y se escribe).
+  // Internet, teléfono y cable: se escoge de la lista (o «Otra» y se escribe).
   internet: { t: 'Internet', i: '🌐', ej: 'Claro, Altice', opciones: ['Claro', 'Altice', 'Viva', 'EMASH'] },
-  telefono: { t: 'Teléfono', i: '📞', ej: 'Claro, Altice' },
-  cable: { t: 'Cable / TV', i: '📺', ej: 'Claro TV, Sky' },
+  // Teléfono y cable también de una lista (7-dic-2026); «Otra» deja escribirla.
+  telefono: { t: 'Teléfono', i: '📞', ej: 'Claro, Altice', opciones: ['Claro', 'Altice', 'Viva'] },
+  cable: { t: 'Cable / TV', i: '📺', ej: 'Claro TV, Sky', opciones: ['Claro TV', 'Altice TV', 'Sky', 'Aster'] },
   otro: { t: 'Otro', i: '📄', ej: 'Gas, seguridad privada…' },
 };
 const dos = (n) => String(n).padStart(2, '0');
