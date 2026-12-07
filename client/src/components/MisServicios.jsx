@@ -6,7 +6,7 @@ import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 
 export const SERVICIOS = {
-  luz: { t: 'Luz', i: '💡', ej: 'Edesur' },
+  luz: { t: 'Luz', i: '💡', ej: 'Edesur', fija: 'Edesur' }, // en Lomas Lindas la luz es siempre Edesur
   agua: { t: 'Agua', i: '🚰', ej: 'CAASD / camión' },
   internet: { t: 'Internet', i: '🌐', ej: 'Claro, Altice' },
   telefono: { t: 'Teléfono', i: '📞', ej: 'Claro, Altice' },
@@ -57,7 +57,11 @@ function Formulario({ inicial, alGuardar, alCerrar, asociacion }) {
             {Object.entries(SERVICIOS).map(([k, v]) => <option key={k} value={k}>{v.i} {v.t}</option>)}
           </select>
         </div>
-        <div className="campo"><label>Empresa</label><input value={f.empresa || ''} onChange={cambia('empresa')} placeholder={`Ej.: ${SERVICIOS[f.servicio]?.ej || ''}`} maxLength={80} /></div>
+        <div className="campo"><label>Empresa</label>
+          {SERVICIOS[f.servicio]?.fija
+            ? <input value={SERVICIOS[f.servicio].fija} readOnly aria-readonly="true" className="campo-fijo" />
+            : <input value={f.empresa || ''} onChange={cambia('empresa')} placeholder={`Ej.: ${SERVICIOS[f.servicio]?.ej || ''}`} maxLength={80} />}
+        </div>
         <div className="campo"><label>N.º de contrato o cuenta (opcional)</label><input value={f.contrato || ''} onChange={cambia('contrato')} maxLength={40} /></div>
         <div className="fila">
           <div className="campo"><label>Día de pago *</label><input type="number" inputMode="numeric" min={1} max={31} value={f.dia_pago} onChange={cambia('dia_pago')} placeholder="1 a 31" required /></div>
@@ -105,7 +109,7 @@ export default function MisServicios({ asociacion = false }) {
               <div key={s.id} className="card sv-item">
                 <span className="sv-ic" aria-hidden="true">{sv.i}</span>
                 <div className="sv-info">
-                  <strong>{sv.t}{s.empresa ? ` · ${s.empresa}` : ''}</strong>
+                  <strong>{sv.t}{(sv.fija || s.empresa) ? ` · ${sv.fija || s.empresa}` : ''}</strong>
                   <div className="ag-meta">Día de pago: {s.dia_pago}{s.monto != null ? ` · ${dinero(s.monto)}` : ''}{s.contrato ? ` · Contrato ${s.contrato}` : ''}</div>
                   <div className="sv-acciones">
                     <span className={`badge ${st.c}`}>{st.t}</span>

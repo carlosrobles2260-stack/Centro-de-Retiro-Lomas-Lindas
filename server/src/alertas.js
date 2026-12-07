@@ -158,7 +158,8 @@ async function revisarServicios(hoy) {
     const vence = `${mes}-${String(Math.min(Number(s.dia_pago), ultimoDia)).padStart(2, '0')}`;
     const d = dias(hoy, vence);
     if (d !== 3 && d !== 0) continue;
-    const nombre = `${SERVICIO[s.servicio] || 'Servicio'}${s.empresa ? ' (' + s.empresa + ')' : ''}`;
+    const empresa = s.servicio === 'luz' ? 'Edesur' : s.empresa; // la luz es siempre Edesur
+    const nombre = `${SERVICIO[s.servicio] || 'Servicio'}${empresa ? ' (' + empresa + ')' : ''}`;
     const destinos = s.ambito === 'asociacion' ? oficina.map((u) => u.id) : [s.usuario_id];
     for (const uid of destinos) {
       if (!uid) continue;

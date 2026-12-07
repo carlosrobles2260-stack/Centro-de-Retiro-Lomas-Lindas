@@ -1733,3 +1733,6 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .cuentas-acceso li small { display: block; color: var(--texto-suave); word-break: break-all; }
 .cuentas-acceso .nota-chica { margin: 6px 0 0; }
 button.enlace-cuentas { background: none; border: none; padding: 0; color: var(--verde); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; width: auto; box-shadow: none; }
+
+/* Campo fijo (no se escribe): p. ej. la empresa de la luz = Edesur (7-dic-2026). */
+input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font-weight: 600; cursor: default; }
