@@ -236,7 +236,7 @@ export default function Visitas() {
   );
 }
 
-const PUESTO = { domestica: 'Empleada doméstica', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
+const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 
 // Registro de entrada/salida de un empleado del propietario escaneado.
 function ModalAccesoEmpleado({ empleado, onCerrar }) {

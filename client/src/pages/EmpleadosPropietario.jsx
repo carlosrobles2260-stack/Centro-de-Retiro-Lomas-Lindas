@@ -8,6 +8,7 @@ import { EnlaceVisor } from '../components/Visor.jsx';
 
 const PUESTOS = [
   { valor: 'domestica', label: 'Empleada doméstica' },
+  { valor: 'encargado', label: 'Encargado' },
   { valor: 'jardinero', label: 'Jardinero' },
   { valor: 'cuidador', label: 'Cuidador' },
   { valor: 'motorista', label: 'Motorista' },
@@ -60,7 +61,7 @@ export default function EmpleadosPropietario() {
     <CrudModule
       accionesExtra={[{ texto: 'Dependientes', onClick: (f) => setConDependientes(f) }]}
       titulo="Empleados de propietarios"
-      descripcion="Trabajadores particulares de cada propietario (empleada doméstica, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso."
+      descripcion="Trabajadores particulares de cada propietario (empleada doméstica, encargado, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso."
       endpoint="/empleados-propietario"
       columnasExcel={[
         { key: 'nombre', label: 'Nombre', ancho: 30 },

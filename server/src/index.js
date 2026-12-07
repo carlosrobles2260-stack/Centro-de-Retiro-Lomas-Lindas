@@ -55,6 +55,9 @@ app.use(express.json({ limit: '20mb' })); // permite fotos en base64 y documento
 
 // Archivos subidos (fotos de incidentes).
 import { UPLOADS_DIR } from './fotos.js';
+
+// Nombre del puesto en la credencial del empleado de un propietario.
+const PUESTOS_EMPLEADO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, servicio: 'ERP Lomas Lindas' }));
@@ -98,7 +101,7 @@ app.get('/credencial/:codigo', async (req, res) => {
       );
       if (e) {
         const deps = await db.all('SELECT nombre, parentesco FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [e.id]);
-        v = { ...e, tipo: e.puesto || 'empleado', carne: e.carnet, es_empleado: true, dependientes: deps };
+        v = { ...e, tipo: PUESTOS_EMPLEADO[e.puesto] || e.puesto || 'empleado', carne: e.carnet, es_empleado: true, dependientes: deps };
       }
     }
     if (!v) return res.status(404).send('<h1>Credencial no encontrada</h1>');

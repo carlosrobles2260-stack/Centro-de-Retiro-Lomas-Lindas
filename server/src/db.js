@@ -192,7 +192,7 @@ CREATE TABLE IF NOT EXISTS empleados_propietario (
   id             ${T.id},
   propietario_id INTEGER NOT NULL REFERENCES propietarios(id) ON DELETE CASCADE,
   nombre         TEXT NOT NULL,
-  puesto         TEXT,       -- empleada doméstica | jardinero | cuidador | motorista | otro
+  puesto         TEXT,       -- empleada doméstica | encargado | jardinero | cuidador | motorista | otro
   carnet         TEXT,       -- número de carné del empleado
   documento      TEXT,
   telefono       TEXT,
