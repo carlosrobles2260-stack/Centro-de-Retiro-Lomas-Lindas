@@ -53,6 +53,93 @@ const GRUPOS = [
   { valor: 'propietarios', label: '🏡 Propietarios e inquilinos', incluye: (u) => ['propietario', 'inquilino'].includes(u.rol) },
 ];
 
+// Rol según el puesto del empleado (lo que dice su ficha de personal).
+function rolDePuesto(puesto) {
+  const t = String(puesto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (t.includes('supervisor')) return 'supervisor';
+  if (t.includes('patrull')) return 'patrullero';
+  if (t.includes('garita') || t.includes('portero') || t.includes('vigilante')) return 'jefe_garita';
+  return 'administracion';
+}
+
+// Buscador de «Nuevo usuario» (7-dic-2026, pedido de Carlos): las cuentas son
+// para propietarios y empleados; se busca a la persona y se llena el formulario
+// (nombre, correo, rol, propiedad). Avisa si ya tiene cuenta para no duplicarla.
+const CATEGORIAS = [
+  { valor: 'todos', label: 'Todos' },
+  { valor: 'propietarios', label: '🏡 Propietarios' },
+  { valor: 'empleados', label: '👮 Empleados' },
+];
+function BuscarPersona({ completar }) {
+  const [tipo, setTipo] = useState('todos');
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState(null);
+  const [elegido, setElegido] = useState(null);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setRes(null); return undefined; }
+    let vivo = true;
+    const espera = setTimeout(() => {
+      api.get(`/auth/usuarios/candidatos?tipo=${tipo}&q=${encodeURIComponent(t)}`)
+        .then((r) => vivo && setRes(r))
+        .catch(() => vivo && setRes([]));
+    }, 300);
+    return () => { vivo = false; clearTimeout(espera); };
+  }, [q, tipo]);
+
+  function elegir(c) {
+    if (c.tipo === 'propietario') {
+      completar({
+        nombre: c.nombre, email: c.email || '', rol: 'propietario', propietario_id: c.id,
+        // Si la ficha aún no tiene cuenta del titular, esta es la del dueño.
+        relacion_titular: c.cuenta_titular ? '' : 'titular', empleado_id: '',
+      });
+    } else {
+      completar({ nombre: c.nombre, email: c.email || '', rol: rolDePuesto(c.puesto), propietario_id: '', relacion_titular: '', empleado_id: c.id });
+    }
+    setElegido(c); setRes(null); setQ('');
+  }
+
+  const aviso = (c) => {
+    if (c.tipo === 'empleado') return c.cuenta ? `Ya tiene cuenta (${c.cuenta_email}): búscala en la lista y usa «🔗 Enlace de acceso».` : '';
+    if (c.cuenta_titular) return `Esta propiedad ya tiene la cuenta del titular (${c.cuenta_titular}). Si es el mismo dueño, no crees otra: usa «🔗 Enlace de acceso» en la suya. Si es otra persona (cónyuge, hijo…), escoge su relación abajo.`;
+    return '';
+  };
+
+  return (
+    <div className="buscar-persona">
+      <label>🔎 Buscar a la persona (llena el formulario)</label>
+      <div className="bp-cats">
+        {CATEGORIAS.map((c) => (
+          <button key={c.valor} type="button" className={tipo === c.valor ? 'chico' : 'chico secundario'} onClick={() => setTipo(c.valor)}>{c.label}</button>
+        ))}
+      </div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, carnet o cédula…" autoComplete="off" />
+      {res && (
+        <div className="bp-lista">
+          {res.length === 0 && <div className="bp-vacio">No aparece. Revisa cómo está escrito, o llena el formulario a mano. Si es un propietario nuevo, primero créale su ficha en «Propietarios»; si es un empleado, en «Empleados».</div>}
+          {res.map((c) => (
+            <button key={`${c.tipo}-${c.id}`} type="button" className="bp-item" onClick={() => elegir(c)}>
+              <strong>{c.tipo === 'propietario' ? '🏡' : '👮'} {c.nombre}</strong>
+              <span>
+                {c.tipo === 'propietario'
+                  ? [c.carnet ? `Carnet ${c.carnet}` : '', c.propiedad, c.cuentas ? `${c.cuentas} cuenta(s) con acceso` : 'Sin cuenta'].filter(Boolean).join(' · ')
+                  : [c.puesto, c.departamento, c.cuenta ? 'Ya tiene cuenta' : 'Sin cuenta'].filter(Boolean).join(' · ')}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {elegido && (
+        <div className={`bp-elegido${aviso(elegido) ? ' alerta' : ''}`}>
+          ✓ Datos de {elegido.nombre} puestos abajo.{!elegido.email && ' No tiene correo en su ficha: escríbelo abajo.'}
+          {aviso(elegido) && <><br />⚠️ {aviso(elegido)}</>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Usuarios() {
   // Ventana con el enlace de primer acceso (al crear o a pedido).
   const [acceso, setAcceso] = useState(null);
@@ -127,6 +214,7 @@ export default function Usuarios() {
       descripcion="Cuentas de acceso al ERP y sus roles. Al crear un usuario se le da un enlace de primer acceso (por correo, WhatsApp o QR): al abrirlo crea su contraseña y entra. «Enlace de acceso» genera uno nuevo para quien no ha entrado o la olvidó."
       endpoint="/auth/usuarios"
       grupos={GRUPOS}
+      cabeceraNuevo={({ completar }) => <BuscarPersona completar={completar} />}
       onCreado={avisarCreado}
       onGuardado={avisarEditado}
       accionesExtra={[{ texto: '🔗 Enlace de acceso', onClick: enlaceDeAcceso }]}

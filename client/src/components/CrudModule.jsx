@@ -65,6 +65,7 @@ export default function CrudModule({
   sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
   encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
   grupos = [], // [{ valor, label, incluye(fila) }]
+  cabeceraNuevo = null, // ({ datos, completar }) => contenido arriba del formulario, solo al crear
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
@@ -290,6 +291,7 @@ export default function CrudModule({
           campos={campos}
           valores={modal}
           fuentes={fuentes}
+          cabeceraNuevo={cabeceraNuevo}
           onGuardar={guardar}
           onCerrar={() => setModal(null)}
         />
@@ -298,7 +300,7 @@ export default function CrudModule({
   );
 }
 
-function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
+function FormModal({ titulo, campos, valores, fuentes, cabeceraNuevo, onGuardar, onCerrar }) {
   const [datos, setDatos] = useState(() => {
     const init = {};
     for (const c of campos) init[c.name] = valores[c.name] ?? c.defecto ?? '';
@@ -353,6 +355,8 @@ function FormModal({ titulo, campos, valores, fuentes, onGuardar, onCerrar }) {
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
         <h3>{titulo}</h3>
+        {/* Al crear: p. ej. buscar a la persona para llenar el formulario. */}
+        {cabeceraNuevo && !valores.id && cabeceraNuevo({ datos, completar: (obj) => setDatos((d) => ({ ...d, ...obj })) })}
         {campos.filter((c) => !(c.soloCrear && valores.id)).map((c) => (
           <div className="campo" key={c.name}>
             <label>{c.label}{c.requerido && ' *'}</label>

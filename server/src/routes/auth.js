@@ -190,6 +190,43 @@ router.get('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res) 
   res.json(usuarios);
 }));
 
+// GET /api/auth/usuarios/candidatos?tipo=todos|propietarios|empleados&q=texto
+// Buscador del formulario «Nuevo usuario» (7-dic-2026, pedido de Carlos): las
+// cuentas se crean para propietarios (fichas) y empleados (personal). Busca
+// por nombre, carnet o cédula y dice si ya tienen cuenta, para no duplicarla.
+router.get('/usuarios/candidatos', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase().slice(0, 60);
+  const tipo = ['propietarios', 'empleados'].includes(req.query.tipo) ? req.query.tipo : 'todos';
+  if (q.length < 2) return res.json([]);
+  const like = `%${q}%`;
+  const out = [];
+  if (tipo !== 'empleados') {
+    const props = await db.all(
+      `SELECT p.id, p.nombre, p.carnet, p.propiedad, p.email,
+              (SELECT u.nombre FROM usuarios u WHERE u.propietario_id = p.id AND u.rol = 'propietario'
+                  AND u.relacion_titular = 'titular' AND u.activo = 1 LIMIT 1) AS cuenta_titular,
+              (SELECT COUNT(*) FROM usuarios u WHERE u.propietario_id = p.id
+                  AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1) AS cuentas
+         FROM propietarios p
+        WHERE p.activo = 1 AND (LOWER(p.nombre) LIKE ? OR LOWER(COALESCE(p.carnet, '')) = ? OR LOWER(COALESCE(p.documento, '')) LIKE ?)
+        ORDER BY p.nombre LIMIT 12`,
+      [like, q, like],
+    );
+    for (const p of props) out.push({ tipo: 'propietario', ...p, cuentas: Number(p.cuentas) || 0 });
+  }
+  if (tipo !== 'propietarios') {
+    const emps = await db.all(
+      `SELECT e.id, e.nombre, e.puesto, e.departamento, e.email, u.nombre AS cuenta, u.email AS cuenta_email
+         FROM empleados e LEFT JOIN usuarios u ON u.id = e.usuario_id AND u.activo = 1
+        WHERE e.activo = 1 AND (LOWER(e.nombre) LIKE ? OR LOWER(COALESCE(e.documento, '')) LIKE ?)
+        ORDER BY e.nombre LIMIT 12`,
+      [like, like],
+    );
+    for (const e of emps) out.push({ tipo: 'empleado', ...e });
+  }
+  res.json(out);
+}));
+
 // Datos para la tarjeta de acceso de una cuenta: su rol, el carnet (si es
 // propietario o inquilino) y un teléfono para abrir su chat de WhatsApp (el
 // de su ficha de empleado o, si es propietario, el de su ficha).
@@ -243,6 +280,11 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
     'INSERT INTO usuarios (nombre, alias, email, password, rol, debe_cambiar, propietario_id, relacion_titular) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
     [nombre, alias, email, hash, rolFinal, propietario_id || null, relacion || null]
   );
+  // Si se escogió del buscador a un empleado, su ficha queda ligada a la cuenta.
+  const empleadoId = Number(req.body?.empleado_id) || null;
+  if (empleadoId) {
+    await db.run('UPDATE empleados SET usuario_id = ? WHERE id = ? AND usuario_id IS NULL', [info.lastID, empleadoId]);
+  }
   // Núcleo familiar + aviso al titular (si no es el titular).
   // Inquilino u ocupante: también se avisa al titular (sin núcleo familiar).
   const acceso = rolFinal === 'propietario'

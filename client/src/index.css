@@ -1737,3 +1737,15 @@ button.enlace-cuentas { background: none; border: none; padding: 0; color: var(-
 
 /* Campo fijo (no se escribe): p. ej. la empresa de la luz = Edesur (7-dic-2026). */
 input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font-weight: 600; cursor: default; }
+
+/* Buscador de la persona al crear un usuario (7-dic-2026). */
+.buscar-persona { background: var(--verde-muy-claro); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.buscar-persona > label { display: block; font-weight: 600; margin-bottom: 8px; }
+.bp-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.bp-lista { margin-top: 8px; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.bp-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; background: #fff; color: var(--texto); border: 1px solid var(--borde, #dfe5e0); padding: 8px 10px; }
+.bp-item:hover { background: #fff; border-color: var(--verde-claro); }
+.bp-item span { font-size: 13px; color: var(--texto-suave); font-weight: 400; }
+.bp-vacio { font-size: 13px; color: var(--texto-suave); }
+.bp-elegido { margin-top: 8px; font-size: 13px; color: var(--verde); }
+.bp-elegido.alerta { color: #8a5a00; }
