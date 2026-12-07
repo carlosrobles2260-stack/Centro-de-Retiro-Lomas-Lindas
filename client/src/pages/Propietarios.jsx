@@ -31,7 +31,7 @@ export default function Propietarios() {
   const [filtroLoc, setFiltroLoc] = useState(''); // '' todos | '1' localizables | '0' no
   const [filtroDeuda, setFiltroDeuda] = useState(''); // '' | 'con' | 'sin'
   const [conTel, setConTel] = useState(false);
-  const [conCorreo, setConCorreo] = useState(false);
+  const [conCorreo, setConCorreo] = useState(''); // '' todos · '1' con correo · '0' sin correo
   const [orden, setOrden] = useState('nombre'); // nombre | carnet | saldo | cedula
   const [dir, setDir] = useState('asc');
   const [pagina, setPagina] = useState(1);
@@ -45,7 +45,7 @@ export default function Propietarios() {
     if (filtroLoc) params.set('localizable', filtroLoc);
     if (filtroDeuda) params.set('deuda', filtroDeuda);
     if (conTel) params.set('con_tel', '1');
-    if (conCorreo) params.set('con_correo', '1');
+    if (conCorreo) params.set('con_correo', conCorreo);
     params.set('orden', orden);
     params.set('dir', dir);
     const r = await api.get(`/propietarios?${params.toString()}`);
@@ -145,9 +145,12 @@ export default function Propietarios() {
           <label className="chip-filtro" title="Solo con teléfono">
             <input type="checkbox" checked={conTel} onChange={(e) => alFiltrar(setConTel)(e.target.checked)} /> Con teléfono
           </label>
-          <label className="chip-filtro" title="Solo con correo">
-            <input type="checkbox" checked={conCorreo} onChange={(e) => alFiltrar(setConCorreo)(e.target.checked)} /> Con correo
-          </label>
+          {/* «Sin correo» (7-dic-2026): para saber a quién pedirle el correo. */}
+          <select value={conCorreo} onChange={(e) => alFiltrar(setConCorreo)(e.target.value)} aria-label="Filtrar por correo" title="Filtrar por si tiene correo">
+            <option value="">Correo: todos</option>
+            <option value="1">Con correo</option>
+            <option value="0">📭 Sin correo</option>
+          </select>
           <div className="filtros-orden">
             <select value={orden} onChange={(e) => alFiltrar(setOrden)(e.target.value)} aria-label="Ordenar por" title="Ordenar (indexar) la lista">
               <option value="nombre">Ordenar: Nombre</option>

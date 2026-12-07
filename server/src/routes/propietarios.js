@@ -87,6 +87,7 @@ router.get('/', ah(async (req, res) => {
   else if (finanzas && req.query.deuda === 'sin') cond.push(`${SALDO} = 0`);
   if (req.query.con_tel === '1') cond.push("((p.telefono IS NOT NULL AND p.telefono <> '') OR (p.movil IS NOT NULL AND p.movil <> ''))");
   if (req.query.con_correo === '1') cond.push("(p.email IS NOT NULL AND p.email <> '')");
+  else if (req.query.con_correo === '0') cond.push("(p.email IS NULL OR TRIM(p.email) = '')");
 
   const whereSql = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
 
