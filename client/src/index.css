@@ -1741,7 +1741,10 @@ input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font
 /* Buscador de la persona al crear un usuario (7-dic-2026). */
 .buscar-persona { background: var(--verde-muy-claro); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
 .buscar-persona > label { display: block; font-weight: 600; margin-bottom: 8px; }
-.bp-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+/* Las tres categorías en una sola línea, también en celulares chicos. */
+.bp-cats { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.bp-cats button { padding: 7px 8px; font-size: 13px; white-space: nowrap; min-width: 0; }
+@media (max-width: 359px) { .bp-cats { gap: 4px; } .bp-cats button { padding: 6px 4px; font-size: 12px; } }
 .bp-lista { margin-top: 8px; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
 .bp-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; background: #fff; color: var(--texto); border: 1px solid var(--borde, #dfe5e0); padding: 8px 10px; }
 .bp-item:hover { background: #fff; border-color: var(--verde-claro); }
