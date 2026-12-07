@@ -1,6 +1,7 @@
 // Estado de cuenta del propietario: datos (cuotas/facturas y saldo) y la
 // página pública que se comparte por enlace privado.
 import db from './db.js';
+import { isoFecha } from './fechaIso.js';
 import { logoBuffer } from './credencial.js';
 
 const money = (n) => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(Number(n) || 0);
@@ -8,8 +9,42 @@ const money = (n) => new Intl.NumberFormat('es-DO', { style: 'currency', currenc
 // Monto adeudado de la cuota (no se aplican descuentos a la deuda).
 const efectivo = (f) => Number(f.monto);
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Fecha de hoy en República Dominicana (AAAA-MM-DD): el saldo se calcula al momento.
+export const hoyRD = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+
+// ¿Es una cuota de mantenimiento ordinaria? (no la extraordinaria ni el balance arrastrado)
+const esCuotaMensual = (f) => {
+  const c = sinTildes(f.concepto);
+  return (c.includes('cuota') || c.includes('mantenimiento')) && !c.includes('extraordinaria') && !c.includes('balance');
+};
+
+// Último mes que cubre una cuota (AAAA-MM). Primero se lee del concepto
+// («Cuota de mantenimiento · Enero 2027», «Cuotas enero a diciembre 2027»),
+// porque la oficina puede registrar hoy un pago de meses futuros; si el
+// concepto no dice el mes, se usa el mes de emisión.
+function mesCubierto(f) {
+  const c = sinTildes(f.concepto);
+  let ultimo = null;
+  const re = new RegExp(`(${MESES.join('|')})\\b`, 'g');
+  let m;
+  while ((m = re.exec(c))) {
+    const anio = c.slice(m.index).match(/\b(20\d{2})\b/);
+    if (!anio) continue;
+    const ym = `${anio[1]}-${String(MESES.indexOf(m[1]) + 1).padStart(2, '0')}`;
+    if (!ultimo || ym > ultimo) ultimo = ym;
+  }
+  return ultimo || isoFecha(f.fecha_emision).slice(0, 7) || null;
+}
+
 // Reúne las facturas (cuotas) del propietario y calcula el saldo pendiente
-// (considera pagos parciales).
+// (considera pagos parciales). Además (7-dic-2026, pedido de Carlos):
+//   - fecha_balance: a qué fecha corresponde el saldo (hoy; se calcula al momento);
+//   - ultimo_pago: fecha del último pago registrado por la oficina;
+//   - pagado_hasta: si no debe nada, el último mes de cuota pagado (AAAA-MM).
+//     Si es posterior al mes actual, el propietario pagó por adelantado.
 export async function datosCuenta(propietarioId) {
   const facturas = await db.all(
     `SELECT f.*, COALESCE((SELECT SUM(monto) FROM pagos WHERE factura_id = f.id), 0) AS pagado
@@ -28,7 +63,24 @@ export async function datosCuenta(propietarioId) {
   const filasFund = await db.all("SELECT clave, valor FROM configuracion WHERE clave LIKE 'fundamento_%'");
   const fundamentos = {};
   for (const f of filasFund) fundamentos[f.clave.replace('fundamento_', '')] = f.valor;
-  return { facturas, saldo, pagado, pendientes: abiertas.length, documentos, fundamentos };
+  const ult = await db.get(
+    'SELECT MAX(p.fecha) AS fecha FROM pagos p JOIN facturas f ON f.id = p.factura_id WHERE f.propietario_id = ?',
+    [propietarioId],
+  );
+  let pagadoHasta = null;
+  if (saldo <= 0) {
+    for (const f of facturas) {
+      if (f.estado !== 'pagada' || !esCuotaMensual(f)) continue;
+      const ym = mesCubierto(f);
+      if (ym && (!pagadoHasta || ym > pagadoHasta)) pagadoHasta = ym;
+    }
+  }
+  return {
+    facturas, saldo, pagado, pendientes: abiertas.length, documentos, fundamentos,
+    fecha_balance: hoyRD(),
+    ultimo_pago: ult?.fecha ? isoFecha(ult.fecha) : null,
+    pagado_hasta: pagadoHasta,
+  };
 }
 
 function logoDataUrl() {
@@ -50,6 +102,15 @@ const ETIQUETA_CATEGORIA = {
   otra: 'Otras normas',
 };
 
+// «7 de diciembre de 2026» y «diciembre de 2027» para la página pública.
+const diaLargo = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const mesLargo = (ym) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('es-DO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function lineaPagadoHasta(ym) {
+  if (!ym) return '';
+  const adelantado = ym > hoyRD().slice(0, 7);
+  return `<div class="hasta">✅ ${adelantado ? 'Pagado por adelantado hasta' : 'Cuotas pagadas hasta'} <strong>${mesLargo(ym)}</strong></div>`;
+}
+
 // Página web pública del estado de cuenta (enlace privado por propietario).
 export function paginaCuentaHTML(propietario, datos) {
   const logo = logoDataUrl();
@@ -60,7 +121,7 @@ export function paginaCuentaHTML(propietario, datos) {
   const estatutoHref = estatutoDoc ? (estatutoDoc.archivo || estatutoDoc.enlace) : null;
   const filas = facturas.map((f) => `
       <tr>
-        <td>${escape(f.concepto)}<div class="sub">${f.fecha_emision || ''}${f.fecha_vencimiento ? ' · vence ' + f.fecha_vencimiento : ''}</div></td>
+        <td>${escape(f.concepto)}<div class="sub">${f.fecha_emision ? isoFecha(f.fecha_emision) : ''}${f.fecha_vencimiento ? ' · vence ' + isoFecha(f.fecha_vencimiento) : ''}</div></td>
         <td class="monto">${money(f.monto)}</td>
         <td><span class="badge" style="background:${COLOR_ESTADO[f.estado] || '#5d6b63'}">${ETIQUETA_ESTADO[f.estado] || f.estado}</span></td>
       </tr>`).join('');
@@ -115,6 +176,8 @@ export function paginaCuentaHTML(propietario, datos) {
   .saldo .lbl { color: #5d6b63; font-size: 13px; }
   .saldo .val { font-size: 34px; font-weight: 800; color: ${saldo > 0 ? '#c0392b' : '#2f6e4f'}; margin-top: 4px; }
   .saldo .nota { color: #5d6b63; font-size: 12px; margin-top: 6px; }
+  .saldo .hasta strong { white-space: nowrap; }
+  .saldo .hasta { display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 14px; background: #e8f3ec; color: #2f6e4f; font-size: 13px; }
   .cuerpo { background: #fff; border-radius: 0 0 16px 16px; padding: 8px 18px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
   h2 { font-size: 14px; color: #5d6b63; text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 6px; }
   table { width: 100%; border-collapse: collapse; }
@@ -152,6 +215,8 @@ export function paginaCuentaHTML(propietario, datos) {
     <div class="lbl">Saldo pendiente de cuotas de mantenimiento</div>
     <div class="val">${money(saldo)}</div>
     <div class="nota">${saldo > 0 ? 'Tienes cuotas por pagar.' : 'Estás al día. ¡Gracias!'} · Total pagado: ${money(pagado)}</div>
+    ${lineaPagadoHasta(datos.pagado_hasta)}
+    ${datos.fecha_balance ? `<div class="nota">Balance al ${diaLargo(datos.fecha_balance)}${datos.ultimo_pago ? ` · Último pago registrado: ${diaLargo(datos.ultimo_pago)}` : ''}</div>` : ''}
   </div>
   <div class="cuerpo">
     <h2>Detalle de cuotas</h2>

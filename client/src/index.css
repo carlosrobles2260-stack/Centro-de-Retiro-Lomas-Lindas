@@ -614,6 +614,11 @@ td .acciones .acc-acceso { min-width: 104px; }
 .mc-monto.rojo { color: var(--rojo); }
 .mc-monto.verde { color: var(--verde); }
 .mc-nota { color: var(--texto-suave); font-size: 15px; }
+/* Debajo del saldo: hasta qué mes está pagado y la fecha del balance (7-dic-2026). */
+.mc-pagado-hasta { margin-top: 10px; font-size: 15px; color: var(--texto); }
+.mc-pagado-hasta strong { white-space: nowrap; }
+.mc-pagado-hasta.adelantado { display: inline-block; padding: 6px 12px; border-radius: 14px; background: var(--verde-muy-claro); color: var(--verde); }
+.mc-fecha-balance { margin-top: 8px; font-size: 13px; color: var(--texto-suave); line-height: 1.5; }
 .mc-pie { color: var(--texto-suave); font-size: 13px; margin-top: 24px; text-align: center; }
 .mc-pase { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .mc-pase-qr { position: relative; flex-shrink: 0; }

@@ -652,8 +652,22 @@ function Vacio({ texto }) {
   return <div className="card"><p className="descripcion" style={{ margin: 0 }}>{texto}</p></div>;
 }
 
-// Tarjeta de saldo de cuotas de mantenimiento.
+// «7 de diciembre de 2026» (fecha AAAA-MM-DD) y «diciembre de 2027» (mes AAAA-MM).
+const diaLargo = (f) => {
+  const d = new Date(`${String(f).slice(0, 10)}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? String(f) : d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+const mesLargo = (ym) => {
+  const d = new Date(`${ym}-15T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? String(ym) : d.toLocaleDateString('es-DO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+
+// Tarjeta de saldo de cuotas de mantenimiento. Debajo (7-dic-2026): la fecha
+// del balance, el último pago registrado y, si no debe nada, hasta qué mes
+// están pagadas sus cuotas (si es un mes futuro, pagó por adelantado).
 function TarjetaSaldo({ datos }) {
+  const hasta = datos.pagado_hasta;
+  const adelantado = hasta && hasta > hoyRD().slice(0, 7);
   return (
     <div className="mc-saldo card">
       <div className="etiqueta">Saldo pendiente de cuotas de mantenimiento</div>
@@ -662,6 +676,18 @@ function TarjetaSaldo({ datos }) {
         {datos.saldo > 0 ? `Tienes ${datos.pendientes} cuota(s) por pagar.` : 'Estás al día. ¡Gracias!'}
         {' · '}Total pagado: {dinero(datos.pagado)}
       </div>
+      {hasta && (
+        <div className={`mc-pagado-hasta${adelantado ? ' adelantado' : ''}`}>
+          ✅ {adelantado ? 'Pagado por adelantado hasta' : 'Cuotas pagadas hasta'} <strong>{mesLargo(hasta)}</strong>
+        </div>
+      )}
+      {datos.fecha_balance && (
+        <div className="mc-fecha-balance">
+          Balance al {diaLargo(datos.fecha_balance)}
+          {datos.ultimo_pago ? ` · Último pago registrado: ${diaLargo(datos.ultimo_pago)}` : ''}
+          {datos.saldo > 0 && <><br />¿Pagaste y no aparece? Envía el comprobante a la oficina desde «Estado de cuenta» → «Cómo pagar tu cuota».</>}
+        </div>
+      )}
     </div>
   );
 }
