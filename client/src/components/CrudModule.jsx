@@ -49,6 +49,7 @@ const correoPartible = (t) => { const i = t.indexOf('@'); return <>{t.slice(0, i
  *  - grupos            [{ valor, label, incluye(fila) }]  botones para separar la lista (opcional)
  *  - columnasExcel     [{ key, label, fmt?, ancho? }]  columnas del botón «Excel» (opcional;
  *                      si no se da, usa las columnas de la tabla). sinExcel oculta el botón.
+ *  - excelExtra        async (filas) => [{ hoja, columnas, filas }]  pestañas adicionales del Excel
  * Siempre trae un cuadro «Buscar» que filtra la lista en pantalla (nombre,
  * correo, alias…), sin importar tildes ni mayúsculas.
  */
@@ -71,6 +72,7 @@ export default function CrudModule({
   cabeceraNuevo = null, // ({ datos, completar }) => contenido arriba del formulario, solo al crear
   columnasExcel = null, // columnas del Excel; por defecto, las de la tabla
   sinExcel = false, // true: sin botón «Excel»
+  excelExtra = null, // async (filasExportadas) => [{ hoja, columnas, filas }] pestañas adicionales
 }) {
   // Sin permiso de escritura (p. ej. seguridad en Visitantes) no se muestran
   // Nuevo / Editar / Eliminar: el servidor igual lo rechazaría.
@@ -180,7 +182,8 @@ export default function CrudModule({
       }));
       const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
       const nombre = `${normalizar(titulo || 'lista').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}${busqueda || grupo || Object.values(filtroValores).some(Boolean) ? '-filtrado' : ''}-${hoy}`;
-      await exportarExcel({ nombre, hoja: String(titulo || 'Lista'), columnas: columnas_, filas: elegidas });
+      const hojasExtra = excelExtra ? await excelExtra(elegidas) : [];
+      await exportarExcel({ nombre, hoja: String(titulo || 'Lista'), columnas: columnas_, filas: elegidas, hojasExtra });
     } catch (e) {
       setErrorExcel(`No se pudo crear el Excel (${e.message}). Revisa tu conexión a internet y vuelve a tocar «Excel».`);
     } finally {

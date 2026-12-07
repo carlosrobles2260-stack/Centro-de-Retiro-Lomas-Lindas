@@ -17,6 +17,42 @@ const etiquetaPuesto = (v) => PUESTOS.find((p) => p.valor === v)?.label || v || 
 
 const PARENTESCOS = ['Hijo', 'Hija', 'Cónyuge', 'Nieto', 'Nieta', 'Sobrino', 'Sobrina', 'Otro'];
 
+// Edad en años cumplidos a partir de «AAAA-MM-DD» (vacío si no hay fecha).
+const anios = (iso) => {
+  const t = String(iso || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return '';
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  let n = Number(hoy.slice(0, 4)) - Number(t.slice(0, 4));
+  if (hoy.slice(5) < t.slice(5)) n -= 1;
+  return n >= 0 ? n : '';
+};
+
+// Segunda hoja del Excel: el núcleo familiar de los trabajadores exportados.
+async function excelNucleoFamiliar(trabajadores) {
+  const porId = new Map(trabajadores.map((t) => [t.id, t]));
+  const deps = (await api.get('/empleados-propietario/nucleo-familiar')).filter((d) => porId.has(d.empleado_id));
+  const filas = deps.map((d) => {
+    const t = porId.get(d.empleado_id);
+    return { ...d, trabajador: t.nombre, trabajador_carnet: t.carnet, propietario: t.propietario_nombre, propietario_carnet: t.propietario_carnet };
+  });
+  filas.sort((a, b) => String(a.trabajador).localeCompare(String(b.trabajador), 'es') || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  return [{
+    hoja: 'Núcleo familiar',
+    filas,
+    columnas: [
+      { key: 'trabajador', label: 'Trabajador', ancho: 30 },
+      { key: 'trabajador_carnet', label: 'Carné del trabajador', ancho: 10 },
+      { key: 'nombre', label: 'Familiar', ancho: 30 },
+      { key: 'parentesco', label: 'Parentesco', ancho: 12 },
+      { key: 'fecha_nacimiento', label: 'Fecha de nacimiento', ancho: 13, fmt: (v) => (v ? String(v).slice(0, 10) : '') },
+      { key: 'edad', label: 'Edad', ancho: 7, fmt: (_, f) => anios(f.fecha_nacimiento) },
+      { key: 'documento', label: 'Documento', ancho: 15 },
+      { key: 'propietario', label: 'Propietario', ancho: 30 },
+      { key: 'propietario_carnet', label: 'Carnet del propietario', ancho: 10 },
+    ],
+  }];
+}
+
 export default function EmpleadosPropietario() {
   const [conDependientes, setConDependientes] = useState(null); // empleado cuya lista se edita
   return (
@@ -26,6 +62,20 @@ export default function EmpleadosPropietario() {
       titulo="Empleados de propietarios"
       descripcion="Trabajadores particulares de cada propietario (empleada doméstica, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso."
       endpoint="/empleados-propietario"
+      columnasExcel={[
+        { key: 'nombre', label: 'Nombre', ancho: 30 },
+        { key: 'carnet', label: 'Carné', ancho: 10 },
+        { key: 'puesto', label: 'Puesto', ancho: 18, fmt: (v) => (v ? etiquetaPuesto(v) : '') },
+        { key: 'documento', label: 'Documento', ancho: 15 },
+        { key: 'telefono', label: 'Teléfono', ancho: 15 },
+        { key: 'propietario_nombre', label: 'Propietario', ancho: 30 },
+        { key: 'propietario_carnet', label: 'Carnet del propietario', ancho: 10 },
+        { key: 'propiedad', label: 'Propiedad', ancho: 16 },
+        { key: 'dependientes_activos', label: 'Núcleo familiar (personas)', ancho: 12, fmt: (v) => Number(v) || 0 },
+        { key: 'codigo', label: 'Credencial', ancho: 11, fmt: (v) => (v ? 'Tiene' : 'Sin credencial') },
+        { key: 'activo', label: 'Estado', ancho: 10, fmt: (v) => (Number(v ?? 1) ? 'Activo' : 'Inactivo') },
+      ]}
+      excelExtra={excelNucleoFamiliar}
       columnas={[
         { key: 'nombre', label: 'Nombre', render: (f) => (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>

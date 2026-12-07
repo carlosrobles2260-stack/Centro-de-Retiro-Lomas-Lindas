@@ -15,7 +15,8 @@ const PORTON = requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administra
 const router = Router();
 
 const SELECT_EMP = `
-  SELECT e.*, p.nombre AS propietario_nombre, p.propiedad
+  SELECT e.*, p.nombre AS propietario_nombre, p.propiedad, p.carnet AS propietario_carnet,
+         (SELECT COUNT(*) FROM dependientes_empleado d WHERE d.empleado_id = e.id AND d.activo = 1) AS dependientes_activos
   FROM empleados_propietario e
   LEFT JOIN propietarios p ON p.id = e.propietario_id
 `;
@@ -155,6 +156,15 @@ router.use((req, res, next) => {
   req.body.foto = ruta;
   next();
 });
+
+// Núcleo familiar (dependientes activos) de todos los trabajadores, para el
+// Excel de la lista. Va antes del CRUD para que no lo tome como «/:id».
+router.get('/nucleo-familiar', ah(async (req, res) => {
+  res.json(await db.all(
+    `SELECT d.id, d.empleado_id, d.nombre, d.parentesco, d.fecha_nacimiento, d.documento
+     FROM dependientes_empleado d WHERE d.activo = 1 ORDER BY d.empleado_id, d.nombre`
+  ));
+}));
 
 crearCrud(router, {
   tabla: 'empleados_propietario',

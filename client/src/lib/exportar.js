@@ -11,13 +11,16 @@ function materializar(columnas, filas) {
   return { encabezados, cuerpo };
 }
 
-export async function exportarExcel({ nombre, hoja = 'Reporte', columnas, filas }) {
+// hojasExtra (opcional): [{ hoja, columnas, filas }] otras pestañas del mismo archivo.
+export async function exportarExcel({ nombre, hoja = 'Reporte', columnas, filas, hojasExtra = [] }) {
   const XLSX = await import('xlsx');
-  const { encabezados, cuerpo } = materializar(columnas, filas);
-  const ws = XLSX.utils.aoa_to_sheet([encabezados, ...cuerpo]);
-  ws['!cols'] = columnas.map((c) => ({ wch: c.ancho || 18 }));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, hoja.slice(0, 31));
+  for (const h of [{ hoja, columnas, filas }, ...hojasExtra]) {
+    const { encabezados, cuerpo } = materializar(h.columnas, h.filas);
+    const ws = XLSX.utils.aoa_to_sheet([encabezados, ...cuerpo]);
+    ws['!cols'] = h.columnas.map((c) => ({ wch: c.ancho || 18 }));
+    XLSX.utils.book_append_sheet(wb, ws, String(h.hoja).slice(0, 31));
+  }
   XLSX.writeFile(wb, `${nombre}.xlsx`);
 }
 
