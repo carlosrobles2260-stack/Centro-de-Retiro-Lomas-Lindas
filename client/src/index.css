@@ -294,7 +294,7 @@ tbody tr:hover { background: #fafbfa; }
 .tabla-eig td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-eig tr.titulo td { font-weight: 700; color: var(--verde); background: var(--arena); }
 .tabla-eig tr.sub td { font-weight: 700; border-top: 1px solid var(--borde); }
-.saldo-input { width: 92px; text-align: right; padding: 5px 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.saldo-input { width: 112px; text-align: right; padding: 5px 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* Matriz de permisos por rol */
 .tabla-permisos th, .tabla-permisos td { text-align: center; }

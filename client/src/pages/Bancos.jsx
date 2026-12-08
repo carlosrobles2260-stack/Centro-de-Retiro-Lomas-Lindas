@@ -3,7 +3,9 @@ import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const nf = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 });
+// Con centavos: antes se mostraba redondeado y, al salir del recuadro, se
+// volvía a guardar sin los centavos.
+const nf = new Intl.NumberFormat('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Bancos() {
   const { puede } = useAuth();
@@ -29,8 +31,14 @@ export default function Bancos() {
 
   async function guardarSaldo(cuentaId, mesIdx, valorStr) {
     const periodo = `${anio}-${String(mesIdx + 1).padStart(2, '0')}`;
-    const saldo = Number(String(valorStr).replace(/[^0-9.-]/g, '')) || 0;
-    setSaldos((p) => ({ ...p, [`${cuentaId}:${periodo}`]: saldo }));
+    const key = `${cuentaId}:${periodo}`;
+    const texto = String(valorStr).trim();
+    // Pasar por un mes vacío sin escribir no guarda un 0.
+    if (texto === '' && saldos[key] == null) return;
+    const saldo = Math.round((Number(texto.replace(/[^0-9.-]/g, '')) || 0) * 100) / 100;
+    // Si no cambió, no se vuelve a guardar.
+    if (saldos[key] != null && Number(saldos[key]) === saldo) return;
+    setSaldos((p) => ({ ...p, [key]: saldo }));
     try { await api.put('/bancos/saldos', { cuenta_id: cuentaId, periodo, saldo }); }
     catch (e) { setError(e.message); }
   }

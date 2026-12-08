@@ -1,7 +1,7 @@
 // Las librerías de exportación (xlsx, jspdf) son pesadas, así que se cargan
 // de forma diferida (dynamic import) solo cuando el usuario exporta.
 
-// Convierte filas de datos usando una definición de columnas [{ key, label, fmt? }].
+// Convierte filas de datos usando una definición de columnas [{ key, label, fmt?, formato? }].
 function materializar(columnas, filas) {
   const encabezados = columnas.map((c) => c.label);
   const cuerpo = filas.map((f) => columnas.map((c) => {
@@ -19,6 +19,14 @@ export async function exportarExcel({ nombre, hoja = 'Reporte', columnas, filas,
     const { encabezados, cuerpo } = materializar(h.columnas, h.filas);
     const ws = XLSX.utils.aoa_to_sheet([encabezados, ...cuerpo]);
     ws['!cols'] = h.columnas.map((c) => ({ wch: c.ancho || 18 }));
+    // Columnas con «formato» (p. ej. '#,##0.00'): se aplica a sus celdas numéricas.
+    h.columnas.forEach((c, j) => {
+      if (!c.formato) return;
+      for (let i = 1; i <= cuerpo.length; i++) {
+        const celda = ws[XLSX.utils.encode_cell({ r: i, c: j })];
+        if (celda && celda.t === 'n') celda.z = c.formato;
+      }
+    });
     XLSX.utils.book_append_sheet(wb, ws, String(h.hoja).slice(0, 31));
   }
   XLSX.writeFile(wb, `${nombre}.xlsx`);

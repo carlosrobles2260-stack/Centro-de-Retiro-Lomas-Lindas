@@ -14,8 +14,11 @@ const GRUPOS = [
   { clave: 'financieros', etiqueta: 'Gastos Financieros' },
   { clave: 'generales', etiqueta: 'Gastos Generales' },
 ];
-const nf = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 });
-const n = (v) => (v || v === 0 ? nf.format(Math.round(v)) : '—');
+// Montos con sus dos decimales (centavos).
+const nf = new Intl.NumberFormat('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n = (v) => (v || v === 0 ? nf.format(Number(v)) : '—');
+// En Excel va el número (con formato 0.00) para poder sumar y hacer cálculos.
+const num2 = (v) => (v === '' || v == null ? '' : Math.round(Number(v) * 100) / 100);
 
 function anioActual() { return new Date().getFullYear(); }
 function mesActual() { return String(new Date().getMonth() + 1).padStart(2, '0'); }
@@ -80,10 +83,12 @@ export default function EstadoIngresosGastos() {
   function exportar(tipo) {
     const P = data.periodos;
     const columnas = [{ key: 'etiqueta', label: 'Concepto', ancho: 34 },
-      ...P.map((p) => ({ key: p, label: etiquetaMes(p), fmt: (v) => (v || v === 0) && v !== '' ? n(v) : '', ancho: 12 }))];
+      ...P.map((p) => ({ key: p, label: etiquetaMes(p), fmt: (v) => (v || v === 0) && v !== '' ? n(v) : '', ancho: 14 }))];
+    // Para Excel: números reales con formato «#,##0.00» (no texto).
+    const columnasExcel = columnas.map((c, i) => (i === 0 ? c : { ...c, fmt: (v) => num2(v), formato: '#,##0.00' }));
     const fs = filas().map((f) => ({ etiqueta: f.etiqueta.trim(), ...Object.fromEntries(P.map((p, i) => [p, f.vals[i]])) }));
     const sub = `Del ${anio}-${desdeMes} al ${anio}-${hastaMes}`;
-    if (tipo === 'excel') exportarExcel({ nombre: `estado-ingresos-gastos-${anio}`, hoja: 'Estado', columnas, filas: fs });
+    if (tipo === 'excel') exportarExcel({ nombre: `estado-ingresos-gastos-${anio}`, hoja: 'Estado', columnas: columnasExcel, filas: fs });
     else exportarPDF({ titulo: 'Estado de Ingresos y Gastos', subtitulo: `Asociación de Propietarios Centro de Retiro Lomas Lindas · ${sub}`, nombre: `estado-ingresos-gastos-${anio}`, columnas, filas: fs });
   }
 
