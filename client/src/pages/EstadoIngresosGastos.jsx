@@ -28,6 +28,14 @@ export default function EstadoIngresosGastos() {
   const [desdeMes, setDesdeMes] = useState('01');
   const [hastaMes, setHastaMes] = useState(mesActual());
   const [detalle, setDetalle] = useState(false);
+  // Vista «Por meses» (los meses hacia abajo: cabe en el celular sin
+  // desplazarse a los lados) o «Tabla completa» (la del contador). En el
+  // celular empieza por meses; se recuerda la última elegida.
+  const [vista, setVistaEstado] = useState(() => {
+    try { const g = localStorage.getItem('eig_vista'); if (g) return g; } catch { /* sin almacenamiento */ }
+    return window.innerWidth < 760 ? 'meses' : 'tabla';
+  });
+  const setVista = (v) => { setVistaEstado(v); try { localStorage.setItem('eig_vista', v); } catch { /* nada */ } };
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -118,9 +126,18 @@ export default function EstadoIngresosGastos() {
         <label className="eig-detalle"><input type="checkbox" checked={detalle} onChange={(e) => setDetalle(e.target.checked)} /><span>Ver detalle de gastos</span></label>
       </div>
 
+      <div className="eig-vistas" role="tablist" aria-label="Forma de ver el estado">
+        <button type="button" role="tab" aria-selected={vista === 'meses'} className={vista === 'meses' ? 'sel' : ''} onClick={() => setVista('meses')}>📱 Por meses</button>
+        <button type="button" role="tab" aria-selected={vista === 'tabla'} className={vista === 'tabla' ? 'sel' : ''} onClick={() => setVista('tabla')}>📊 Tabla completa</button>
+      </div>
+
       {error && <p className="error">{error}</p>}
 
-      <div className="tabla-wrap">
+      {vista === 'meses' && !cargando && data && (
+        <VistaPorMeses data={data} totalGastos={totalGastos} totalGrupo={totalGrupo} detalle={detalle} />
+      )}
+
+      {!(vista === 'meses' && !cargando && data) && <div className="tabla-wrap">
         {cargando ? <div className="cargando">Cargando...</div> : !data?.cuentas?.length && Object.keys(data?.gastos || {}).length === 0 && !Object.keys(data?.ingresos || {}).length ? (
           <div className="vacio">Sin datos para el período. Registra pagos, gastos y los saldos de los bancos.</div>
         ) : (
@@ -141,11 +158,120 @@ export default function EstadoIngresosGastos() {
             </tbody>
           </table>
         )}
-      </div>
+      </div>}
 
       <p className="descripcion" style={{ marginTop: 12 }}>
         ⚙️ Los <strong>saldos de los bancos</strong> se capturan en <strong>Cuentas bancarias</strong>. Los <strong>ingresos</strong> salen de los pagos de cuotas y los <strong>gastos</strong> del módulo Gastos.
       </p>
+    </div>
+  );
+}
+
+// Vista para el celular: los meses van hacia abajo (un renglón por mes) y los
+// bancos o conceptos como columnas, así se ven todos los meses sin desplazarse
+// a los lados.
+// Monto con los centavos un poco más pequeños (ocupa menos ancho).
+const m2 = (v) => {
+  if (v == null || v === '') return '—';
+  const [ent, cts] = nf.format(Number(v)).split('.');
+  return <>{ent}<span className="eig-cts">.{cts}</span></>;
+};
+const soloMes = (per) => { const t = MESES[Number(per.split('-')[1]) - 1]; return t.charAt(0).toUpperCase() + t.slice(1); };
+
+function VistaPorMeses({ data, totalGastos, totalGrupo, detalle }) {
+  const P = data.periodos;
+  const n = m2;
+  const etiquetaMes = soloMes;
+  const cuentas = data.cuentas || [];
+  const finalDe = (c, p) => data.efectivoFinal[c.id]?.[p];
+  const inicioDe = (c) => data.efectivoInicial[c.id]?.[P[0]];
+  const suma = (fn) => cuentas.reduce((a, c) => a + (Number(fn(c)) || 0), 0);
+  const hay = (fn) => cuentas.some((c) => fn(c) != null);
+  const ingreso = (p) => Number(data.ingresos?.[p]) || 0;
+  const tot = (fn) => P.reduce((a, p) => a + fn(p), 0);
+  const conGastos = GRUPOS.filter((g) => data.gastos?.[g.clave]);
+  const ultimo = (c) => { for (let i = P.length - 1; i >= 0; i--) { const v = finalDe(c, P[i]); if (v != null) return v; } return null; };
+
+  return (
+    <div className="eig-meses">
+      {cuentas.length > 0 && (
+        <section className="card eig-bloque">
+          <h3>🏦 Saldo en los bancos · {P[0].slice(0, 4)}</h3>
+          <p className="eig-nota">Lo que había en cada cuenta al cierre de cada mes.</p>
+          <table className="eig-mini">
+            <thead>
+              <tr>
+                <th>Mes</th>
+                {cuentas.map((c) => <th key={c.id}>{c.nombre}{c.numero ? <small>…{String(c.numero).slice(-4)}</small> : null}</th>)}
+                {cuentas.length > 1 && <th>Total</th>}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="eig-inicio">
+                <td>Inicio</td>
+                {cuentas.map((c) => <td key={c.id}>{n(inicioDe(c))}</td>)}
+                {cuentas.length > 1 && <td className="eig-tot">{hay(inicioDe) ? n(suma(inicioDe)) : '—'}</td>}
+              </tr>
+              {P.map((p) => (
+                <tr key={p}>
+                  <td>{etiquetaMes(p)}</td>
+                  {cuentas.map((c) => <td key={c.id}>{n(finalDe(c, p))}</td>)}
+                  {cuentas.length > 1 && <td className="eig-tot">{hay((c) => finalDe(c, p)) ? n(suma((c) => finalDe(c, p))) : '—'}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      <section className="card eig-bloque">
+        <h3>💵 Ingresos y gastos · {P[0].slice(0, 4)}</h3>
+        <p className="eig-nota">Resultado = ingresos − gastos del mes. En rojo, los meses que se gastó más de lo que entró.</p>
+        <table className="eig-mini">
+          <thead>
+            <tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Resultado</th></tr>
+          </thead>
+          <tbody>
+            {P.map((p) => {
+              const r = ingreso(p) - totalGastos(p);
+              return (
+                <tr key={p}>
+                  <td>{etiquetaMes(p)}</td>
+                  <td>{n(ingreso(p))}</td>
+                  <td>{n(totalGastos(p))}</td>
+                  <td className={r < 0 ? 'eig-neg' : ''}>{n(r)}</td>
+                </tr>
+              );
+            })}
+            <tr className="eig-total">
+              <td>Total</td>
+              <td>{n(tot(ingreso))}</td>
+              <td>{n(tot(totalGastos))}</td>
+              <td className={tot((p) => ingreso(p) - totalGastos(p)) < 0 ? 'eig-neg' : ''}>{n(tot((p) => ingreso(p) - totalGastos(p)))}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      {detalle && conGastos.length > 0 && (
+        <section className="card eig-bloque">
+          <h3>🧾 Gastos por tipo</h3>
+          <table className="eig-mini">
+            <thead>
+              <tr><th>Mes</th>{conGastos.map((g) => <th key={g.clave}>{g.etiqueta.replace('Gastos de ', '').replace('Gastos ', '')}</th>)}</tr>
+            </thead>
+            <tbody>
+              {P.map((p) => (
+                <tr key={p}><td>{etiquetaMes(p)}</td>{conGastos.map((g) => <td key={g.clave}>{n(totalGrupo(g.clave, p))}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="eig-nota">El detalle de cada concepto está en «📊 Tabla completa».</p>
+        </section>
+      )}
+      {cuentas.length > 0 && (
+        <p className="eig-nota">Último saldo registrado: {cuentas.map((c, i) => <span key={c.id}>{i ? ' · ' : ''}{c.nombre} {nf.format(Number(ultimo(c)) || 0)}</span>)}</p>
+      )}
     </div>
   );
 }

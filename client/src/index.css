@@ -1775,3 +1775,35 @@ input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font
   .eig-periodo { flex-wrap: wrap; row-gap: 10px; }
   .eig-periodo .eig-anio { flex: 1 1 100%; }
 }
+
+/* Estado de Ingresos y Gastos, vista «Por meses»: los meses hacia abajo para
+   verlos todos en el celular sin desplazarse a los lados. */
+.eig-vistas { display: flex; gap: 6px; margin: 0 0 12px; }
+.eig-vistas button { flex: 0 1 auto; background: #fff; color: var(--texto); border: 1px solid var(--borde); font-weight: 600; padding: 8px 14px; }
+.eig-vistas button.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+.eig-meses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.eig-bloque { min-width: 0; overflow-x: auto; }
+.eig-bloque { padding: 14px 12px; }
+.eig-bloque h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.eig-nota { margin: 0 0 8px; color: var(--texto-suave); font-size: 13px; }
+.eig-mini { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: auto; }
+.eig-mini th, .eig-mini td { font-size: 14px; padding: 6px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--borde); }
+.eig-mini th:first-child, .eig-mini td:first-child { text-align: left; font-weight: 600; color: var(--texto-suave); }
+.eig-mini thead th { font-size: 12px; color: var(--verde); text-transform: uppercase; letter-spacing: .02em; vertical-align: bottom; }
+.eig-mini thead th small { display: block; font-size: 10px; color: var(--texto-suave); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.eig-mini .eig-tot { font-weight: 700; }
+.eig-mini tr.eig-inicio td { background: var(--arena); }
+.eig-mini tr.eig-total td { font-weight: 700; border-top: 2px solid var(--borde); border-bottom: 0; }
+.eig-mini .eig-neg { color: #b3261e; }
+.eig-mini .eig-cts { font-size: .78em; opacity: .75; }
+@media (max-width: 480px) {
+  .eig-mini td { font-size: 13px; }
+  .eig-mini th, .eig-mini td { padding: 6px 3px; }
+  .eig-mini thead th { font-size: 10.5px; letter-spacing: 0; }
+  .eig-bloque { padding: 12px 8px; }
+}
+@media (max-width: 370px) {
+  .eig-mini td { font-size: 12px; }
+  .eig-mini th, .eig-mini td { padding: 5px 2px; }
+  .eig-bloque { padding: 12px 5px; }
+}
