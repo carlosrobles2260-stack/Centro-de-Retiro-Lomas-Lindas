@@ -137,7 +137,7 @@ export default function EstadoIngresosGastos() {
         <VistaPorMeses data={data} totalGastos={totalGastos} totalGrupo={totalGrupo} detalle={detalle} />
       )}
 
-      {!(vista === 'meses' && !cargando && data) && <div className="tabla-wrap">
+      {!(vista === 'meses' && !cargando && data) && <div className="tabla-wrap eig-completa">
         {cargando ? <div className="cargando">Cargando...</div> : !data?.cuentas?.length && Object.keys(data?.gastos || {}).length === 0 && !Object.keys(data?.ingresos || {}).length ? (
           <div className="vacio">Sin datos para el período. Registra pagos, gastos y los saldos de los bancos.</div>
         ) : (
@@ -160,6 +160,11 @@ export default function EstadoIngresosGastos() {
         )}
       </div>}
 
+      {/* Celular: la tabla completa, un recuadro por mes (sin desplazarse a los lados). */}
+      {vista === 'tabla' && !cargando && data && data.periodos.length > 0 && (
+        <TablaCompletaPorMes filas={filas()} periodos={data.periodos} />
+      )}
+
       <p className="descripcion" style={{ marginTop: 12 }}>
         ⚙️ Los <strong>saldos de los bancos</strong> se capturan en <strong>Cuentas bancarias</strong>. Los <strong>ingresos</strong> salen de los pagos de cuotas y los <strong>gastos</strong> del módulo Gastos.
       </p>
@@ -170,6 +175,59 @@ export default function EstadoIngresosGastos() {
 // Vista para el celular: los meses van hacia abajo (un renglón por mes) y los
 // bancos o conceptos como columnas, así se ven todos los meses sin desplazarse
 // a los lados.
+// Tabla completa en el celular: un recuadro por mes con todos los conceptos.
+// Arriba de cada recuadro, el resumen (ingresos, gastos y efectivo al final);
+// se abre tocándolo. Empieza abierto el último mes con movimientos.
+function TablaCompletaPorMes({ filas, periodos }) {
+  const valor = (etq, j) => filas.find((f) => f.etiqueta.trim() === etq)?.vals[j];
+  const tieneDatos = (j) => filas.some((f) => f.clase !== 'titulo' && f.vals[j] != null && f.vals[j] !== '' && Number(f.vals[j]) !== 0);
+  let ultimo = 0;
+  periodos.forEach((_, j) => { if (tieneDatos(j)) ultimo = j; });
+  const [abiertos, setAbiertos] = useState(() => new Set([ultimo]));
+  const todos = abiertos.size === periodos.length;
+  const alternar = (j) => setAbiertos((a) => { const b = new Set(a); if (b.has(j)) b.delete(j); else b.add(j); return b; });
+  return (
+    <div className="eig-tarjetas">
+      <div className="eig-tarjetas-barra">
+        <span>Toca un mes para ver su detalle.</span>
+        <button type="button" className="secundario chico" onClick={() => setAbiertos(todos ? new Set() : new Set(periodos.map((_, j) => j)))}>
+          {todos ? 'Cerrar todos' : 'Abrir todos'}
+        </button>
+      </div>
+      {periodos.map((p, j) => {
+        const abierto = abiertos.has(j);
+        const fin = valor('Total Efectivo Al Final', j);
+        return (
+          <section key={p} className={`card eig-mes${abierto ? ' abierto' : ''}`}>
+            <button type="button" className="eig-mes-cab" onClick={() => alternar(j)} aria-expanded={abierto}>
+              <span className="eig-mes-nombre">{soloMes(p)} {p.slice(0, 4)}</span>
+              <span className="eig-mes-res">
+                <span>Ingresos <b>{m2(valor('Total De Ingresos', j))}</b></span>
+                <span>Gastos <b>{m2(valor('Total De Gastos', j))}</b></span>
+                <span>Efectivo al final <b>{fin == null || fin === 0 ? '—' : m2(fin)}</b></span>
+              </span>
+              <span className="eig-mes-flecha" aria-hidden="true">{abierto ? '▲' : '▼'}</span>
+            </button>
+            {abierto && (
+              <table className="eig-mes-tabla">
+                <tbody>
+                  {filas.map((f, i) => (
+                    <tr key={i} className={f.clase || ''}>
+                      {f.clase === 'titulo'
+                        ? <td colSpan={2}>{f.etiqueta.trim()}</td>
+                        : <><td className={f.etiqueta.startsWith('  ') ? 'eig-sangria' : ''}>{f.etiqueta.trim()}</td><td className="num">{m2(f.vals[j])}</td></>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 // Monto con los centavos un poco más pequeños (ocupa menos ancho).
 const m2 = (v) => {
   if (v == null || v === '') return '—';

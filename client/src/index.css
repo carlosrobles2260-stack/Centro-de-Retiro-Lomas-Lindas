@@ -1807,3 +1807,25 @@ input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font
   .eig-mini th, .eig-mini td { padding: 5px 2px; }
   .eig-bloque { padding: 12px 5px; }
 }
+
+/* Tabla completa del estado en el celular: un recuadro por mes. */
+.eig-tarjetas { display: none; }
+@media (max-width: 759px) {
+  .eig-completa { display: none; }
+  .eig-tarjetas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+.eig-tarjetas-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--texto-suave); font-size: 13px; }
+.eig-mes { padding: 0; overflow: hidden; }
+.eig-mes-cab { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; width: 100%; background: #fff; color: var(--texto); border: 0; border-radius: 0; padding: 12px; text-align: left; font-weight: 400; }
+.eig-mes.abierto .eig-mes-cab { background: var(--verde-muy-claro); }
+.eig-mes-nombre { font-weight: 700; color: var(--verde); font-size: 1.02rem; }
+.eig-mes-flecha { grid-row: 1; grid-column: 2; color: var(--verde); font-size: 12px; }
+.eig-mes-res { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.eig-mes-res b { color: var(--texto); }
+.eig-mes-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.eig-mes-tabla td { font-size: 14px; padding: 7px 12px; border-top: 1px solid var(--borde); }
+.eig-mes-tabla td.num { text-align: right; white-space: nowrap; }
+.eig-mes-tabla td.eig-sangria { padding-left: 22px; }
+.eig-mes-tabla tr.titulo td { font-weight: 700; color: var(--verde); background: var(--arena); font-size: 12.5px; text-transform: uppercase; letter-spacing: .02em; }
+.eig-mes-tabla tr.sub td { font-weight: 700; }
+.eig-mes-tabla .eig-cts, .eig-mes-res .eig-cts { font-size: .78em; opacity: .75; }
