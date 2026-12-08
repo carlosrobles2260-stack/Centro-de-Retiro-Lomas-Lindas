@@ -102,11 +102,15 @@ export default function EstadoIngresosGastos() {
         </div>
       </div>
 
-      <div className="barra-busqueda">
-        <label style={{ margin: 0 }}>Año <input type="number" value={anio} onChange={(e) => setAnio(e.target.value)} style={{ width: 90 }} /></label>
-        <label style={{ margin: 0 }}>Desde <select value={desdeMes} onChange={(e) => setDesdeMes(e.target.value)}>{opcMes.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}</select></label>
-        <label style={{ margin: 0 }}>Hasta <select value={hastaMes} onChange={(e) => setHastaMes(e.target.value)}>{opcMes.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}</select></label>
-        <label className="recordar" style={{ margin: 0 }}><input type="checkbox" checked={detalle} onChange={(e) => setDetalle(e.target.checked)} /><span>Ver detalle de gastos</span></label>
+      {/* Año, Desde y Hasta en una sola fila (también en el celular); el
+          detalle de gastos, en la fila de abajo. */}
+      <div className="eig-filtros">
+        <div className="eig-periodo">
+          <label className="eig-anio">Año <input type="number" inputMode="numeric" value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
+          <label>Desde <select value={desdeMes} onChange={(e) => setDesdeMes(e.target.value)}>{opcMes.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}</select></label>
+          <label>Hasta <select value={hastaMes} onChange={(e) => setHastaMes(e.target.value)}>{opcMes.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}</select></label>
+        </div>
+        <label className="eig-detalle"><input type="checkbox" checked={detalle} onChange={(e) => setDetalle(e.target.checked)} /><span>Ver detalle de gastos</span></label>
       </div>
 
       {error && <p className="error">{error}</p>}
