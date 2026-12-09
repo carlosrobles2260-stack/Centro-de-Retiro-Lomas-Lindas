@@ -308,6 +308,7 @@ app.listen(PORT, () => {
   // Turnos automáticos de 12 h (próximas 4 semanas), cada 6 horas.
   import('./turnosAuto.js').then((m) => m.iniciarTurnosAutomaticos()).catch((e) => console.warn('No se pudieron iniciar los turnos automáticos:', e.message));
   // Recordatorios automáticos (cuota, actividades, servicios) cada 30 minutos.
+  import('./cuotasAuto.js').then((m) => m.iniciarCuotasAutomaticas()).catch((e) => console.warn('No se pudo iniciar la cuota automática:', e.message));
   import('./alertas.js').then((m) => m.iniciarAlertasAutomaticas()).catch((e) => console.warn('No se pudieron iniciar las alertas:', e.message));
   // Inicia la sincronización periódica con el proveedor de GPS (si está activada).
   import('./gpsSync.js')

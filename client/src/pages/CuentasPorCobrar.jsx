@@ -189,8 +189,13 @@ function Stat({ etiqueta, valor, clase }) {
 // Emisión masiva de la cuota del mes. El monto se toma según el tipo de
 // propiedad de cada propietario (solar o edificado), definido en «Montos de cuota».
 function ModalEmitir({ onCerrar, onHecho }) {
-  const mes = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  const [datos, setDatos] = useState({ concepto: `Cuota de mantenimiento ${mes}`, fecha_vencimiento: '' });
+  // Mismo concepto y vencimiento que la cuota automática del día 1:
+  // «Cuota de mantenimiento · Diciembre 2026», vence el último día del mes.
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  const [a, m] = hoy.split('-').map(Number);
+  const nombreMes = new Date(Date.UTC(a, m - 1, 15)).toLocaleDateString('es-ES', { month: 'long', timeZone: 'UTC' });
+  const ultimo = `${hoy.slice(0, 7)}-${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  const [datos, setDatos] = useState({ concepto: `Cuota de mantenimiento · ${nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1)} ${a}`, fecha_vencimiento: ultimo });
   const [cfg, setCfg] = useState(null);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -205,7 +210,11 @@ function ModalEmitir({ onCerrar, onHecho }) {
       const r = await api.post('/facturas/generar-mensuales', {
         concepto: datos.concepto, fecha_vencimiento: datos.fecha_vencimiento || null,
       });
-      onHecho(`Se generaron ${r.creadas} cuota(s)${r.omitidas ? `; ${r.omitidas} ya existían este mes` : ''}.`);
+      onHecho([
+        `Se generaron ${r.creadas} cuota(s).`,
+        r.omitidas ? `${r.omitidas} ya tenían la cuota de este mes (emitida o pagada por adelantado).` : '',
+        r.sinTipo ? `${r.sinTipo} ficha(s) no dicen si son casa o solar y no se les cobró: ${(r.sinTipoNombres || []).join(', ')}. Complétalas en Propietarios y vuelve a tocar «Generar mensuales» (no se repite a nadie).` : '',
+      ].filter(Boolean).join(' '));
     } catch (err) { setError(err.message); setGuardando(false); }
   }
 
@@ -213,7 +222,7 @@ function ModalEmitir({ onCerrar, onHecho }) {
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
         <h3>Emitir cuotas del mes</h3>
-        <p className="descripcion">Se crea una cuota para cada propietario activo, con el monto según su tipo de propiedad. No se duplica si ya existe una con el mismo concepto este mes.</p>
+        <p className="descripcion">Se crea una cuota para cada propietario activo, con el monto según su tipo de propiedad. No se repite a quien ya tiene la cuota de este mes, emitida o pagada por adelantado. Desde enero de 2027 esto se hace solo el día 1 de cada mes; este botón queda para casos puntuales (p. ej. una ficha que se completó después).</p>
         {cfg && (
           <div className="card" style={{ background: 'var(--verde-muy-claro)', borderColor: 'var(--verde-claro)', padding: 12, marginBottom: 12 }}>
             Solar: <strong>{dinero(cfg.cuota_solar)}</strong> · Edificado: <strong>{dinero(cfg.cuota_edificado)}</strong>

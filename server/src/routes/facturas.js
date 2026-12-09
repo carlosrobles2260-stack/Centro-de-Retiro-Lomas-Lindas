@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import db, { SQL } from '../db.js';
+import { emitirCuotasDelMes, hoyRD } from '../cuotasAuto.js';
 import { ah } from '../async.js';
 import { responderLista } from '../paginar.js';
 import { isoFecha } from '../fechaIso.js';
@@ -73,43 +74,22 @@ router.post('/', ah(async (req, res) => {
   res.status(201).json(await db.get(SELECT_FACTURA + ' WHERE f.id = ?', [info.lastID]));
 }));
 
-// POST /api/facturas/generar-mensuales  -> emite una cuota a cada propietario activo
-// Body: { concepto, monto, fecha_vencimiento? }. Evita duplicar la misma cuota en el mes.
+// POST /api/facturas/generar-mensuales  -> emite la cuota del mes a quien le falte
+// Body: { concepto, fecha_vencimiento? }. Misma regla que la emisión automática
+// del día 1 (cuotasAuto.js): no repite a quien ya tiene la cuota del mes (emitida
+// o pagada por adelantado), ni cobra a fichas de práctica o sin «casa o solar».
 router.post('/generar-mensuales', ah(async (req, res) => {
   const { concepto, fecha_vencimiento } = req.body || {};
   if (!concepto) return res.status(400).json({ error: 'El concepto es obligatorio' });
   // Fecha de hoy en RD (no en UTC: el último día del mes, después de las
   // 8:00 p. m., la hora UTC ya es del mes siguiente).
-  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
-  const mesActual = hoy.slice(0, 7);
-
-  // El monto de la cuota depende del tipo de propiedad (solar vs edificado).
-  const cfg = {};
-  for (const f of await db.all("SELECT clave, valor FROM configuracion WHERE clave IN ('cuota_solar','cuota_edificado')")) cfg[f.clave] = f.valor;
-  const montoSolar = Number(cfg.cuota_solar) || 0;
-  const montoEdificado = Number(cfg.cuota_edificado) || 0;
-
-  const props = await db.all('SELECT id, tipo_propiedad FROM propietarios WHERE activo = 1');
-  let creadas = 0, omitidas = 0;
-  for (const p of props) {
-    // Ya tiene la cuota de este mes (con este nombre u otro: cargada por la
-    // oficina, pagada según el Excel…): no se repite.
-    const existe = await db.get(
-      `SELECT id FROM facturas WHERE propietario_id = ? AND ${SQL.anioMes('fecha_emision')} = ?
-         AND (concepto = ? OR ((LOWER(concepto) LIKE '%cuota%' OR LOWER(concepto) LIKE '%mantenimiento%')
-           AND LOWER(concepto) NOT LIKE '%extraordinaria%' AND LOWER(concepto) NOT LIKE '%balance%'))`,
-      [p.id, mesActual, concepto]
-    );
-    if (existe) { omitidas += 1; continue; }
-    const monto = p.tipo_propiedad === 'solar' ? montoSolar : montoEdificado;
-    await db.run(
-      `INSERT INTO facturas (propietario_id, concepto, monto, fecha_emision, fecha_vencimiento)
-       VALUES (?, ?, ?, ?, ?)`,
-      [p.id, concepto, monto, hoy, fecha_vencimiento || null]
-    );
-    creadas += 1;
+  const hoy = hoyRD();
+  try {
+    const r = await emitirCuotasDelMes({ ym: hoy.slice(0, 7), concepto, fechaEmision: hoy, fechaVencimiento: fecha_vencimiento || null });
+    res.status(201).json({ ...r, omitidas: r.yaTenian });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message });
   }
-  res.status(201).json({ creadas, omitidas, total: props.length });
 }));
 
 // PUT /api/facturas/:id
