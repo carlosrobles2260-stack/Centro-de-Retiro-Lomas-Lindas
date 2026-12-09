@@ -140,6 +140,56 @@ router.get('/', ah(async (req, res) => {
   res.json(filas.map((f) => sinFinanzas(req, conFotos(f))));
 }));
 
+// ===== Evitar fichas duplicadas (9-dic-2026, pedido de Carlos) =====
+// Al crear una ficha se avisa si ya hay otra con el mismo carnet, la misma
+// cédula o un nombre muy parecido. El carnet repetido no se deja guardar; la
+// cédula y el nombre solo avisan (una persona puede tener dos propiedades).
+const normalizarNombre = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+const soloDigitos = (s) => String(s || '').replace(/\D/g, '');
+const PALABRAS_VACIAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'van', 'da', 'di']);
+
+async function fichasParecidas({ nombre, carnet, documento, excluir }) {
+  const fichas = await db.all('SELECT id, nombre, carnet, propiedad, documento, activo FROM propietarios');
+  const c = String(carnet || '').trim().toLowerCase();
+  const d = soloDigitos(documento);
+  const palabras = normalizarNombre(nombre).split(' ').filter((w) => w.length >= 3 && !PALABRAS_VACIAS.has(w));
+  const out = [];
+  for (const f of fichas) {
+    if (excluir && Number(f.id) === Number(excluir)) continue;
+    let motivo = null;
+    if (c && String(f.carnet || '').trim().toLowerCase() === c) motivo = 'carnet';
+    else if (d.length >= 6 && soloDigitos(f.documento) === d) motivo = 'cedula';
+    else if (palabras.length >= 2) {
+      const suyas = new Set(normalizarNombre(f.nombre).split(' '));
+      if (palabras.every((w) => suyas.has(w))) motivo = 'nombre';
+    }
+    if (motivo) out.push({ id: f.id, nombre: f.nombre, carnet: f.carnet, propiedad: f.propiedad, activo: f.activo, motivo });
+  }
+  const peso = { carnet: 0, cedula: 1, nombre: 2 };
+  return out.sort((a, b) => peso[a.motivo] - peso[b.motivo]).slice(0, 5);
+}
+
+const QUE_HACER = 'Si es la misma propiedad, no la crees otra vez: búscala en la lista y edítala. '
+  + 'Para darle acceso a otra persona en esa propiedad (copropietario, familiar), ve a Usuarios → «+ Nuevo» y búscala por el carnet.';
+
+function errorNombre(nombre) {
+  if (/^[\d\s.,#-]+$/.test(String(nombre || '').trim())) {
+    return 'El nombre no puede ser solo números. Si es el carnet, escríbelo en «Número de carnet» y pon aquí el nombre del dueño.';
+  }
+  return null;
+}
+
+// GET /propietarios/parecidos?nombre=&carnet=&documento=&excluir=  (para el aviso del formulario)
+router.get('/parecidos', ah(async (req, res) => {
+  res.json(await fichasParecidas({
+    nombre: String(req.query.nombre || '').slice(0, 120),
+    carnet: String(req.query.carnet || '').slice(0, 40),
+    documento: String(req.query.documento || '').slice(0, 40),
+    excluir: req.query.excluir,
+  }));
+}));
+
 // Obtener uno
 router.get('/:id', ah(async (req, res) => {
   const fila = await db.get('SELECT * FROM propietarios WHERE id = ?', [req.params.id]);
@@ -151,6 +201,12 @@ router.get('/:id', ah(async (req, res) => {
 router.post('/', ah(async (req, res) => {
   const datos = soloCampos(req.body);
   if (!datos.nombre) return res.status(400).json({ error: 'El nombre es obligatorio' });
+  const malNombre = errorNombre(datos.nombre);
+  if (malNombre) return res.status(400).json({ error: malNombre });
+  if (String(datos.carnet || '').trim()) {
+    const otra = (await fichasParecidas({ carnet: datos.carnet })).find((f) => f.motivo === 'carnet');
+    if (otra) return res.status(409).json({ error: `El carnet ${String(datos.carnet).trim()} ya es de ${otra.nombre}. ${QUE_HACER} Si el carnet está mal escrito, corrígelo.` });
+  }
   if (!['solar', 'edificado'].includes(datos.tipo_propiedad)) {
     return res.status(400).json({ error: 'Debes indicar si la propiedad es solar o edificado' });
   }
@@ -172,6 +228,16 @@ router.put('/:id', ah(async (req, res) => {
   if (!actual) return res.status(404).json({ error: 'No encontrado' });
 
   const datos = soloCampos(req.body);
+  if (datos.nombre !== undefined) {
+    const malNombre = errorNombre(datos.nombre);
+    if (malNombre) return res.status(400).json({ error: malNombre });
+  }
+  // Cambiar el carnet a uno que ya tiene otra ficha: no se permite.
+  const carnetNuevo = String(datos.carnet ?? '').trim();
+  if (datos.carnet !== undefined && carnetNuevo && carnetNuevo.toLowerCase() !== String(actual.carnet || '').trim().toLowerCase()) {
+    const otra = (await fichasParecidas({ carnet: carnetNuevo, excluir: actual.id })).find((f) => f.motivo === 'carnet');
+    if (otra) return res.status(409).json({ error: `El carnet ${carnetNuevo} ya es de ${otra.nombre}. Revisa el número: cada propiedad tiene su propio carnet.` });
+  }
   let actuales = [];
   try { actuales = actual.fotos_propiedad ? JSON.parse(actual.fotos_propiedad) : []; } catch { actuales = []; }
   datos.fotos_propiedad = JSON.stringify(resolverFotos(req.body, actuales));

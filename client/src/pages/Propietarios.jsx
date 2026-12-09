@@ -299,9 +299,11 @@ export default function Propietarios() {
 
       {modal && (
         <ModalPropietario
+          key={modal.id || 'nuevo'}
           propietario={modal}
           onCerrar={() => setModal(null)}
           onGuardado={() => { setModal(null); cargar(); }}
+          onAbrirOtra={async (id) => { try { setModal(await api.get(`/propietarios/${id}`)); } catch (e) { alert(e.message); } }}
         />
       )}
 
@@ -322,7 +324,7 @@ export default function Propietarios() {
   );
 }
 
-function ModalPropietario({ propietario, onCerrar, onGuardado }) {
+function ModalPropietario({ propietario, onCerrar, onGuardado, onAbrirOtra }) {
   const esNuevo = !propietario.id;
   const [datos, setDatos] = useState({
     nombre: propietario.nombre || '',
@@ -352,6 +354,20 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
   const [guardando, setGuardando] = useState(false);
 
   const set = (k, v) => setDatos((d) => ({ ...d, [k]: v }));
+
+  // Aviso de ficha repetida: mientras se escribe el nombre, el carnet o la
+  // cédula de una ficha NUEVA, se buscan las parecidas (medio segundo después).
+  const [parecidas, setParecidas] = useState([]);
+  useEffect(() => {
+    if (!esNuevo) return undefined;
+    const t = setTimeout(() => {
+      const q = new URLSearchParams({ nombre: datos.nombre, carnet: datos.carnet, documento: datos.documento });
+      api.get(`/propietarios/parecidos?${q.toString()}`).then(setParecidas).catch(() => setParecidas([]));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [esNuevo, datos.nombre, datos.carnet, datos.documento]);
+  const nombreEsNumero = /^[\d\s.,#-]+$/.test(datos.nombre.trim());
+  const carnetRepetido = parecidas.some((f) => f.motivo === 'carnet');
 
   async function agregarFotos(e) {
     const files = Array.from(e.target.files || []);
@@ -404,7 +420,34 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
         <div className="campo">
           <label>Nombre completo *</label>
           <input value={datos.nombre} required onChange={(e) => set('nombre', e.target.value)} />
+          {nombreEsNumero && (
+            <p className="aviso-duplicado">✋ El nombre no puede ser solo números. Si es el carnet, escríbelo abajo en «Número de carnet» y pon aquí el nombre del dueño.</p>
+          )}
         </div>
+
+        {esNuevo && parecidas.length > 0 && (
+          <div className="aviso-duplicado">
+            <strong>{carnetRepetido ? '✋ Ese carnet ya tiene ficha' : '⚠️ ¿Ya existe esta ficha?'}</strong>
+            <ul>
+              {parecidas.map((f) => (
+                <li key={f.id}>
+                  <span>
+                    <b>{f.nombre}</b>
+                    {f.carnet ? ` · Carnet ${f.carnet}` : ''}{f.propiedad ? ` · ${f.propiedad}` : ''}
+                    {!Number(f.activo ?? 1) ? ' · inactiva' : ''}
+                    <small> ({f.motivo === 'carnet' ? 'mismo carnet' : f.motivo === 'cedula' ? 'misma cédula' : 'nombre parecido'})</small>
+                  </span>
+                  {onAbrirOtra && <button type="button" className="secundario chico" onClick={() => onAbrirOtra(f.id)}>Abrir ficha</button>}
+                </li>
+              ))}
+            </ul>
+            <p>
+              Si es la misma propiedad, <b>no la crees otra vez</b>: ábrela y edítala.
+              Para darle acceso a <b>otra persona</b> en esa propiedad (copropietario, familiar), ve a <b>Usuarios → «+ Nuevo»</b> y búscala por el carnet.
+              {!carnetRepetido && ' Si es otra propiedad del mismo dueño, sigue y guarda con su propio carnet.'}
+            </p>
+          </div>
+        )}
 
         <div className="fila">
           <div className="campo">
@@ -543,7 +586,7 @@ function ModalPropietario({ propietario, onCerrar, onGuardado }) {
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
-          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
+          <button type="submit" disabled={guardando || (esNuevo && (carnetRepetido || nombreEsNumero))}>{guardando ? 'Guardando...' : 'Guardar'}</button>
         </div>
 
         {!esNuevo && (
