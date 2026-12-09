@@ -16,6 +16,8 @@ import { avisar } from './alertas.js';
 
 export const RELACIONES = [
   { valor: 'titular', etiqueta: 'Titular (dueño de la propiedad)' },
+  // Otro dueño de la misma propiedad (9-dic-2026: Orlando Núñez en la de Milagros Domínguez).
+  { valor: 'copropietario', etiqueta: 'Copropietario(a) (también es dueño)' },
   { valor: 'conyuge', etiqueta: 'Cónyuge', parentesco: 'conyuge' },
   { valor: 'hijo', etiqueta: 'Hijo', parentesco: 'hijo' },
   { valor: 'hija', etiqueta: 'Hija', parentesco: 'hija' },
@@ -29,10 +31,11 @@ export const RELACIONES = [
 export const esRelacionValida = (v) => RELACIONES.some((r) => r.valor === v);
 export const etiquetaRelacion = (v) => RELACIONES.find((r) => r.valor === v)?.etiqueta || 'Sin indicar';
 // Sin la aclaración entre paréntesis («Titular», «Apoderado(a) / representante»).
-export const etiquetaCorta = (v) => etiquetaRelacion(v).replace(/ \(dueño de la propiedad\)$/, '');
+export const etiquetaCorta = (v) => etiquetaRelacion(v).replace(/ \((dueño de la propiedad|también es dueño)\)$/, '');
 
 // Mensaje para cuando falta la relación (Regla 3: dice qué hacer).
 export const FALTA_RELACION = 'Escoge la «Relación con el titular»: Titular si es el dueño de la propiedad; '
+  + 'Copropietario(a) si es otro dueño de la misma propiedad; '
   + 'si no, su relación con el dueño (cónyuge, hijo, apoderado…). '
   + 'Si no tiene ninguna relación ni autorización del dueño, no le crees cuenta de propietario: '
   + 'el dueño puede invitarlo desde su portal.';
@@ -50,7 +53,7 @@ export async function errorTitularRepetido({ propietario_id, excluirId = null })
   );
   if (!otro) return null;
   return `Esa propiedad ya tiene la cuenta del titular (${otro.nombre}). `
-    + 'Si esta persona es otra, escoge su relación con el dueño (cónyuge, hijo, apoderado…). '
+    + 'Si esta persona también es dueña, escoge «Copropietario(a)»; si no, su relación con el dueño (cónyuge, hijo, apoderado…). '
     + 'Si es el mismo dueño con otro correo, no crees otra cuenta: edita la que ya tiene y cámbiale el correo.';
 }
 
@@ -84,7 +87,7 @@ export async function avisarAlTitular({ usuario_id, nombre, email, relacion, pro
   const prop = await db.get('SELECT id, nombre, carnet, email FROM propietarios WHERE id = ?', [propietario_id]);
   if (!prop) return { correo: 'sin_ficha', cuentas: 0 };
   const inquilino = relacion === 'inquilino';
-  const quien = `${nombre} (${inquilino ? 'inquilino u ocupante' : etiquetaRelacion(relacion).toLowerCase()})`;
+  const quien = `${nombre} (${inquilino ? 'inquilino u ocupante' : etiquetaCorta(relacion).toLowerCase()})`;
   const carnet = prop.carnet ? ` (carnet ${prop.carnet})` : '';
   const asunto = inquilino
     ? 'Nuevo inquilino u ocupante registrado en tu propiedad · Lomas Lindas'

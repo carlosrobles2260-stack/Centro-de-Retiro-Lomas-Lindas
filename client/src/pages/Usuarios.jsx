@@ -21,6 +21,7 @@ const tituloCargo = (clave) => CARGOS.find((c) => c.clave === clave)?.titulo || 
 // (igual que server/src/relacionTitular.js).
 const RELACIONES = [
   { valor: 'titular', label: 'Titular (dueño de la propiedad)' },
+  { valor: 'copropietario', label: 'Copropietario(a) (también es dueño)' },
   { valor: 'conyuge', label: 'Cónyuge' },
   { valor: 'hijo', label: 'Hijo' },
   { valor: 'hija', label: 'Hija' },
@@ -256,7 +257,7 @@ export default function Usuarios() {
         { name: 'password', label: 'Contraseña (al crear: vacío = se genera una temporal y se envía por correo; al editar: vacío = no cambia; si pone una nueva, la persona deberá cambiarla al entrar)', type: 'password' },
         { name: 'rol', label: 'Rol', type: 'select', defecto: 'administracion', opciones: ROLES },
         { name: 'propietario_id', label: 'Propiedad vinculada (obligatoria para Propietario e Inquilino)', type: 'select', fuente: '/propietarios', labelKey: 'nombre' },
-        { name: 'relacion_titular', label: 'Relación con el titular (obligatoria para Propietario)', type: 'select', opciones: RELACIONES, ayuda: 'Titular si es el dueño de la propiedad; si no, su relación con el dueño. Si es familiar, queda también en el núcleo familiar, y al titular le llega un aviso para que sepa quién ve su cuenta. Para Inquilino u ocupante y el personal déjalo vacío: al titular también le llega un aviso, y el inquilino no ve sus cuotas ni sus datos.' },
+        { name: 'relacion_titular', label: 'Relación con el titular (obligatoria para Propietario)', type: 'select', opciones: RELACIONES, ayuda: 'Titular si es el dueño de la propiedad; Copropietario(a) si la propiedad es de varios dueños y el titular ya tiene cuenta; si no, su relación con el dueño. Si es familiar, queda también en el núcleo familiar, y al titular le llega un aviso para que sepa quién ve su cuenta. Para Inquilino u ocupante y el personal déjalo vacío: al titular también le llega un aviso, y el inquilino no ve sus cuotas ni sus datos.' },
         { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
         { name: 'miembro_directiva', label: 'Miembro de la Directiva (en su cuenta personal de propietario ve lo que la Directiva revisa, como los proveedores en evaluación). En las cuentas de cargo (presidencia, tesorería…) déjalo en «No».', type: 'select', defecto: 0, opciones: [{ valor: 0, label: 'No' }, { valor: 1, label: 'Sí, es miembro de la Directiva' }] },
       ]}
