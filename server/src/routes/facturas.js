@@ -66,8 +66,9 @@ router.post('/', ah(async (req, res) => {
   }
   const info = await db.run(
     `INSERT INTO facturas (propietario_id, concepto, monto, fecha_emision, fecha_vencimiento, notas)
-     VALUES (?, ?, ?, COALESCE(?, ${SQL.HOY}), ?, ?)`,
-    [propietario_id, concepto, Number(monto) || 0, fecha_emision || null, fecha_vencimiento || null, notas || null]
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    // Sin fecha de emisión: la de hoy en RD (no la de UTC, que de noche ya es mañana).
+    [propietario_id, concepto, Number(monto) || 0, fecha_emision || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' }), fecha_vencimiento || null, notas || null]
   );
   res.status(201).json(await db.get(SELECT_FACTURA + ' WHERE f.id = ?', [info.lastID]));
 }));
@@ -77,7 +78,10 @@ router.post('/', ah(async (req, res) => {
 router.post('/generar-mensuales', ah(async (req, res) => {
   const { concepto, fecha_vencimiento } = req.body || {};
   if (!concepto) return res.status(400).json({ error: 'El concepto es obligatorio' });
-  const mesActual = new Date().toISOString().slice(0, 7);
+  // Fecha de hoy en RD (no en UTC: el último día del mes, después de las
+  // 8:00 p. m., la hora UTC ya es del mes siguiente).
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  const mesActual = hoy.slice(0, 7);
 
   // El monto de la cuota depende del tipo de propiedad (solar vs edificado).
   const cfg = {};
@@ -100,8 +104,8 @@ router.post('/generar-mensuales', ah(async (req, res) => {
     const monto = p.tipo_propiedad === 'solar' ? montoSolar : montoEdificado;
     await db.run(
       `INSERT INTO facturas (propietario_id, concepto, monto, fecha_emision, fecha_vencimiento)
-       VALUES (?, ?, ?, ${SQL.HOY}, ?)`,
-      [p.id, concepto, monto, fecha_vencimiento || null]
+       VALUES (?, ?, ?, ?, ?)`,
+      [p.id, concepto, monto, hoy, fecha_vencimiento || null]
     );
     creadas += 1;
   }

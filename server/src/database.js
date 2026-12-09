@@ -31,6 +31,11 @@ let impl;
 
 if (client === 'postgres') {
   const { default: pg } = await import('pg');
+  // Las columnas DATE llegan como texto «AAAA-MM-DD» (igual que en SQLite).
+  // Antes llegaban como objeto Date a medianoche UTC y el celular, en hora de
+  // RD (UTC-4), mostraba el día anterior: una cuota emitida el 1 de diciembre
+  // salía «Emitida: 30 nov». El resto del código ya acepta ambos formatos.
+  pg.types.setTypeParser(1082, (v) => v);
   const pool = new pg.Pool(
     process.env.DATABASE_URL
       ? { connectionString: process.env.DATABASE_URL }
