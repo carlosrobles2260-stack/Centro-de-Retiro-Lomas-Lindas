@@ -97,6 +97,13 @@ export async function guardarDatosInvitado(codigo, body, ip) {
     }
   }
   if (!Object.keys(cambios).length) return { status: 400, error: 'No hay datos para guardar.' };
+  // Invitado que aún no entra (v149): su código aparece solo con TODO listo,
+  // así que no se guarda a medias (datos_invitado_en = «ya completó»).
+  if (v.tipo === 'invitado' && !estado.ya_entro) {
+    if (!cambios.documento && !v.documento) return { status: 400, error: 'Escribe también tu cédula (si eres extranjero, tu pasaporte) para recibir tu código de entrada.' };
+    const placaDecidida = 'placa_vehiculo' in cambios || !!v.placa_vehiculo || !!v.datos_invitado_en;
+    if (!placaDecidida) return { status: 400, error: 'Escribe también la placa del auto en que vienes, o marca «Vengo a pie», para recibir tu código de entrada.' };
+  }
   cambios.datos_invitado_en = new Date().toISOString();
   const campos = Object.keys(cambios);
   // La cédula solo se escribe si sigue vacía, y el nombre solo si sigue

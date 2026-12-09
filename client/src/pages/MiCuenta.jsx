@@ -459,7 +459,8 @@ function AutorizarInvitado() {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
-    const completa = faltanDatos ? ' Antes de venir, abre el enlace y completa tu cédula y la placa del auto para entrar más rápido.' : '';
+    // Sin esos datos el enlace no muestra el código (v149): primero los escribe.
+    const completa = faltanDatos ? ' Antes de venir, abre el enlace, escribe tu cédula y la placa del auto (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar.' : '';
     const dia = fecha ? ` Vale solo el ${fechaLarga(fecha)}.` : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${dia}${con}${completa} Abre el enlace: ${COMO_GUARDAR} ${credUrl(codigo)}`;
     enviar(texto, telefono);
@@ -498,6 +499,9 @@ function AutorizarInvitado() {
         <div className="mc-inv-ok">
           <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
+          {nuevo.faltanDatos && (
+            <p className="aviso-limite">⚠️ Envíale el <strong>enlace</strong>, no una foto: su código aparece cuando tu invitado escriba su cédula y la placa del auto. Si ya los sabes, puedes escribirlos tú en «Ver credencial».</p>
+          )}
           <div className="mc-inv-acc">
             <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono, nuevo.fecha)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
@@ -524,6 +528,10 @@ function AutorizarInvitado() {
                     <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
                     <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
                     {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
+                    {/* Sin cédula o sin vehículo su enlace aún no tiene código (v149). */}
+                    {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
+                      <span className="badge amarillo" title="Su enlace no muestra el código hasta que escriba su cédula y la placa. Recuérdale abrirlo, o escríbelos tú en «Ver».">⏳ Falta su cédula o placa</span>
+                    )}
                     {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
                 </div>
                 <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>

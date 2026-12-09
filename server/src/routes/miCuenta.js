@@ -128,9 +128,15 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   );
   // ¿Cuáles están dentro ahora y con cuántos acompañantes entraron?
   const dentro = await invitadosDentro(invitados.map((i) => Number(i.id)));
+  // ¿Cuáles ya entraron alguna vez? (para no pedirles datos que ya no hacen falta)
+  const ids = invitados.map((i) => Number(i.id));
+  const entraron = new Set(ids.length ? (await db.all(
+    `SELECT DISTINCT sujeto_id FROM accesos WHERE tipo_sujeto = 'visitante' AND direccion = 'entrada' AND sujeto_id IN (${ids.map(() => '?').join(',')})`,
+    ids
+  )).map((r) => Number(r.sujeto_id)) : []);
   res.json(invitados.map((i) => {
     const d = dentro.get(Number(i.id));
-    return { ...i, dentro: !!d, dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0 };
+    return { ...i, dentro: !!d, ya_entro: entraron.has(Number(i.id)), dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0 };
   }));
 }));
 

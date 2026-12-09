@@ -39,6 +39,10 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   const cod = encodeURIComponent(v.codigo || '');
   // Invitación por WhatsApp sin nombre: primero sus datos; el QR llega después.
   const sinNombre = !!datos?.falta_nombre;
+  // Invitado sin cédula o sin vehículo (v149): tampoco hay QR hasta que los
+  // complete. Antes se veía el código y lo mandaban en captura sin esos
+  // datos, y la garita tenía que pedirlos y escribirlos en la puerta.
+  const faltanDatos = !sinNombre && pase?.modo === 'dia' && !pase.vencida && !!datos && !datos.listo && !datos.ya_entro;
   const cabeza = `<!doctype html>
 <html lang="es"><head>
 <!-- Ícono y nombre al «Agregar a inicio» en el iPhone (7-dic-2026). -->
@@ -109,7 +113,18 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   ${v.propietario_nombre ? `<div class="dato">Te invita: <strong>${escape(v.propietario_nombre)}</strong></div>` : ''}
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:6px;font-weight:700;color:#1f2a24">👥 Puedes venir con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
   <div class="paso">Escribe tus datos aquí abajo y toca «Guardar». Después aparece tu código para entrar.</div>
-  ${formularioDatos(datos, v)}
+  ${formularioDatos(datos, v, { obligatorio: true })}
+</div></body></html>`;
+  }
+  if (faltanDatos) {
+    return `${cabeza}  <div class="invitado">📲 ¡Estás invitado!</div>
+  <div class="nombre">${escape(v.nombre)}</div>
+  ${v.propietario_nombre ? `<div class="dato">Te invita: <strong>${escape(v.propietario_nombre)}</strong></div>` : ''}
+  ${pase?.dia ? `<div class="dato" style="margin-top:4px">📅 Para el ${escape(fechaLarga(pase.dia))}</div>` : ''}
+  ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:6px;font-weight:700;color:#1f2a24">👥 Puedes venir con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
+  <div class="paso">Falta un paso: escribe ${datos.puede_cedula && datos.puede_placa ? 'tu cédula y la placa del auto' : datos.puede_cedula ? 'tu cédula' : 'la placa del auto'} y toca «Guardar». Después aparece tu código para entrar.</div>
+  <div class="vencida" style="font-size:13px">🚫 Esta pantalla todavía <u>no tiene código</u>: una foto o captura de ella no sirve en la garita.</div>
+  ${formularioDatos(datos, v, { obligatorio: true })}
 </div></body></html>`;
   }
   const datosPersona = `${v.foto ? `<img src="${escape(v.foto)}" alt="Foto" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:14px auto 0;display:block;border:3px solid #e8f3ec" />` : ''}
@@ -274,7 +289,8 @@ self.addEventListener('fetch', function (e) {
 }
 
 // Cuadro para que el invitado complete su cédula y la placa (o «✓ listos»).
-function formularioDatos(datos, v) {
+// `obligatorio`: el QR no aparece hasta llenar todo (no se guarda a medias).
+function formularioDatos(datos, v, { obligatorio = false } = {}) {
   if (!datos) return '';
   if (!datos.falta_nombre && !datos.puede_cedula && !datos.puede_placa) {
     if (!datos.listo) return '';
@@ -285,8 +301,8 @@ function formularioDatos(datos, v) {
   const soloPlaca = datos.listo && !datos.puede_cedula;
   return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro auto? Toca aquí</summary>' : ''}
   <form class="datos" id="datos" autocomplete="off">
-    <h2>${soloPlaca ? '🚗 ¿Vienes en otro auto?' : datos.falta_nombre ? '📝 Tus datos' : '📝 Completa tus datos para entrar más rápido'}</h2>
-    <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar.'}</p>
+    <h2>${soloPlaca ? '🚗 ¿Vienes en otro auto?' : datos.falta_nombre ? '📝 Tus datos' : obligatorio ? '📝 Tus datos para recibir el código' : '📝 Completa tus datos para entrar más rápido'}</h2>
+    <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar y entras más rápido.'}</p>
     ${datos.falta_nombre ? `
       <label for="nombre">👤 Tu nombre y apellido</label>
       <input type="text" id="nombre" autocomplete="name" maxlength="80" placeholder="Ej.: Juan Pérez" />` : ''}
@@ -360,6 +376,11 @@ function formularioDatos(datos, v) {
         }
         cuerpo.nombre = n;
       }
+      // Sin código hasta tener todo: se pide lo que falte antes de guardar.
+      if (${obligatorio ? 'true' : 'false'}) {
+        if (ced && !ced.value.trim()) { err.textContent = 'Escribe tu cédula (si eres extranjero, toca «¿Eres extranjero?» y escribe tu pasaporte).'; ced.focus(); return; }
+        if (placa && !placa.value.trim() && !(aPie && aPie.checked)) { err.textContent = 'Escribe la placa del auto en que vienes, o marca «Vengo a pie».'; placa.focus(); return; }
+      }
       if (ced && ced.value.trim()) {
         var r = revisar(ced.value);
         if (r.error) { err.textContent = r.error; return; }
@@ -395,7 +416,7 @@ export function emailCredencialHTML(v, urlPublica) {
     <p style="color:#5d6b63;margin:0;text-transform:capitalize">${escape(v.tipo || '')}</p>
     ${urlPublica ? `<p style="margin:18px 0 6px"><a href="${urlPublica}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:14px 22px;border-radius:10px">Abrir mi pase de entrada</a></p>` : ''}
     ${invitado
-      ? `<p style="color:#1f2a24;font-size:14px;margin-top:14px">Abre tu pase antes de venir y <b>hazle una captura de pantalla</b> al código: así entras aunque no tengas internet. Vale solo el día de tu visita.</p>
+      ? `<p style="color:#1f2a24;font-size:14px;margin-top:14px">Abre tu pase antes de venir, escribe tu cédula y la placa si te lo pide (el código aparece después) y <b>hazle una captura de pantalla</b> al código: así entras aunque no tengas internet. Vale solo el día de tu visita.</p>
     <p style="color:#5d6b63;font-size:13px;margin-top:10px">En la garita muestra el código y tu cédula.</p>`
       : `<p style="color:#1f2a24;font-size:14px;margin-top:14px">Abre tu pase una vez con internet. Después funciona <b>sin internet</b>: el código cambia solo cada 30 segundos, así que una foto o captura no sirve.</p>
     <p style="color:#5d6b63;font-size:13px;margin-top:10px">Si tienes algún problema en la garita, dile tu nombre al guardia.</p>`}
