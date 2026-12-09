@@ -209,8 +209,11 @@ router.get('/usuarios/candidatos', requiereAuth, requiereRol('admin'), ah(async 
                   AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1) AS cuentas
          FROM propietarios p
         WHERE p.activo = 1 AND (LOWER(p.nombre) LIKE ? OR LOWER(COALESCE(p.carnet, '')) = ? OR LOWER(COALESCE(p.documento, '')) LIKE ?)
-        ORDER BY p.nombre LIMIT 12`,
-      [like, q, like],
+        -- Al escribir «42», el carnet 42 (o la cédula exacta) sale primero; antes
+        -- quedaba entre las cédulas que contienen «42», ordenadas por nombre.
+        ORDER BY CASE WHEN LOWER(TRIM(COALESCE(p.carnet, ''))) = ? OR LOWER(TRIM(COALESCE(p.documento, ''))) = ? THEN 0 ELSE 1 END, p.nombre
+        LIMIT 12`,
+      [like, q, like, q, q],
     );
     for (const p of props) out.push({ tipo: 'propietario', ...p, cuentas: Number(p.cuentas) || 0 });
   }
@@ -219,8 +222,9 @@ router.get('/usuarios/candidatos', requiereAuth, requiereRol('admin'), ah(async 
       `SELECT e.id, e.nombre, e.puesto, e.departamento, e.email, u.nombre AS cuenta, u.email AS cuenta_email
          FROM empleados e LEFT JOIN usuarios u ON u.id = e.usuario_id AND u.activo = 1
         WHERE e.activo = 1 AND (LOWER(e.nombre) LIKE ? OR LOWER(COALESCE(e.documento, '')) LIKE ?)
-        ORDER BY e.nombre LIMIT 12`,
-      [like, like],
+        ORDER BY CASE WHEN LOWER(TRIM(COALESCE(e.documento, ''))) = ? THEN 0 ELSE 1 END, e.nombre
+        LIMIT 12`,
+      [like, like, q],
     );
     for (const e of emps) out.push({ tipo: 'empleado', ...e });
   }
