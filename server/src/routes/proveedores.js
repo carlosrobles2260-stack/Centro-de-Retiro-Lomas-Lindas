@@ -108,7 +108,7 @@ router.get('/novedades', ah(async (req, res) => {
 router.delete('/novedades/:id', ah(async (req, res) => {
   if (!veMonitoreo(req)) return res.status(403).json({ error: 'Solo la oficina, la Directiva o la Presidencia pueden quitar avisos de proveedores.' });
   const ok = await quitarNovedad(Number(req.params.id), { quien: req.usuario?.nombre || 'oficina' });
-  if (!ok) return res.status(404).json({ error: 'Ese aviso ya no está publicado. Recarga la pantalla.' });
+  if (!ok) return res.status(404).json({ error: 'Ese aviso ya no está publicado. Actualiza la página para ver la lista al día.' });
   res.json({ ok: true });
 }));
 
@@ -116,7 +116,7 @@ router.delete('/novedades/:id', ah(async (req, res) => {
 router.post('/:id/avisarme', ah(async (req, res) => {
   if (!esResidente(req)) return res.status(403).json({ error: 'Solo los propietarios e inquilinos se suscriben a los avisos de los proveedores.' });
   const p = await db.get("SELECT id FROM proveedores_servicio WHERE id = ? AND estado = 'aprobado'", [req.params.id]);
-  if (!p) return res.status(404).json({ error: 'Este proveedor ya no está en el directorio. Recarga la pantalla.' });
+  if (!p) return res.status(404).json({ error: 'Este proveedor ya no está en el directorio. Actualiza la página para ver la lista al día.' });
   if (req.body?.activo === false) {
     await db.run('DELETE FROM suscripciones_proveedor WHERE proveedor_id = ? AND usuario_id = ?', [p.id, req.usuario.id]);
   } else if (!(await db.get('SELECT id FROM suscripciones_proveedor WHERE proveedor_id = ? AND usuario_id = ?', [p.id, req.usuario.id]))) {

@@ -114,6 +114,6 @@ export async function guardarDatosInvitado(codigo, body, ip) {
     `UPDATE visitantes SET ${campos.map((c) => `${c} = ?`).join(', ')} WHERE id = ?${condicion}`,
     [...campos.map((c) => cambios[c]), v.id]
   );
-  if (!r.changes) return { status: 409, error: 'Tus datos ya estaban registrados. Recarga la página.' };
+  if (!r.changes) return { status: 409, error: 'Tus datos ya estaban registrados. Actualiza la página para ver tu código.' };
   return { status: 200, ok: true };
 }

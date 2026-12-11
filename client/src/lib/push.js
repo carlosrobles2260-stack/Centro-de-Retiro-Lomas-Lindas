@@ -19,7 +19,7 @@ async function registro() {
   // El service worker lo registra la PWA; si aún no está, esperamos un máximo de 8 s.
   return Promise.race([
     navigator.serviceWorker.ready,
-    new Promise((_, rej) => setTimeout(() => rej(new Error('La app aún no terminó de instalarse. Recarga la página e inténtalo de nuevo.')), 8000)),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('La app aún no terminó de instalarse. Actualiza la página e inténtalo de nuevo.')), 8000)),
   ]);
 }
 

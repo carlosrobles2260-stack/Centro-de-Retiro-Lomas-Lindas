@@ -200,7 +200,7 @@ app.post('/suplidor/:token/quitar/:id', async (req, res) => {
     const p = await m.proveedorPorToken(req.params.token);
     if (!p) return res.status(404).json({ error: 'Este enlace ya no sirve. Pide a la oficina de la asociación tu enlace actual.' });
     const ok = await m.quitarNovedad(Number(req.params.id), { proveedorId: p.id, quien: 'proveedor' });
-    res.status(ok ? 200 : 404).json(ok ? { ok: true } : { error: 'Ese aviso ya no está publicado. Recarga la página.' });
+    res.status(ok ? 200 : 404).json(ok ? { ok: true } : { error: 'Ese aviso ya no está publicado. Actualiza la página para ver la lista al día.' });
   } catch (e) {
     console.error('Quitar novedad:', e);
     res.status(500).json({ error: 'No se pudo quitar. Revisa tu internet e intenta de nuevo.' });
