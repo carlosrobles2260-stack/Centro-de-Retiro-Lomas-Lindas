@@ -21,7 +21,7 @@ const TITULO = '🎄 En Lomas Lindas Todos Somos Uno: vecinos que embellecen sus
 const CONTENIDO = [
   'En esta Navidad queremos reconocer con alegría el esfuerzo de un grupo de vecinos que, por iniciativa propia, se organizó para mejorar sus calles.',
   'El 7 y el 9 de diciembre, los señores Reyes García, Pablo Santana y Yurian Sánchez, junto a otros vecinos, contrataron una pala y camiones de material para nivelar y arreglar las calles de su sector. Lo hicieron con su propio esfuerzo y, además, invitaron a otros propietarios a sumarse.',
-  'Como ellos mismos dijeron: «para trabajar no hay que ser directiva; Lomas Lindas somos todos». La Junta Directiva comparte ese sentimiento y les da las gracias de corazón. Pensemos como pensemos, nos une el mismo amor por este lugar, y cada calle que mejora, mejora el hogar de todos.',
+  'Como ellos mismos dijeron: «para trabajar no hay que ser directiva; Lomas Lindas somos todos». La Junta Directiva comparte ese sentimiento y les da las gracias de corazón. Cada calle que mejora, mejora el hogar de todos, y así seguimos trabajando juntos por mejorar nuestra comunidad.',
   'Que este espíritu de unión y de servicio nos acompañe en estas fiestas y en el año que viene. Las puertas de la Asociación y de sus comisiones están abiertas para todos los vecinos que quieran sumar sus manos: juntos llegamos más lejos.',
   '¡Feliz Navidad, Lomas Lindas! 🎄✨\nEn Lomas Lindas Todos Somos Uno.',
 ].join('\n\n');
@@ -39,7 +39,7 @@ if (await db.get("SELECT id FROM documentos WHERE categoria = 'actividades' AND 
 const AVISO = {
   titulo: '🎄 En Lomas Lindas Todos Somos Uno',
   mensaje: 'Gracias a los vecinos Reyes García, Pablo Santana y Yurian Sánchez, que junto a otros propietarios arreglaron con su propio esfuerzo las calles de su sector. '
-    + 'Pensemos como pensemos, nos une el mismo amor por este lugar. ¡Feliz Navidad, Lomas Lindas! Lee la historia completa en «📸 Actividades realizadas».',
+    + 'Seguimos trabajando juntos por mejorar nuestra comunidad. ¡Feliz Navidad, Lomas Lindas! Lee la historia completa en «📸 Actividades realizadas».',
   vigente_hasta: '2027-01-06',
 };
 if (await db.get('SELECT id FROM avisos_seguridad WHERE titulo = ?', [AVISO.titulo])) {
