@@ -53,6 +53,13 @@ router.post('/', RESIDENTE, ah(async (req, res) => {
       mensaje: `${gps ? '📍 Con ubicación GPS. ' : ''}${prop?.propiedad ? `Desde ${prop.propiedad}. ` : ''}${descripcion.slice(0, 120)}`,
     }).catch(() => {});
   }
+  // Confirmación al residente, también en su celular (v150): sabe que llegó y
+  // a quién. Si nadie la toma en 10 min se vuelve a avisar (denunciasEscala.js).
+  avisar(req.usuario.id, {
+    tipo: 'denuncia', clave: `den-recibida:${info.lastID}`, enlace: '/?vista=denuncias',
+    titulo: '✓ Recibimos tu denuncia',
+    mensaje: `Ya avisamos a la garita, al supervisor${urgente || gps ? ' y a la patrulla' : ''}. Te avisaremos cuando la tomen y cuando la resuelvan.`,
+  }).catch(() => {});
   res.status(201).json({ id: info.lastID });
 }));
 

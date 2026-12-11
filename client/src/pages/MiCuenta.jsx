@@ -460,7 +460,7 @@ function AutorizarInvitado() {
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
     // Sin esos datos el enlace no muestra el código (v149): primero los escribe.
-    const completa = faltanDatos ? ' Antes de venir, abre el enlace, escribe tu cédula y la placa del auto (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar.' : '';
+    const completa = faltanDatos ? ' Antes de venir, abre el enlace, escribe tu cédula y la placa del vehículo (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar.' : '';
     const dia = fecha ? ` Vale solo el ${fechaLarga(fecha)}.` : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${dia}${con}${completa} Abre el enlace: ${COMO_GUARDAR} ${credUrl(codigo)}`;
     enviar(texto, telefono);
@@ -500,7 +500,7 @@ function AutorizarInvitado() {
           <strong>✓ Credencial lista para {nuevo.nombre}{nuevo.acompanantes > 0 ? ` + ${nuevo.acompanantes} acompañante${nuevo.acompanantes === 1 ? '' : 's'}` : ''}</strong>
           <p className="descripcion">Compártela con tu invitado. La presenta en la entrada.</p>
           {nuevo.faltanDatos && (
-            <p className="aviso-limite">⚠️ Envíale el <strong>enlace</strong>, no una foto: su código aparece cuando tu invitado escriba su cédula y la placa del auto. Si ya los sabes, puedes escribirlos tú en «Ver credencial».</p>
+            <p className="aviso-limite">⚠️ Envíale el <strong>enlace</strong>, no una foto: su código aparece cuando tu invitado escriba su cédula y la placa del vehículo. Si ya los sabes, puedes escribirlos tú en «Ver credencial».</p>
           )}
           <div className="mc-inv-acc">
             <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono, nuevo.fecha)}>Compartir por WhatsApp</button>

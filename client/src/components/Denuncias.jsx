@@ -96,7 +96,7 @@ export default function Denuncias({ irA }) {
   return (
     <div className="denuncias">
       <p className="descripcion">Reporta ruidos, basura, mascotas sueltas, construcción fuera de horario u otras faltas a las normas de convivencia. La oficina y seguridad le dan seguimiento y aquí ves la respuesta.</p>
-      {gracias && <div className="card pv-gracias">✅ Recibimos tu denuncia. Te avisaremos en la campanita cuando haya novedades.</div>}
+      {gracias && <div className="card pv-gracias">✅ Recibimos tu denuncia y ya avisamos a la garita y al supervisor. Si nadie la toma en 10 minutos, les volvemos a avisar, también a la patrulla. Te avisaremos en la campanita y en tu celular cuando haya novedades.</div>}
       <button type="button" className="den-nueva" onClick={() => { setGracias(false); setNueva(true); }}>📣 Hacer una denuncia</button>
       {error && <p className="error">{error}</p>}
       {!datos ? <div className="cargando">Cargando…</div> : datos.denuncias.length === 0

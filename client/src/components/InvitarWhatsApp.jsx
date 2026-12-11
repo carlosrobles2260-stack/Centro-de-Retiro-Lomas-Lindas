@@ -22,7 +22,7 @@ export function mensajeInvitacion(codigo, acompanantes = 0, fecha = null) {
   const n = Number(acompanantes) || 0;
   const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
   const dia = fecha ? ` el ${fechaLarga(fecha)}` : '';
-  return `Hola 👋, te invito al Centro de Retiro Lomas Lindas${dia}.${con} Abre este enlace, escribe tu nombre, tu cédula y la placa del auto (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar. ${COMO_GUARDAR} ${credencialUrl(codigo)}`;
+  return `Hola 👋, te invito al Centro de Retiro Lomas Lindas${dia}.${con} Abre este enlace, escribe tu nombre, tu cédula y la placa del vehículo (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar. ${COMO_GUARDAR} ${credencialUrl(codigo)}`;
 }
 
 

@@ -61,10 +61,10 @@ export default function ActualizarApp() {
       <span className="actualizar-icono" aria-hidden="true">↻</span>
       <div className="actualizar-texto">
         <strong>Hay una versión nueva del sistema</strong>
-        <span>Tienes la {VERSION}. Toca «Recargar ahora» para tener las últimas funciones y correcciones.</span>
+        <span>Tienes la {VERSION}. Toca «Actualizar ahora» para tener las últimas funciones y correcciones.</span>
       </div>
       <div className="actualizar-acc">
-        <button type="button" className="actualizar-ok" onClick={recargar}>Recargar ahora</button>
+        <button type="button" className="actualizar-ok" onClick={recargar}>Actualizar ahora</button>
         <button type="button" className="actualizar-cerrar" aria-label="Cerrar" onClick={() => setNeedRefresh(false)}>✕</button>
       </div>
     </div>

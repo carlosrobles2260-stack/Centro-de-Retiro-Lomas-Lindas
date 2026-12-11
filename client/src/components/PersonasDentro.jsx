@@ -48,7 +48,7 @@ export default function PersonasDentro() {
     <section className="card dentro-card">
       <div className="dentro-cab">
         <h3>👥 Personas dentro ahora: <span className="dentro-total">{datos.total}</span>
-          {datos.vehiculos > 0 && <span className="dentro-carros"> · 🚗 {plural(datos.vehiculos, 'auto', 'autos')}</span>}</h3>
+          {datos.vehiculos > 0 && <span className="dentro-carros"> · 🚗 {plural(datos.vehiculos, 'vehículo', 'vehículos')}</span>}</h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
       {datos.grupos.length === 0 ? (
@@ -63,7 +63,7 @@ export default function PersonasDentro() {
                   <span className="dentro-prop">
                     <strong>{g.propietario_nombre || 'Sin propietario (servicio / áreas comunes)'}</strong>
                     {g.propiedad && <span className="dentro-suave"> · {g.propiedad}</span>}
-                    <span className="dentro-desglose">{desglose(g)}{g.vehiculos > 0 && ` · 🚗 ${plural(g.vehiculos, 'auto', 'autos')}`}{viejo && <span className="dentro-viejo"> · ⚠ alguien lleva más de un día dentro</span>}</span>
+                    <span className="dentro-desglose">{desglose(g)}{g.vehiculos > 0 && ` · 🚗 ${plural(g.vehiculos, 'vehículo', 'vehículos')}`}{viejo && <span className="dentro-viejo"> · ⚠ alguien lleva más de un día dentro</span>}</span>
                   </span>
                   <span className="dentro-num" title="Personas dentro">{g.total}</span>
                 </summary>

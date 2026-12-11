@@ -1,4 +1,4 @@
-// El invitado completa su cédula y la placa del auto desde su credencial
+// El invitado completa su cédula y la placa del vehículo desde su credencial
 // (enlace público que recibe por WhatsApp), para entrar más rápido.
 //
 // Reglas (el enlace se puede reenviar):
@@ -102,7 +102,7 @@ export async function guardarDatosInvitado(codigo, body, ip) {
   if (v.tipo === 'invitado' && !estado.ya_entro) {
     if (!cambios.documento && !v.documento) return { status: 400, error: 'Escribe también tu cédula (si eres extranjero, tu pasaporte) para recibir tu código de entrada.' };
     const placaDecidida = 'placa_vehiculo' in cambios || !!v.placa_vehiculo || !!v.datos_invitado_en;
-    if (!placaDecidida) return { status: 400, error: 'Escribe también la placa del auto en que vienes, o marca «Vengo a pie», para recibir tu código de entrada.' };
+    if (!placaDecidida) return { status: 400, error: 'Escribe también la placa del vehículo en que vienes, o marca «Vengo a pie», para recibir tu código de entrada.' };
   }
   cambios.datos_invitado_en = new Date().toISOString();
   const campos = Object.keys(cambios);

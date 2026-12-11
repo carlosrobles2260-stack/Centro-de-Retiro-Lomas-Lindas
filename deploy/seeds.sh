@@ -99,6 +99,7 @@ seed-cuotas-nov-dic-2026.js
 seed-miembros-directiva.js
 seed-relacion-titular.js
 seed-misa-sabado-12-2026.js
+seed-bautismo-2027.js
 "
 
 for SEED in $SEEDS; do

@@ -122,7 +122,7 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   ${v.propietario_nombre ? `<div class="dato">Te invita: <strong>${escape(v.propietario_nombre)}</strong></div>` : ''}
   ${pase?.dia ? `<div class="dato" style="margin-top:4px">📅 Para el ${escape(fechaLarga(pase.dia))}</div>` : ''}
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:6px;font-weight:700;color:#1f2a24">👥 Puedes venir con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
-  <div class="paso">Falta un paso: escribe ${datos.puede_cedula && datos.puede_placa ? 'tu cédula y la placa del auto' : datos.puede_cedula ? 'tu cédula' : 'la placa del auto'} y toca «Guardar». Después aparece tu código para entrar.</div>
+  <div class="paso">Falta un paso: escribe ${datos.puede_cedula && datos.puede_placa ? 'tu cédula y la placa del vehículo' : datos.puede_cedula ? 'tu cédula' : 'la placa del vehículo'} y toca «Guardar». Después aparece tu código para entrar.</div>
   <div class="vencida" style="font-size:13px">🚫 Esta pantalla todavía <u>no tiene código</u>: una foto o captura de ella no sirve en la garita.</div>
   ${formularioDatos(datos, v, { obligatorio: true })}
 </div></body></html>`;
@@ -299,9 +299,9 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
   const cod = encodeURIComponent(v.codigo || '');
   // Ya completó sus datos y aún no entra: solo puede corregir la placa.
   const soloPlaca = datos.listo && !datos.puede_cedula;
-  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro auto? Toca aquí</summary>' : ''}
+  return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro vehículo? Toca aquí</summary>' : ''}
   <form class="datos" id="datos" autocomplete="off">
-    <h2>${soloPlaca ? '🚗 ¿Vienes en otro auto?' : datos.falta_nombre ? '📝 Tus datos' : obligatorio ? '📝 Tus datos para recibir el código' : '📝 Completa tus datos para entrar más rápido'}</h2>
+    <h2>${soloPlaca ? '🚗 ¿Vienes en otro vehículo?' : datos.falta_nombre ? '📝 Tus datos' : obligatorio ? '📝 Tus datos para recibir el código' : '📝 Completa tus datos para entrar más rápido'}</h2>
     <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar y entras más rápido.'}</p>
     ${datos.falta_nombre ? `
       <label for="nombre">👤 Tu nombre y apellido</label>
@@ -314,7 +314,7 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
       <p style="margin:4px 0 0">La cédula solo se puede escribir una vez.</p>` : `
       <div class="dato" style="margin-top:6px">🪪 Cédula registrada ✓</div>`}
     ${datos.puede_placa ? `
-      <label for="placa">🚗 Placa del auto en que vienes</label>
+      <label for="placa">🚗 Placa del vehículo en que vienes</label>
       <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" value="${escape(v.placa_vehiculo || '')}" />
       <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
     <div class="error" id="error-datos"></div>
@@ -379,7 +379,7 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
       // Sin código hasta tener todo: se pide lo que falte antes de guardar.
       if (${obligatorio ? 'true' : 'false'}) {
         if (ced && !ced.value.trim()) { err.textContent = 'Escribe tu cédula (si eres extranjero, toca «¿Eres extranjero?» y escribe tu pasaporte).'; ced.focus(); return; }
-        if (placa && !placa.value.trim() && !(aPie && aPie.checked)) { err.textContent = 'Escribe la placa del auto en que vienes, o marca «Vengo a pie».'; placa.focus(); return; }
+        if (placa && !placa.value.trim() && !(aPie && aPie.checked)) { err.textContent = 'Escribe la placa del vehículo en que vienes, o marca «Vengo a pie».'; placa.focus(); return; }
       }
       if (ced && ced.value.trim()) {
         var r = revisar(ced.value);
