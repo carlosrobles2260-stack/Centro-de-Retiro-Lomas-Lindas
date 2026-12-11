@@ -6,7 +6,7 @@
 // En iPhone se envía con el menú «Compartir» y, al terminar, la persona vuelve
 // sola al portal; en Android y en la computadora se abre WhatsApp directo
 // (ver lib/compartir.js).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { enviarPorWhatsApp, esAndroid } from '../lib/compartir.js';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
@@ -53,13 +53,20 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
     finally { setEnviando(false); }
   }
 
+  const panel = useRef(null);
   function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setDia(hoyRD()); setAbierto(false); setError(null); }
+  // «Invitar a otra persona»: vuelve al formulario abierto (mismo día), listo
+  // para tocar «Enviar por WhatsApp»; antes se cerraba y había que empezar de cero.
+  function otraPersona() {
+    setListo(null); setResultado(null); setPersonas(0); setError(null);
+    setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  }
 
   if (!abierto) {
     return (
       <button type="button" className="inv-wa-grande" onClick={() => setAbierto(true)}>
         <span className="inv-wa-ic" aria-hidden="true">📲</span>
-        <span><strong>Invitar por WhatsApp</strong><small>Tu invitado escribe su nombre y su cédula</small></span>
+        <span><strong>Invitar por WhatsApp</strong><small>Tu invitado escribe su nombre, su cédula y su vehículo</small></span>
       </button>
     );
   }
@@ -71,7 +78,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
       <div className="card inv-wa-panel" role="status">
         <p className="inv-wa-ok">{enviada ? '✓ Invitación enviada' : '✓ Invitación creada'}</p>
         {resultado === null && <p className="inv-wa-texto">Abriendo WhatsApp…</p>}
-        {enviada && <p className="inv-wa-texto">Cuando tu invitado escriba su nombre y su cédula, aparecerá con su nombre en tus invitados.</p>}
+        {enviada && <p className="inv-wa-texto">Cuando tu invitado escriba su nombre, su cédula y su vehículo, aparecerá con su nombre en tus invitados.</p>}
         {resultado === 'cancelado' && <p className="inv-wa-texto">Todavía <strong>no se envió</strong>. Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
         {resultado === 'requiere-toque' && <p className="inv-wa-texto">Toca el botón verde, elige <strong>WhatsApp</strong> y luego a la persona.</p>}
         {resultado === 'whatsapp' && <p className="inv-wa-texto">En WhatsApp, <strong>elige a la persona</strong> y toca <strong>enviar</strong>. Cuando escriba sus datos, aparecerá con su nombre en tus invitados.</p>}
@@ -82,7 +89,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
           </button>
         )}
         <div className="inv-wa-pie">
-          <button type="button" className="secundario" onClick={reiniciar}>Invitar a otra persona</button>
+          <button type="button" className="secundario" onClick={otraPersona}>Invitar a otra persona</button>
           {verInvitados && <button type="button" className="secundario" onClick={verInvitados}>Ver mis invitados</button>}
         </div>
       </div>
@@ -90,7 +97,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   }
 
   return (
-    <div className="card inv-wa-panel">
+    <div className="card inv-wa-panel" ref={panel}>
       <p className="inv-wa-tit">📲 Invitar por WhatsApp</p>
       <ElegirDia valor={dia} onChange={setDia} />
       <p className="inv-wa-texto">¿Cuántas personas vienen <strong>además</strong> de tu invitado?</p>
