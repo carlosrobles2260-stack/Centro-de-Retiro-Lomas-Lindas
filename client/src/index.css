@@ -1845,3 +1845,11 @@ input.campo-fijo { background: var(--verde-muy-claro); color: var(--texto); font
 .aviso-duplicado li small { color: var(--texto-suave); }
 .aviso-duplicado p { margin: 6px 0 0; }
 p.aviso-duplicado { margin-top: 6px; }
+
+/* «Invitar a varios con un solo enlace» (v152): debajo del botón verde de WhatsApp. */
+.inv-grupo-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin: -6px 0 14px; padding: 12px 16px; text-align: left;
+  background: #fff; color: #1f7a45; border: 2px solid #1f9d55; border-radius: 14px; cursor: pointer; font: inherit; }
+.inv-grupo-btn > span:first-child { font-size: 28px; line-height: 1; }
+.inv-grupo-btn strong { display: block; font-size: 1.05rem; }
+.inv-grupo-btn small { display: block; font-size: .88rem; color: #5d6b63; margin-top: 2px; }
+.inv-grupo-btn:hover, .inv-grupo-btn:active { background: #f1faf4; color: #1f7a45; }

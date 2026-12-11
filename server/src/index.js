@@ -141,6 +141,32 @@ app.post('/credencial/:codigo/datos', async (req, res) => {
   }
 });
 
+// ===== Invitación para varios (v152, ver invitacionGrupo.js) =====
+// Un solo enlace para un grupo: cada persona escribe sus datos y recibe su QR.
+app.get('/inv/:token', async (req, res) => {
+  try {
+    const { grupoPorToken, estadoGrupo, paginaGrupoHTML } = await import('./invitacionGrupo.js');
+    const g = await grupoPorToken(req.params.token);
+    if (!g) return res.status(404).type('html').send('<h1 style="font-family:system-ui">Esta invitación no existe. Pide a quien te invitó que te mande el enlace otra vez.</h1>');
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(paginaGrupoHTML(g, await estadoGrupo(g)));
+  } catch (e) {
+    console.error('Invitación para varios:', e);
+    res.status(500).send('No se pudo abrir la invitación. Intenta de nuevo en un momento.');
+  }
+});
+app.post('/inv/:token/registro', async (req, res) => {
+  try {
+    const { registrarEnGrupo } = await import('./invitacionGrupo.js');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const r = await registrarEnGrupo(String(req.params.token), req.body || {}, ip);
+    res.status(r.status).json(r.ok ? { ok: true, codigo: r.codigo, ya: !!r.ya } : { error: r.error });
+  } catch (e) {
+    console.error('Registro en invitación para varios:', e);
+    res.status(500).json({ error: 'No se pudieron guardar tus datos. Intenta de nuevo.' });
+  }
+});
+
 // ===== Avisos de los proveedores (enlace privado, sin clave) =====
 // El proveedor aprobado publica novedades para los residentes («Llegó el hielo»).
 app.get('/suplidor/:token', async (req, res) => {

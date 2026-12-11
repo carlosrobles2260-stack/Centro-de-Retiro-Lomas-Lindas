@@ -120,7 +120,8 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita,
+            grupo_id, (SELECT g.titulo FROM invitaciones_grupo g WHERE g.id = visitantes.grupo_id) AS grupo_titulo
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
@@ -170,6 +171,76 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
       req.usuario.id]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor });
+}));
+
+// ===== Invitación para varios (v152, ver invitacionGrupo.js) =====
+// Un solo enlace para un grupo: cada persona escribe sus datos y recibe su QR.
+const quienGrupo = (req) => (req.usuario.rol === 'inquilino'
+  ? { sql: ' AND inquilino_id = ?', params: [req.usuario.id] }
+  : { sql: ' AND inquilino_id IS NULL', params: [] });
+function revisarCupos(valor, usados = 0) {
+  const n = Math.trunc(Number(valor));
+  if (!Number.isFinite(n) || n < 1) return { error: 'Escribe cuántas personas pueden registrarse con este enlace (de 1 a 60).' };
+  if (n > MAX_ACOMPANANTES) return { error: `Máximo ${MAX_ACOMPANANTES} personas por enlace. ¿Son más? Deja ${MAX_ACOMPANANTES} aquí y crea otro enlace para el resto.` };
+  if (n < usados) return { error: `Ya se registraron ${usados} personas con este enlace. Pon ${usados} o más; si quieres menos, primero quita a alguien de tu lista de invitados.` };
+  return { valor: n };
+}
+async function gruposDe(req) {
+  const { estadoGrupo } = await import('../invitacionGrupo.js');
+  const filas = await db.all(
+    'SELECT id, token, titulo, fecha_visita, cupos, activo, creado_en FROM invitaciones_grupo WHERE propietario_id = ?' + quienGrupo(req).sql + ' ORDER BY id DESC',
+    [req.usuario.propietario_id, ...quienGrupo(req).params]
+  );
+  const salida = [];
+  for (const g of filas) {
+    const est = await estadoGrupo(g);
+    salida.push({ ...g, fecha_visita: est.dia, usados: est.usados, restantes: est.restantes, vencida: est.vencida, cerrada: est.cerrada,
+      registrados: Number((await db.get('SELECT COUNT(*) AS n FROM visitantes WHERE grupo_id = ?', [g.id]))?.n || 0) });
+  }
+  return salida;
+}
+
+// GET /api/mi-cuenta/invitaciones-grupo -> mis enlaces para varios.
+router.get('/invitaciones-grupo', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  if (!req.usuario?.propietario_id) return res.status(403).json({ error: SIN_PROPIEDAD });
+  res.json(await gruposDe(req));
+}));
+
+// POST /api/mi-cuenta/invitaciones-grupo  { titulo, fecha_visita, cupos }
+router.post('/invitaciones-grupo', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const fecha = revisarFechaVisita(req.body?.fecha_visita);
+  if (fecha.error) return res.status(400).json({ error: fecha.error });
+  const cupos = revisarCupos(req.body?.cupos ?? 10);
+  if (cupos.error) return res.status(400).json({ error: cupos.error });
+  const titulo = String(req.body?.titulo || '').replace(/\s+/g, ' ').trim().slice(0, 60) || null;
+  const { nuevoToken } = await import('../invitacionGrupo.js');
+  const token = nuevoToken();
+  const info = await db.run(
+    'INSERT INTO invitaciones_grupo (propietario_id, inquilino_id, creado_por, token, titulo, fecha_visita, cupos) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [propId, deQuien(req).valor, req.usuario.id, token, titulo, fecha.valor, cupos.valor]
+  );
+  res.status(201).json({ id: info.lastID, token, titulo, fecha_visita: fecha.valor, cupos: cupos.valor });
+}));
+
+// PUT /api/mi-cuenta/invitaciones-grupo/:id  { cupos?, activo? } -> cambiar cupos o cerrar/abrir el enlace.
+router.put('/invitaciones-grupo/:id', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const g = await db.get('SELECT * FROM invitaciones_grupo WHERE id = ? AND propietario_id = ?' + quienGrupo(req).sql,
+    [req.params.id, propId, ...quienGrupo(req).params]);
+  if (!g) return res.status(404).json({ error: 'Ese enlace ya no está en tu lista. Cierra y vuelve a abrir «Invitados».' });
+  let cupos = Number(g.cupos);
+  if (req.body?.cupos !== undefined) {
+    const { cuposUsados } = await import('../invitacionGrupo.js');
+    const r = revisarCupos(req.body.cupos, await cuposUsados(g.id));
+    if (r.error) return res.status(400).json({ error: r.error });
+    cupos = r.valor;
+  }
+  const activo = req.body?.activo === undefined ? Number(g.activo) : (req.body.activo ? 1 : 0);
+  await db.run('UPDATE invitaciones_grupo SET cupos = ?, activo = ? WHERE id = ?', [cupos, activo, g.id]);
+  res.json({ ok: true, cupos, activo });
 }));
 
 // DELETE /api/mi-cuenta/invitados/:id -> el propietario revoca una credencial suya.

@@ -41,7 +41,7 @@ export default defineConfig({
         // Tampoco las páginas que arma el servidor: si la app instalada las
         // atrapa, muestra la página principal en lugar del estado de cuenta, la
         // credencial con QR o la foto/documento abierto en otra pestaña.
-        navigateFallbackDenylist: [/^\/api/, /^\/cuenta\//, /^\/credencial\//, /^\/pase\//, /^\/suplidor\//, /^\/uploads\//],
+        navigateFallbackDenylist: [/^\/api/, /^\/cuenta\//, /^\/credencial\//, /^\/pase\//, /^\/suplidor\//, /^\/inv\//, /^\/uploads\//],
         // Notificaciones al celular (eventos push y clic en la notificación).
         // y recepción de contactos compartidos desde la app Contactos.
         importScripts: ['/sw-push.js', '/sw-compartir.js'],
@@ -65,6 +65,7 @@ export default defineConfig({
       '^/cuenta/': 'http://localhost:4000',
       '/uploads': 'http://localhost:4000',
       '/suplidor/': 'http://localhost:4000',
+      '/inv/': 'http://localhost:4000',
     },
   },
 });

@@ -16,6 +16,7 @@ import NombreConContacto, { formatoTelefono } from '../components/NombreConConta
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
 import InvitarWhatsApp, { mensajeInvitacion, COMO_GUARDAR } from '../components/InvitarWhatsApp.jsx';
+import InvitarGrupo, { MisEnlacesGrupo } from '../components/InvitarGrupo.jsx';
 import { ElegirDia, DiaCorregible, fechaLarga, hoyRD } from '../components/DiaVisita.jsx';
 import VisorCredencial from '../components/VisorCredencial.jsx';
 import { EnlaceVisor } from '../components/Visor.jsx';
@@ -414,6 +415,7 @@ function AutorizarInvitado() {
   const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
   const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
   const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
+  const [verGrupos, setVerGrupos] = useState(0); // recarga la lista de enlaces para varios
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
   useEffect(() => {
     cargar();
@@ -473,6 +475,7 @@ function AutorizarInvitado() {
     <div className="card mc-inv">
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
       <InvitarWhatsApp alCrear={cargar} />
+      <InvitarGrupo alCrear={() => { cargar(); setVerGrupos((n) => n + 1); }} />
       <p className="mc-inv-o">O escribe tú los datos del invitado:</p>
       {compartido && <p className={compartido.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{compartido.texto}</p>}
       <form className="mc-inv-form" onSubmit={crear}>
@@ -513,6 +516,8 @@ function AutorizarInvitado() {
       {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
       {viendo && <VisorCredencial codigo={viendo.codigo} titulo={viendo.titulo} alCerrar={() => { setViendo(null); cargar(); }} />}
 
+      <MisEnlacesGrupo version={verGrupos} alCambiar={cargar} />
+
       {lista.length > 0 && (
         <div className="mc-inv-lista">
           <h3>Invitados autorizados</h3>
@@ -527,6 +532,7 @@ function AutorizarInvitado() {
                 <div className="mc-inv-etiquetas">
                     <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
                     <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
+                    {v.grupo_id && <span className="badge azul">👥 {v.grupo_titulo || 'Invitación para varios'}</span>}
                     {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
                     {/* Sin cédula o sin vehículo su enlace aún no tiene código (v149). */}
                     {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
@@ -746,6 +752,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
       <TarjetaBasuraInicio alAbrir={() => ir('basura')} />
       <InvitarWhatsApp verInvitados={() => ir('invitados')} />
+      <InvitarGrupo verInvitados={() => ir('invitados')} />
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">

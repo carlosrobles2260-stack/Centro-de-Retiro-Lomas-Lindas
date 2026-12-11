@@ -873,6 +873,25 @@ if (!(await tieneColumna('visitantes', 'acompanantes'))) {
 if (!(await tieneColumna('accesos', 'acompanantes'))) {
   await db.exec('ALTER TABLE accesos ADD COLUMN acompanantes INTEGER');
 }
+// Invitación para varios (v152): un solo enlace que quien invita manda a
+// muchos (varios chats de WhatsApp o un grupo). Cada persona que lo abre
+// escribe sus datos y recibe su PROPIA invitación con su QR, hasta llenar
+// los cupos. Ver invitacionGrupo.js.
+await db.exec(`CREATE TABLE IF NOT EXISTS invitaciones_grupo (
+  id             ${T.id},
+  propietario_id INTEGER NOT NULL REFERENCES propietarios(id) ON DELETE CASCADE,
+  inquilino_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  creado_por     INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+  token          TEXT NOT NULL UNIQUE,
+  titulo         TEXT,
+  fecha_visita   TEXT NOT NULL,
+  cupos          INTEGER NOT NULL DEFAULT 10,
+  activo         INTEGER NOT NULL DEFAULT 1,
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+)`);
+if (!(await tieneColumna('visitantes', 'grupo_id'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN grupo_id INTEGER REFERENCES invitaciones_grupo(id) ON DELETE SET NULL');
+}
 // Placa del vehículo con que entró el visitante (la confirma la garita).
 if (!(await tieneColumna('accesos', 'placa'))) {
   await db.exec('ALTER TABLE accesos ADD COLUMN placa TEXT');

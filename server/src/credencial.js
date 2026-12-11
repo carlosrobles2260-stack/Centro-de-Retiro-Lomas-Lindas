@@ -12,7 +12,7 @@ const LOGO_PATH = path.join(__dirname, 'assets', 'logo.png');
 export function logoBuffer() {
   try { return fs.readFileSync(LOGO_PATH); } catch { return null; }
 }
-function logoDataUrl() {
+export function logoDataUrl() {
   const buf = logoBuffer();
   return buf ? `data:image/png;base64,${buf.toString('base64')}` : null;
 }
@@ -423,7 +423,7 @@ export function emailCredencialHTML(v, urlPublica) {
   </div>`;
 }
 
-function escape(s) {
+export function escape(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
