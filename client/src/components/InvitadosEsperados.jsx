@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -32,6 +33,7 @@ function desglose(g) {
 // al cargar (viene del panel).
 export default function InvitadosEsperados({ enfocar = false }) {
   const [datos, setDatos] = useState(null);
+  const [buscar, setBuscar] = useState('');
   const [error, setError] = useState(null);
   const caja = useRef(null);
   const yaEnfoco = useRef(false);
@@ -56,7 +58,10 @@ export default function InvitadosEsperados({ enfocar = false }) {
   if (error) return <p className="error">{error}</p>;
   if (!datos) return null;
 
-  const grupos = agrupar(datos.personas);
+  const palabras = palabrasBusqueda(buscar);
+  const encontrados = datos.personas.filter((p) => coincide(palabras, p.nombre, p.propietario_nombre, p.propiedad, p.placa, p.cedula, p.grupo));
+  const grupos = agrupar(encontrados);
+  const totalGrupos = palabras.length ? agrupar(datos.personas).length : grupos.length;
   const faltan = datos.personas.filter((p) => !p.datos_completos).length;
 
   return (
@@ -65,14 +70,22 @@ export default function InvitadosEsperados({ enfocar = false }) {
         <h3>🎟️ Invitados esperados hoy: <span className="dentro-total">{datos.total}</span></h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
+      {datos.personas.length > 0 && (
+        <input type="search" className="lista-buscar" value={buscar} autoComplete="off"
+          placeholder="🔍 Nombre, propietario o placa" onChange={(e) => setBuscar(e.target.value)} />
+      )}
       {grupos.length === 0 ? (
-        <p className="dentro-vacio">No hay invitados pendientes de llegar hoy. Cuando un propietario invite a alguien para hoy, aparecerá aquí.</p>
+        <p className="dentro-vacio">{palabras.length
+          ? 'Nadie de la lista de hoy coincide con esa búsqueda. Revisa cómo lo escribiste. Si no está invitado para hoy, llama al propietario.'
+          : 'No hay invitados pendientes de llegar hoy. Cuando un propietario invite a alguien para hoy, aparecerá aquí.'}</p>
       ) : (
         <>
-          <p className="dentro-nota" style={{ marginTop: 6 }}>{plural(grupos.length, 'propietario espera', 'propietarios esperan')} visitas. Toca uno para ver sus invitados.</p>
+          <p className="dentro-nota" style={{ marginTop: 6 }}>{palabras.length
+            ? `${plural(grupos.length, 'propietario', 'propietarios')} con resultados (de ${totalGrupos}).`
+            : `${plural(grupos.length, 'propietario espera', 'propietarios esperan')} visitas. Toca uno para ver sus invitados.`}</p>
           <div className="dentro-lista">
             {grupos.map((g) => (
-              <details key={g.clave} className="dentro-grupo" open={grupos.length === 1}>
+              <details key={g.clave} className="dentro-grupo" open={grupos.length === 1 || palabras.length > 0}>
                 <summary>
                   <span className="dentro-prop">
                     <strong>{g.nombre || 'Sin propietario'}</strong>

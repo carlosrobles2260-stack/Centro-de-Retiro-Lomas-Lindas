@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { Fragment, useEffect, useMemo, useState, useCallback } from 'react';
 import TextoDictado from './TextoDictado.jsx';
 import UbicacionGPS from './UbicacionGPS.jsx';
 import ElegirArchivo from './ElegirArchivo.jsx';
@@ -69,6 +69,7 @@ export default function CrudModule({
   sinEliminar = [], // roles que pueden crear/editar pero no eliminar (p. ej. ['seguridad'])
   encabezado = null, // contenido bajo el título (p. ej. un resumen del día)
   grupos = [], // [{ valor, label, incluye(fila) }]
+  agruparPor = null, // (fila) => título del grupo: separa la lista en secciones (p. ej. por propietario)
   cabeceraNuevo = null, // ({ datos, completar }) => contenido arriba del formulario, solo al crear
   columnasExcel = null, // columnas del Excel; por defecto, las de la tabla
   sinExcel = false, // true: sin botón «Excel»
@@ -149,6 +150,15 @@ export default function CrudModule({
     return primeroLosExactos(encontradas, busqueda);
   }, [filas, grupo, busqueda]); // eslint-disable-line
   const cuantos = (g) => filas.filter((f) => g.incluye(f)).length;
+  // Encabezado de sección cuando cambia el grupo (p. ej. el propietario).
+  const tituloGrupo = (i) => {
+    if (!agruparPor) return null;
+    const actual = agruparPor(visibles[i]);
+    if (i > 0 && agruparPor(visibles[i - 1]) === actual) return null;
+    let n = 0;
+    for (let j = i; j < visibles.length && agruparPor(visibles[j]) === actual; j++) n++;
+    return `${actual} (${n})`;
+  };
 
   // Excel con TODOS los registros del filtro y la búsqueda (no solo la página
   // que se ve): pide las páginas de 100 en 100 hasta tenerlas todas.
@@ -280,8 +290,12 @@ export default function CrudModule({
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((fila) => (
-                  <tr key={fila.id}>
+                {visibles.map((fila, i) => (
+                  <Fragment key={fila.id}>
+                  {tituloGrupo(i) && (
+                    <tr className="crud-grupo-fila"><td colSpan={columnas.length + (hayAcciones ? 1 : 0)}>{tituloGrupo(i)}</td></tr>
+                  )}
+                  <tr>
                     {columnas.map((c) => (
                       <td key={c.key}>{valorCelda(c, fila)}</td>
                     ))}
@@ -297,6 +311,7 @@ export default function CrudModule({
                     </td>
                     )}
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -304,11 +319,13 @@ export default function CrudModule({
 
           {/* Celular: una tarjeta por registro (primer dato como título). */}
           <div className="inc-lista crud-tarjetas">
-            {visibles.map((fila) => {
+            {visibles.map((fila, i) => {
               const valor = (c) => valorCelda(c, fila);
               const [principal, ...resto] = columnas;
               return (
-                <article key={fila.id} className="card inc-card">
+                <Fragment key={fila.id}>
+                {tituloGrupo(i) && <div className="crud-grupo-tit">{tituloGrupo(i)}</div>}
+                <article className="card inc-card">
                   {principal && <div className="inc-tipo">{valor(principal)}</div>}
                   <div className="crud-campos">
                     {resto.map((c) => (esCorreo(c, fila) ? (
@@ -331,6 +348,7 @@ export default function CrudModule({
                     {borra && <button className="peligro chico" onClick={() => eliminar(fila)}>Eliminar</button>}
                   </div>}
                 </article>
+                </Fragment>
               );
             })}
           </div>

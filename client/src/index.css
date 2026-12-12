@@ -1887,3 +1887,9 @@ p.aviso-duplicado { margin-top: 6px; }
 .elegir-incompletos input { width: auto; }
 .elegir-elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 2px solid var(--verde); border-radius: 10px; }
 .elegir-elegido strong { overflow-wrap: anywhere; }
+
+/* Secciones por propietario en las listas (Visitantes, Registro de visitas). */
+.crud-grupo-fila td { background: var(--verde-muy-claro); color: var(--verde); font-weight: 700; font-size: 14px; padding: 8px 12px; }
+.crud-grupo-tit { margin: 14px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--verde-muy-claro); color: var(--verde); font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.crud-grupo-tit:first-child { margin-top: 0; }
+.lista-buscar { width: 100%; margin: 8px 0 4px; }

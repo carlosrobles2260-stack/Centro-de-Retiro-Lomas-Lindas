@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
 
@@ -29,6 +30,7 @@ function desglose(g) {
 // Personas dentro del residencial ahora mismo, por propietario (Portón + garita).
 export default function PersonasDentro() {
   const [datos, setDatos] = useState(null);
+  const [buscar, setBuscar] = useState('');
   const [error, setError] = useState(null);
 
   const cargar = useCallback(() => {
@@ -77,6 +79,15 @@ export default function PersonasDentro() {
   if (error) return <p className="error">{error}</p>;
   if (!datos) return null;
 
+  // Búsqueda: si coincide el propietario se ve todo su grupo; si no, solo las
+  // personas que coinciden.
+  const palabras = palabrasBusqueda(buscar);
+  const gruposVisibles = !palabras.length ? datos.grupos : datos.grupos.map((g) => {
+    if (coincide(palabras, g.propietario_nombre, g.propiedad)) return g;
+    const personas = g.personas.filter((p) => coincide(palabras, p.nombre, p.placa, p.puesto, g.propietario_nombre, g.propiedad));
+    return personas.length ? { ...g, personas } : null;
+  }).filter(Boolean);
+
   return (
     <section className="card dentro-card">
       <div className="dentro-cab">
@@ -84,14 +95,20 @@ export default function PersonasDentro() {
           {datos.vehiculos > 0 && <span className="dentro-carros"> · 🚗 {plural(datos.vehiculos, 'vehículo', 'vehículos')}</span>}</h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
+      {datos.grupos.length > 0 && (
+        <input type="search" className="lista-buscar" value={buscar} autoComplete="off"
+          placeholder="🔍 Nombre, propietario o placa" onChange={(e) => setBuscar(e.target.value)} />
+      )}
       {datos.grupos.length === 0 ? (
         <p className="dentro-vacio">No hay visitantes ni empleados dentro en este momento.</p>
+      ) : gruposVisibles.length === 0 ? (
+        <p className="dentro-vacio">Nadie de los que están dentro coincide con esa búsqueda. Revisa cómo lo escribiste; si entró hace poco, toca «Actualizar».</p>
       ) : (
         <div className="dentro-lista">
-          {datos.grupos.map((g) => {
+          {gruposVisibles.map((g) => {
             const viejo = g.personas.some((p) => ms(p.desde) > 0 && Date.now() - ms(p.desde) > UN_DIA);
             return (
-              <details key={g.propietario_id ?? 'sin'} className="dentro-grupo">
+              <details key={g.propietario_id ?? 'sin'} className="dentro-grupo" open={palabras.length > 0}>
                 <summary>
                   <span className="dentro-prop">
                     <strong>{g.propietario_nombre || 'Sin propietario (servicio / áreas comunes)'}</strong>

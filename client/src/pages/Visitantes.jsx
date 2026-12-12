@@ -12,6 +12,7 @@ export default function Visitantes() {
         titulo="Visitantes"
         descripcion="Familiares, invitados y proveedores asociados a cada propietario. Aquí solo se agregan proveedores y contratistas: los invitados y familiares los agrega el propietario desde su cuenta."
         endpoint="/visitantes"
+        agruparPor={(f) => (f.propietario_nombre ? `🏠 ${f.propietario_nombre}${f.propiedad ? ` · ${f.propiedad}` : ''}` : 'Sin propietario (proveedores y servicios)')}
         accionesExtra={[{ texto: 'Credencial', onClick: (f) => setCredencial(f) }]}
         columnas={[
           { key: 'nombre', label: 'Nombre' },

@@ -102,14 +102,10 @@ crearCrud(router, {
       LEFT JOIN propietarios p ON p.id = v.propietario_id
   LEFT JOIN usuarios ui ON ui.id = v.inquilino_id
     `;
-    if (req.query.buscar) {
-      const q = `%${req.query.buscar}%`;
-      return {
-        sql: base + ' WHERE v.nombre LIKE ? OR v.documento LIKE ? OR v.codigo LIKE ? ORDER BY v.nombre',
-        params: [q, q, q],
-      };
-    }
-    return { sql: base + ' ORDER BY v.nombre', params: [] };
+    // Agrupados por propietario (los «sin propietario» al final) y por nombre.
+    // ?buscar lo filtra crud.js en todos los datos de la fila (nombre, cédula,
+    // placa, propietario, casa…), sin tildes.
+    return { sql: base + ' ORDER BY CASE WHEN p.nombre IS NULL THEN 1 ELSE 0 END, p.nombre, v.nombre', params: [] };
   },
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { Fragment, useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { fechaHora, Badge, edad } from '../lib/format.jsx';
@@ -9,6 +9,21 @@ import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
+
+// Día en República Dominicana de una fecha del servidor, y su nombre corto.
+const diaDe = (f) => {
+  if (!f) return '';
+  const t = new Date(/Z$|[+-]\d\d:?\d\d$/.test(String(f)) ? f : String(f).replace(' ', 'T') + 'Z');
+  return Number.isNaN(t.getTime()) ? String(f).slice(0, 10) : t.toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+};
+const etiquetaDia = (dia) => {
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  const ayer = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  if (dia === hoy) return '📅 Hoy';
+  if (dia === ayer) return '📅 Ayer';
+  const d = new Date(`${dia}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? '📅 —' : '📅 ' + d.toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+};
 
 // Documento ya guardado: la cédula va como 000-0000000-0; lo demás es pasaporte.
 const tipoDe = (doc) => (doc && !/^\d{3}-\d{7}-\d$/.test(String(doc).trim()) ? 'pasaporte' : '');
@@ -91,7 +106,7 @@ export default function Visitas() {
     if (filtroTipo) qs.set('tipo', filtroTipo);
     if (buscar) qs.set('buscar', buscar);
     qs.set('pagina', String(pagina));
-    qs.set('limite', '10');
+    qs.set('limite', '30');
     const r = await api.get('/visitas?' + qs.toString());
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
@@ -101,6 +116,16 @@ export default function Visitas() {
   }, [filtroEstado, filtroTipo, buscar, pagina]);
 
   useEffect(() => { cargar(); }, [cargar]);
+  // Secciones: cada día, agrupado por propietario (así viene del servidor).
+  const claveDe = (v) => `${diaDe(v.creado_en)}|${v.propietario_nombre || ''}`;
+  const seccion = (i) => {
+    const v = filas[i];
+    if (i > 0 && claveDe(filas[i - 1]) === claveDe(v)) return null;
+    let n = 0;
+    for (let j = i; j < filas.length && claveDe(filas[j]) === claveDe(v); j++) n++;
+    const quien = v.propietario_nombre ? `🏠 ${v.propietario_nombre}${v.propiedad ? ` · ${v.propiedad}` : ''}` : 'Sin propietario (servicios)';
+    return `${etiquetaDia(diaDe(v.creado_en))} — ${quien} (${n})`;
+  };
   useEffect(() => { setPagina(1); }, [filtroEstado, filtroTipo, buscar]);
 
   async function alEscanear(leido) {
@@ -190,8 +215,10 @@ export default function Visitas() {
           <div className="vacio">No hay visitas registradas.</div>
         ) : (
           <div className="inc-lista">
-            {filas.map((v) => (
-              <article key={v.id} className="card inc-card">
+            {filas.map((v, i) => (
+              <Fragment key={v.id}>
+              {seccion(i) && <div className="crud-grupo-tit">{seccion(i)}</div>}
+              <article className="card inc-card">
                 <div className="inc-cab">
                   <span className="inc-tipo">{v.visitante_nombre}</span>
                   <span className="inc-badges"><Badge estado={v.estado} /></span>
@@ -222,6 +249,7 @@ export default function Visitas() {
                   </div>
                 )}
               </article>
+              </Fragment>
             ))}
           </div>
         )}

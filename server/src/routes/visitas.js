@@ -45,19 +45,16 @@ router.get('/', ah(async (req, res) => {
     cond.push('v.tipo = ?');
     params.push(req.query.tipo);
   }
-  if (req.query.buscar) {
-    // También por placa (la garita busca el auto): «a 123» encuentra A123456.
-    // También por placa (la garita busca el auto): «a 123» encuentra A123456,
-    // y por cédula con o sin guiones: «00112345» encuentra 001-1234567-3.
-    cond.push(`(v.nombre LIKE ? OR v.documento LIKE ? OR p.nombre LIKE ? OR vi.placa LIKE ? OR v.placa_vehiculo LIKE ?
-                OR REPLACE(COALESCE(vi.documento, v.documento, ''), '-', '') LIKE ?)`);
-    const q = `%${req.query.buscar}%`;
-    const qp = `%${normalizarPlaca(req.query.buscar) || req.query.buscar}%`;
-    const qd = `%${String(req.query.buscar).replace(/-/g, '').toUpperCase()}%`;
-    params.push(q, q, q, qp, qp, qd);
-  }
+  // ?buscar lo filtra responderLista en todos los datos de la fila, sin
+  // mayúsculas ni tildes (en PostgreSQL, LIKE sí distinguía «carlos» de
+  // «Carlos»). Nombre, cédula (con o sin guiones), placa («a 123» encuentra
+  // A123456), propietario o casa.
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
-  await responderLista(req, res, SELECT_VISITA + where + ' ORDER BY vi.creado_en DESC', params);
+  // Lo más reciente primero, y cada día agrupado por propietario (los «sin
+  // propietario», p. ej. empresas de servicio, al final de su día).
+  await responderLista(req, res, SELECT_VISITA + where +
+    ` ORDER BY ${SQL.diaRD('vi.creado_en')} DESC, CASE WHEN p.nombre IS NULL THEN 1 ELSE 0 END, p.nombre, vi.creado_en DESC`, params,
+    (filas) => filas.map((f) => ({ ...f, documento_digitos: String(f.visitante_documento || '').replace(/-/g, '') })));
 }));
 
 // GET /api/visitas/:id

@@ -118,11 +118,14 @@ export async function personasDentro({ propietarioId = null } = {}) {
     const p = porId.get(g.propietario_id);
     g.propietario_nombre = p?.nombre || null;
     g.propiedad = p?.propiedad || null;
-    g.personas.sort((a, b) => ms(b.desde) - ms(a.desde));
+    // Por nombre (como las demás listas de invitados).
+    g.personas.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
     g.vehiculos = new Set(g.personas.map((x) => x.placa).filter(Boolean)).size;
   }
   // Los que tienen más gente primero; «sin propietario» al final.
-  lista.sort((a, b) => (a.propietario_id == null) - (b.propietario_id == null) || b.total - a.total);
+  // Por propietario en orden alfabético (los «sin propietario» al final).
+  lista.sort((a, b) => (a.propietario_id == null) - (b.propietario_id == null)
+    || String(a.propietario_nombre || '').localeCompare(String(b.propietario_nombre || ''), 'es'));
   return { total: lista.reduce((s, g) => s + g.total, 0), vehiculos: lista.reduce((s, g) => s + g.vehiculos, 0), grupos: lista };
 }
 
