@@ -419,6 +419,7 @@ function AutorizarInvitado() {
   const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
   const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
   const [telEditando, setTelEditando] = useState(null); // invitado cuyo WhatsApp se edita
+  const [pista, setPista] = useState(null); // { id, texto }: cómo buscar en WhatsApp a quién se mandó
   const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
   const [verGrupos, setVerGrupos] = useState(0); // recarga la lista de enlaces para varios
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
@@ -501,12 +502,20 @@ function AutorizarInvitado() {
   ];
   // Agregar o cambiar el WhatsApp del invitado: ventana con «Elegir de mis contactos».
   const cambiarTelefono = (v) => setTelEditando(v);
+  // Copia el código de la invitación para buscarlo en WhatsApp: sale el chat
+  // al que se mandó (el código va dentro del enlace del mensaje).
+  async function buscarEnWhatsApp(v) {
+    const codigo = String(v.codigo || '').replace(/^LL-/, '');
+    let copiado = false;
+    try { await navigator.clipboard.writeText(codigo); copiado = true; } catch { /* sin portapapeles */ }
+    setPista({ id: v.id, texto: `${copiado ? `✓ Copié el código ${codigo}.` : `El código es ${codigo}.`} Abre WhatsApp, toca 🔍 (Buscar) arriba, ${copiado ? 'mantén apretado y toca «Pegar»' : 'escríbelo'}: te sale el chat al que mandaste esta invitación. Si no sale, busca «te invito al Centro». Luego vuelve aquí y toca «✏️ Anotar a quién se la mandaste».` });
+  }
   // Cada invitado: tarjeta con sus datos y botones.
   const pintar = (v) => (
     <div key={v.id} className="mc-inv-item">
       <div className="mc-inv-datos">
         {Number(v.nombre_pendiente) === 1
-          ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
+          ? <strong className="mc-inv-pendiente">{v.para_quien ? `📲 Para ${v.para_quien}` : '📲 Invitación enviada'} · esperando sus datos</strong>
           : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
         {/* Las etiquetas van en su propia línea, separadas del nombre. */}
         <div className="mc-inv-etiquetas">
@@ -529,10 +538,20 @@ function AutorizarInvitado() {
               <a className="boton-llamar" href={`tel:${String(v.telefono).startsWith('+') ? v.telefono : '+' + (numeroWhatsApp(v.telefono) || String(v.telefono).replace(/\D/g, ''))}`}>📞 Llamar</a>
               <button type="button" className="enlace" onClick={() => cambiarTelefono(v)} aria-label="Cambiar su WhatsApp">✏️</button>
             </>
+          ) : sinAbrir(v) && !v.para_quien ? (
+            <button type="button" className="enlace" onClick={() => cambiarTelefono(v)}>✏️ Anotar a quién se la mandaste</button>
           ) : (
             <button type="button" className="enlace" onClick={() => cambiarTelefono(v)}>➕ Agregar su WhatsApp</button>
           )}
+          {sinAbrir(v) && v.para_quien && !v.telefono && (
+            <button type="button" className="enlace" onClick={() => cambiarTelefono(v)} aria-label="Cambiar a quién se la mandaste">✏️ Cambiar nombre</button>
+          )}
+          {/* ¿No recuerda a quién se la mandó? El código va en el enlace del mensaje. */}
+          {sinAbrir(v) && !v.para_quien && (
+            <button type="button" className="enlace" onClick={() => buscarEnWhatsApp(v)}>🔍 ¿No recuerdas a quién? Búscala en WhatsApp</button>
+          )}
         </div>
+        {pista?.id === v.id && sinAbrir(v) && !v.para_quien && <p className="tel-contacto-ok mc-inv-pista" role="status">{pista.texto}</p>}
       </div>
       <div className="mc-inv-item-acc">
         <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1

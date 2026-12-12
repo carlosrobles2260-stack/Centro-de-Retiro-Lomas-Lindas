@@ -6,7 +6,7 @@ import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
-import { NOMBRE_PENDIENTE, normalizarNombre } from '../datosInvitado.js';
+import { NOMBRE_PENDIENTE, normalizarNombre, normalizarParaQuien } from '../datosInvitado.js';
 import { normalizarTelefono, ERROR_TEL_PROPIETARIO } from '../telefono.js';
 
 const router = Router();
@@ -122,7 +122,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
     `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita,
-            grupo_id, (SELECT g.titulo FROM invitaciones_grupo g WHERE g.id = visitantes.grupo_id) AS grupo_titulo
+            para_quien, grupo_id, (SELECT g.titulo FROM invitaciones_grupo g WHERE g.id = visitantes.grupo_id) AS grupo_titulo
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
       ORDER BY id DESC`,
@@ -163,13 +163,19 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   }
   const fecha = revisarFechaVisita(req.body?.fecha_visita);
   if (fecha.error) return res.status(400).json({ error: fecha.error });
+  // «Invitar por WhatsApp»: a quién se la manda y su WhatsApp (opcionales), para
+  // saber a quién llamar si no completa sus datos.
+  const para = porWhatsapp ? normalizarParaQuien(req.body?.para_quien) : { valor: null };
+  if (para.error) return res.status(400).json({ error: para.error });
+  const telWa = porWhatsapp ? normalizarTelefono(req.body?.telefono, ERROR_TEL_PROPIETARIO) : { valor: null };
+  if (telWa.error) return res.status(400).json({ error: telWa.error });
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita, invitado_por)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? null : (telefono || null), propId,
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita, invitado_por, para_quien)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? telWa.valor : (telefono || null), propId,
       porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0, fecha.valor,
-      req.usuario.id]
+      req.usuario.id, para.valor]
   );
   res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor });
 }));
@@ -281,12 +287,16 @@ router.put('/invitados/:id/telefono', requiereRol('propietario', 'inquilino'), a
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const t = normalizarTelefono(req.body?.telefono, ERROR_TEL_PROPIETARIO);
   if (t.error) return res.status(400).json({ error: t.error });
+  // En una invitación que espera datos también se anota a quién se le mandó.
+  const conPara = req.body && Object.prototype.hasOwnProperty.call(req.body, 'para_quien');
+  const para = conPara ? normalizarParaQuien(req.body.para_quien) : { valor: null };
+  if (para.error) return res.status(400).json({ error: para.error });
   const info = await db.run(
-    "UPDATE visitantes SET telefono = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
-    [t.valor, req.params.id, propId, ...deQuien(req).params]
+    "UPDATE visitantes SET telefono = ?" + (conPara ? ', para_quien = ?' : '') + " WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
+    [t.valor, ...(conPara ? [para.valor] : []), req.params.id, propId, ...deQuien(req).params]
   );
   if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados».' });
-  res.json({ ok: true, telefono: t.valor });
+  res.json({ ok: true, telefono: t.valor, para_quien: para.valor });
 }));
 
 // PUT /api/mi-cuenta/invitados/:id/acompanantes  { acompanantes }

@@ -26,6 +26,15 @@ export function normalizarNombre(entrada) {
   if (/[<>{}\[\]\\/@#$%^*=_|~`]/.test(s) || /\d/.test(s)) return { error: 'Escribe solo tu nombre y apellido, sin números ni símbolos.' };
   return { valor: s };
 }
+// «¿A quién se la mandaste?»: nota libre del propietario (p. ej. «Tía Rosa»).
+// Solo él la ve; vacía = no la anota.
+export function normalizarParaQuien(entrada) {
+  const s = String(entrada ?? '').replace(/\s+/g, ' ').trim();
+  if (!s) return { valor: null };
+  if (s.length > 60) return { error: 'Escribe solo un nombre corto para saber a quién se la mandaste (máximo 60 letras), por ejemplo «Tía Rosa».' };
+  if (/[<>{}\\]/.test(s)) return { error: 'Escribe solo el nombre de la persona, sin símbolos como < > { }.' };
+  return { valor: s };
+}
 const VENTANA_MS = 15 * 60 * 1000;
 const MAX_POR_ENLACE = 8;
 const MAX_POR_IP = 30;

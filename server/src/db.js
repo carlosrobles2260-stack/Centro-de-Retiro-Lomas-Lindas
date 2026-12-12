@@ -918,6 +918,11 @@ if (!(await tieneColumna('visitantes', 'datos_invitado_en'))) {
 if (!(await tieneColumna('visitantes', 'nombre_pendiente'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN nombre_pendiente INTEGER NOT NULL DEFAULT 0');
 }
+// A quién le mandó el propietario la invitación por WhatsApp (solo lo ve él),
+// para saber a quién llamar mientras el invitado no escriba su nombre.
+if (!(await tieneColumna('visitantes', 'para_quien'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN para_quien TEXT');
+}
 // Día de la visita del invitado (aaaa-mm-dd). Su QR fijo vale solo ese día.
 // Vacío (invitaciones anteriores): el QR que se ve vale solo el día en que se abre.
 if (!(await tieneColumna('visitantes', 'fecha_visita'))) {

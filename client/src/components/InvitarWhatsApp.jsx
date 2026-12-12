@@ -29,6 +29,7 @@ export function mensajeInvitacion(codigo, acompanantes = 0, fecha = null) {
 export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   const [abierto, setAbierto] = useState(false);
   const [personas, setPersonas] = useState(0);
+  const [para, setPara] = useState(''); // a quién se la manda (solo lo ve el propietario)
   const [dia, setDia] = useState(hoyRD);
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(null); // { codigo, acompanantes }
@@ -43,7 +44,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   async function enviar() {
     setEnviando(true); setError(null);
     try {
-      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas, fecha_visita: dia });
+      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas, fecha_visita: dia, para_quien: para });
       const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0, fecha: r.fecha_visita || dia };
       setListo(datos);
       alCrear?.();
@@ -54,11 +55,11 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   }
 
   const panel = useRef(null);
-  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setDia(hoyRD()); setAbierto(false); setError(null); }
+  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setPara(''); setDia(hoyRD()); setAbierto(false); setError(null); }
   // «Invitar a otra persona»: vuelve al formulario abierto (mismo día), listo
   // para tocar «Enviar por WhatsApp»; antes se cerraba y había que empezar de cero.
   function otraPersona() {
-    setListo(null); setResultado(null); setPersonas(0); setError(null);
+    setListo(null); setResultado(null); setPersonas(0); setPara(''); setError(null);
     setTimeout(() => panel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
 
@@ -100,6 +101,10 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
     <div className="card inv-wa-panel" ref={panel}>
       <p className="inv-wa-tit">📲 Invitar por WhatsApp</p>
       <ElegirDia valor={dia} onChange={setDia} />
+      {/* Así sabe a quién llamar si el invitado no completa sus datos. */}
+      <label className="inv-wa-texto inv-wa-para" htmlFor="inv-wa-para">¿A quién se la mandas? <small>(opcional · solo tú lo ves)</small></label>
+      <input id="inv-wa-para" className="inv-wa-para-input" value={para} maxLength={60} autoComplete="off"
+        placeholder="Ej.: Tía Rosa" onChange={(e) => setPara(e.target.value)} />
       <p className="inv-wa-texto">¿Cuántas personas vienen <strong>además</strong> de tu invitado?</p>
       <div className="inv-wa-contador">
         <button type="button" aria-label="Menos" onClick={() => setPersonas((n) => Math.max(0, n - 1))} disabled={personas === 0}>−</button>

@@ -1576,6 +1576,9 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .inv-wa-panel { margin: 0 0 14px; padding: 18px; text-align: center; }
 .inv-wa-tit { font-size: 1.2rem; font-weight: 800; margin: 0 0 6px; }
 .inv-wa-texto { font-size: 1.05rem; line-height: 1.45; margin: 0 0 14px; }
+.inv-wa-para { display: block; margin-bottom: 6px; font-weight: 600; }
+.inv-wa-para small { font-weight: 400; opacity: .75; }
+.inv-wa-para-input { width: 100%; box-sizing: border-box; font-size: 1.05rem; padding: 12px; margin: 0 0 16px; }
 .inv-wa-ok { font-size: 1.3rem; font-weight: 800; color: #1e6b3a; margin: 0 0 8px; }
 .inv-wa-contador { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 16px; }
 .inv-wa-contador button { width: 60px; height: 60px; border-radius: 50%; font-size: 2rem; font-weight: 700; line-height: 1;
@@ -1902,4 +1905,5 @@ p.aviso-duplicado { margin-top: 6px; }
 .mc-inv-seccion-plegada > summary { cursor: pointer; list-style-position: inside; }
 .mc-inv-tel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; font-size: 14px; }
 .mc-inv-tel .boton-llamar { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--blanco); color: var(--verde); font-weight: 600; text-decoration: none; }
+.mc-inv-pista { margin: 6px 0 0; font-size: 14px; }
 .tel-elegir { width: 100%; margin: 4px 0 10px; }
