@@ -18,6 +18,16 @@ const ACTIVIDADES = [
     descripcion: 'Instalación de las luces de Navidad en el portón y la garita de Lomas Lindas.',
     fecha: '2026-12-01',
   },
+  {
+    // Foto que mandó Carlos el 12-dic-2026. El título comparte palabras con la
+    // actividad de la Agenda («Encendido del nacimiento», mismo día) para que
+    // la foto salga en su detalle aunque ese día haya otras actividades.
+    clave: 'encendido_nacimiento_2026',
+    archivo: 'encendido-nacimiento-2026.jpg',
+    titulo: 'Encendido del nacimiento navideño',
+    descripcion: 'El nacimiento y sus luces de Navidad, encendidos el sábado 12 de diciembre de 2026.',
+    fecha: '2026-12-12',
+  },
 ];
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
