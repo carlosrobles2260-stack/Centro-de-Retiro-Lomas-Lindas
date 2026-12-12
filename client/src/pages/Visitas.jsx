@@ -6,6 +6,7 @@ import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
 import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
+import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
 
@@ -418,19 +419,20 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
           <>
             <div className="campo">
               <label>Visitante *</label>
-              <select value={datos.visitante_id} onChange={(e) => elegirVisitante(e.target.value)}>
-                <option value="">Seleccionar visitante...</option>
-                {visitantes.filter((v) => v.tipo !== 'servicio').map((v) => <option key={v.id} value={v.id}>{v.nombre} {v.documento ? `(${v.documento})` : ''}</option>)}
-              </select>
-              <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>
-                ¿No está en la lista? Regístralo primero en la sección Visitantes.
-              </p>
+              {visitantePre && String(datos.visitante_id) === String(visitantePre.id) && !visitantes.length
+                ? <div className="elegir-elegido"><strong>✓ {visitantePre.nombre}</strong></div>
+                : <ElegirVisitante visitantes={visitantes} valor={datos.visitante_id} onElegir={elegirVisitante} />}
+              {!datos.visitante_id && (
+                <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>
+                  ¿No está en la lista? Regístralo primero en la sección Visitantes.
+                </p>
+              )}
             </div>
             <div className="campo">
               <label>Propietario que recibe</label>
               <select value={datos.propietario_id} onChange={(e) => setDatos((d) => ({ ...d, propietario_id: e.target.value }))}>
                 <option value="">Seleccionar...</option>
-                {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
+                {[...propietarios].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
               </select>
             </div>
             <div className="campo">

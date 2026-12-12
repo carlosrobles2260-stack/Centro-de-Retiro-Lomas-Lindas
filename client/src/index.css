@@ -1407,7 +1407,7 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .tg-vincular p { margin: 4px 0 8px; color: var(--texto-suave); font-size: 15px; }
 .tg-vincular .tg-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .tg-vincular .tg-nota { font-size: 13px; margin: 8px 0 0; }
-.tg-login { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde, #ddd); text-align: center; }
+.tg-login { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); text-align: center; }
 .tg-login p { margin: 0 0 10px; font-size: 15px; }
 .tg-login .tg-login-nota { font-size: 13px; color: var(--texto-suave); margin: 10px 0 0; }
 .boton-tg { display: inline-block; background: #2aabee; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 20px; border-radius: 10px; }
@@ -1434,7 +1434,7 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .per-card p { margin: 4px 0 0; color: var(--texto-suave); font-size: 14px; max-width: 640px; }
 .per-nota { background: #eef6f0; border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 0 0 14px; }
 .per-modal { max-width: 900px; width: calc(100vw - 24px); }
-.per-mapa { position: relative; z-index: 0; height: min(62vh, 560px); border-radius: 10px; overflow: hidden; border: 1px solid var(--borde, #ddd); }
+.per-mapa { position: relative; z-index: 0; height: min(62vh, 560px); border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); }
 .modal-fondo.per-fondo { z-index: 120; justify-content: center; align-items: center; }
 .per-barra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
 .per-barra span { margin-right: auto; color: var(--texto-suave); }
@@ -1467,7 +1467,7 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .pie .instalar-ios { color: inherit; background: rgba(255,255,255,.12); }
 
 /* Propietarios: eliminar la ficha va aparte, al final de Editar (solo fichas creadas por error). */
-.prop-eliminar { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--borde, #ddd); }
+.prop-eliminar { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--borde); }
 .prop-eliminar p { margin: 0 0 8px; font-size: .85rem; color: var(--texto-suave); }
 
 /* Cuotas: aviso en lugar de «Eliminar» y registro de cuotas eliminadas. */
@@ -1867,3 +1867,21 @@ p.aviso-duplicado { margin-top: 6px; }
 
 /* Portón: aviso cuando un invitado vuelve a entrar el mismo día */
 .porton-reingreso { background: #fef3c7; color: #78350f; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; line-height: 1.35; text-align: left; }
+
+/* Buscador de visitantes en «Registrar visita» */
+.elegir-visitante input[type=search] { width: 100%; }
+.elegir-lista { max-height: 280px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); }
+.elegir-grupo + .elegir-grupo { border-top: 1px solid var(--borde); }
+.elegir-titulo { position: sticky; top: 0; z-index: 1; padding: 6px 10px; font-size: 13px; font-weight: 700; background: var(--verde-muy-claro); color: var(--texto); }
+.elegir-titulo span { font-weight: 400; }
+.elegir-titulo { color: var(--verde); }
+.elegir-item { display: block; width: 100%; text-align: left; background: none; color: inherit; border: 0; border-radius: 0; padding: 8px 12px; min-height: 44px; font-weight: 400; box-shadow: none; }
+.elegir-item:hover, .elegir-item:focus-visible { background: rgba(46, 107, 70, 0.08); }
+.elegir-nombre { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.elegir-sub { display: block; font-size: 13px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.elegir-falta { color: #b45309; font-weight: 600; font-size: 13px; }
+.elegir-vacio { padding: 10px 12px; margin: 0; font-size: 14px; color: var(--texto-suave); }
+.elegir-incompletos { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 400; }
+.elegir-incompletos input { width: auto; }
+.elegir-elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 2px solid var(--verde); border-radius: 10px; }
+.elegir-elegido strong { overflow-wrap: anywhere; }
