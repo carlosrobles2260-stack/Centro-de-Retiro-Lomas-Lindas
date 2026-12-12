@@ -26,6 +26,7 @@ import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '.
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
 import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
+import { confirmarSalida } from '../lib/salir.js';
 
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -1150,7 +1151,7 @@ export default function MiCuenta() {
         <div className="mc-user">
           <Avisos irVista={ir} />
           <span className="mc-user-nom">{usuario.nombre}</span>
-          <button className="secundario" onClick={logout}>Salir</button>
+          <button className="secundario mc-salir" onClick={() => confirmarSalida() && logout()}>Salir</button>
         </div>
       </header>
 

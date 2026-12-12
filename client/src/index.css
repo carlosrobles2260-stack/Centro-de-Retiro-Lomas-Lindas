@@ -1049,7 +1049,9 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .av-campana:hover { background: rgba(0,0,0,.07); }
 .topbar-movil .av-campana, .mc-top .av-campana { background: rgba(255,255,255,.16); }
 .topbar-movil .av, .topbar-movil .av + .salir-movil { margin-left: auto; }
-.topbar-movil .av + .salir-movil { margin-left: 0; }
+/* Separación para no tocar «Salir» al querer abrir la campana. */
+.topbar-movil .av + .salir-movil { margin-left: 18px; }
+.mc-user .av + .mc-user-nom, .mc-user .av + .mc-salir { margin-left: 12px; }
 .av-contador { position: absolute; top: -3px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
   background: #e0362c; color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px #fff; }
 .av-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 20px); z-index: 200;

@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
 import Avisos from './Avisos.jsx';
 import { VERSION } from '../lib/version.js';
+import { confirmarSalida } from '../lib/salir.js';
 
 // true en celulares (misma medida que el CSS de la barra verde superior).
 function useEsMovil() {
@@ -171,7 +172,7 @@ export default function Layout() {
           )}
         </div>
         {esMovil && <Avisos />}
-        <button className="salir-movil" onClick={logout}>Salir</button>
+        <button className="salir-movil" onClick={() => confirmarSalida() && logout()}>Salir</button>
       </header>
 
       {menuAbierto && <div className="sidebar-overlay" onClick={cerrarMenu} />}
@@ -236,7 +237,7 @@ export default function Layout() {
               <strong>{usuario.nombre}</strong>
               <span>{ROLES[usuario.rol] || usuario.rol}</span>
             </div>
-            <button className="bs-salir" onClick={logout}>Cerrar sesión</button>
+            <button className="bs-salir" onClick={() => confirmarSalida() && logout()}>Cerrar sesión</button>
           </div>
         </header>
         <Outlet />
