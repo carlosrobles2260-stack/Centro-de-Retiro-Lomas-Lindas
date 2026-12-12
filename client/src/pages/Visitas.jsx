@@ -47,6 +47,8 @@ function avisarBarrera(barrera) {
 // Acciones disponibles según el estado actual de la visita.
 const ACCIONES = {
   pendiente: [
+    // Ya está en el portón y tiene su invitación: se registra su entrada directo.
+    { estado: 'dentro', texto: 'Registrar entrada' },
     { estado: 'autorizada', texto: 'Autorizar' },
     { estado: 'rechazada', texto: 'Rechazar', clase: 'peligro' },
   ],
@@ -461,6 +463,11 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
               <select value={datos.estado} onChange={(e) => setDatos((d) => ({ ...d, estado: e.target.value }))}>
                 {ESTADOS.map((e) => <option key={e.valor} value={e.valor}>{e.label}</option>)}
               </select>
+              <p className={datos.estado === 'dentro' ? 'descripcion' : 'esperados-falta'} style={{ margin: '4px 0 0', fontSize: 13 }}>
+                {datos.estado === 'dentro'
+                  ? '«Dentro» registra su ENTRADA ahora y abre la barrera.'
+                  : 'Con este estado NO se registra su entrada: queda en espera. Si ya está entrando, elige «Dentro».'}
+              </p>
             </div>
           </>
         ) : (
@@ -498,7 +505,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
         {error && <p className="error">{error}</p>}
         <div className="pie-modal">
           <button type="button" className="secundario" onClick={onCerrar}>Cancelar</button>
-          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Registrar'}</button>
+          <button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : (modo === 'servicio' ? serv.estado : datos.estado) === 'dentro' ? 'Registrar entrada' : 'Registrar en espera'}</button>
         </div>
       </form>
     </div>
