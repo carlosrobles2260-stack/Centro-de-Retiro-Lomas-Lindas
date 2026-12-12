@@ -8,7 +8,7 @@ import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
-import { normalizarDocumento, ocultarDocumento } from '../documento.js';
+import { normalizarDocumento, ocultarDocumento, esPasaporte } from '../documento.js';
 import { puede } from '../permisos.js';
 
 const router = Router();
@@ -156,7 +156,7 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
   // la garita la escribe del documento físico y queda verificada.
   let documentoNuevo = null;
   if (req.body?.documento !== undefined && String(req.body.documento).trim()) {
-    const d = normalizarDocumento(req.body.documento);
+    const d = normalizarDocumento(req.body.documento, { pasaporte: esPasaporte(req.body) });
     if (d.error) return res.status(400).json({ error: d.error });
     if (a.documento && d.valor !== a.documento) {
       return res.status(400).json({ error: 'Este invitado ya tiene una cédula registrada; si no coincide, avisa a la oficina.' });

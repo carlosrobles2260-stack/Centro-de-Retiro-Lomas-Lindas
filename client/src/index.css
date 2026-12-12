@@ -1861,3 +1861,7 @@ p.aviso-duplicado { margin-top: 6px; }
 .esperados-nombre { margin-bottom: 2px; }
 .esperados-falta { color: #b45309; font-weight: 600; font-size: 13px; }
 #esperados { scroll-margin-top: 72px; }
+
+/* Casilla «Es pasaporte» bajo el campo Documento */
+.mc-check-pasaporte { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 400; color: var(--texto-suave); }
+.mc-check-pasaporte input { width: auto; margin: 0; }

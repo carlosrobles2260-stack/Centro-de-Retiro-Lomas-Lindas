@@ -3,7 +3,7 @@ import db, { SQL, generarCodigo } from '../db.js';
 import { ah } from '../async.js';
 import { avisarLlegadaVisita } from '../avisoVisita.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
-import { normalizarDocumento } from '../documento.js';
+import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { responderLista } from '../paginar.js';
 
 const router = Router();
@@ -74,7 +74,7 @@ router.post('/', ah(async (req, res) => {
   // Visita de EMPRESA DE SERVICIO / INSTITUCIÓN (Edesur, Claro, Ayuntamiento…):
   // no va donde un propietario; se crea el registro al vuelo, sin propietario.
   if (!visitante_id && servicio && String(servicio.empresa || '').trim()) {
-    const docServ = normalizarDocumento(servicio.documento);
+    const docServ = normalizarDocumento(servicio.documento, { pasaporte: esPasaporte(servicio) });
     if (docServ.error) return res.status(400).json({ error: docServ.error });
     const empresa = String(servicio.empresa).trim();
     const persona = String(servicio.persona || '').trim();
@@ -96,7 +96,7 @@ router.post('/', ah(async (req, res) => {
   let documento = null;
   const docEntrada = req.body?.documento;
   if (docEntrada != null && String(docEntrada).trim()) {
-    const d = normalizarDocumento(docEntrada);
+    const d = normalizarDocumento(docEntrada, { pasaporte: esPasaporte(req.body) });
     if (d.error) return res.status(400).json({ error: d.error });
     documento = d.valor;
     await db.run("UPDATE visitantes SET documento = ? WHERE id = ? AND (documento IS NULL OR documento = '')", [documento, visitante_id]);

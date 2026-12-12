@@ -16,7 +16,7 @@
 //   muestra su invitación (no se duplica).
 import crypto from 'node:crypto';
 import db, { generarCodigo, hoyRD } from './db.js';
-import { normalizarDocumento } from './documento.js';
+import { normalizarDocumento, esPasaporte } from './documento.js';
 import { normalizarPlaca } from './acceso.js';
 import { normalizarNombre } from './datosInvitado.js';
 import { logoDataUrl, escape } from './credencial.js';
@@ -81,7 +81,7 @@ export async function registrarEnGrupo(token, body, ip) {
   const est = await estadoGrupo(g);
 
   // ¿Ya se registró con esta cédula? Se le muestra su invitación.
-  const doc = normalizarDocumento(body?.documento);
+  const doc = normalizarDocumento(body?.documento, { pasaporte: esPasaporte(body) });
   if (doc.error) return { status: 400, error: doc.error };
   if (!doc.valor) return { status: 400, error: 'Escribe tu cédula (si eres extranjero, toca «¿Eres extranjero?» y escribe tu pasaporte).' };
   const ya = await db.get('SELECT codigo FROM visitantes WHERE grupo_id = ? AND documento = ?', [g.id, doc.valor]);
@@ -251,6 +251,7 @@ export function paginaGrupoHTML(g, est) {
     if (r.vacio) { err.textContent = 'Escribe tu cédula (si eres extranjero, toca «¿Eres extranjero?» y escribe tu pasaporte).'; ced.focus(); return; }
     if (r.error) { err.textContent = r.error; ced.focus(); return; }
     var cuerpo = { documento: r.valor };
+    if (pasaporte) cuerpo.documento_tipo = 'pasaporte';
     var soloBuscar = !nom || (!nom.value.trim() && !(placa && placa.value.trim()) && !(aPie && aPie.checked));
     if (!soloBuscar) {
       var n = nom.value.replace(/\\s+/g, ' ').trim();

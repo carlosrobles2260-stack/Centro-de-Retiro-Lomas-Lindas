@@ -38,7 +38,7 @@ export default function Porton() {
   const [cedula, setCedula] = useState('');
   const [esPasaporte, setEsPasaporte] = useState(false);
   const [cedVerificada, setCedVerificada] = useState(false);
-  const revCedula = revisarDocumento(cedula);
+  const revCedula = revisarDocumento(cedula, { pasaporte: esPasaporte });
   const [guardando, setGuardando] = useState(false);
   const [errorConf, setErrorConf] = useState(null);
   async function confirmarEntrada() {
@@ -52,7 +52,7 @@ export default function Porton() {
       const cuerpo = aPie ? { a_pie: true } : { placa: limpia };
       if (c.max > 0) cuerpo.acompanantes = entraron;
       if (c.documento) cuerpo.documento_verificado = cedVerificada;
-      else if (!revCedula.vacio) cuerpo.documento = revCedula.valor;
+      else if (!revCedula.vacio) { cuerpo.documento = revCedula.valor; if (esPasaporte) cuerpo.documento_tipo = 'pasaporte'; }
       const conCedula = c.documento ? cedVerificada : !revCedula.vacio;
       await api.patch(`/acceso/${c.id}/confirmar-entrada`, cuerpo);
       const total = entraron + 1;

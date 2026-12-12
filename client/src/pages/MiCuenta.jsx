@@ -314,8 +314,10 @@ function ResumenInvitados({ lista }) {
   );
 }
 
-// Icono del documento de identidad: 🛂 si es pasaporte (lleva letras), 🪪 si es cédula.
-const iconoDocumento = (doc) => (/[a-z]/i.test(doc || '') ? '🛂' : '🪪');
+// Icono del documento de identidad: 🪪 si es cédula, 🛂 si es pasaporte.
+// La cédula se guarda como 000-0000000-0; cualquier otro formato es pasaporte
+// (algunos, como los de EE. UU., son solo números).
+const iconoDocumento = (doc) => (/^\d{3}-\d{7}-\d$/.test(String(doc || '').trim()) ? '🪪' : '🛂');
 
 // Nombre de un invitado o familiar con ✏️ para corregirlo (p. ej., el invitado
 // lo escribió incompleto al llenar sus datos).
@@ -407,7 +409,7 @@ function AcompanantesCorregibles({ ruta, valor, alGuardar }) {
 
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
-  const [form, setForm] = useState({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
+  const [form, setForm] = useState({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
   const [nuevo, setNuevo] = useState(null);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -441,7 +443,7 @@ function AutorizarInvitado() {
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
       setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono, fecha: r.fecha_visita || form.fecha_visita });
-      setForm({ nombre: '', documento: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
+      setForm({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
       cargar();
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
@@ -483,7 +485,8 @@ function AutorizarInvitado() {
           <div className="campo"><label htmlFor="inv-nombre">Nombre del invitado *</label>
             <NombreConContacto id="inv-nombre" value={form.nombre} onChange={(n) => set('nombre', n)} required
               onContacto={({ nombre, telefono }) => setForm((f) => ({ ...f, nombre: nombre || f.nombre, telefono: telefono || f.telefono }))} /></div>
-          <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
+          <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder={form.documento_tipo === 'pasaporte' ? 'Pasaporte' : 'Cédula'} />
+            <label className="mc-check-pasaporte"><input type="checkbox" checked={form.documento_tipo === 'pasaporte'} onChange={(e) => set('documento_tipo', e.target.checked ? 'pasaporte' : '')} /> 🛂 Es pasaporte (extranjero)</label></div>
         </div>
         <div className="fila">
           <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><input id="inv-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>

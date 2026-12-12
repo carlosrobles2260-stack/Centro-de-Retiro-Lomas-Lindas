@@ -386,6 +386,7 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
         if (r.error) { err.textContent = r.error; return; }
         if (r.aviso && !confirm('El último dígito de la cédula no cuadra. ¿Está bien escrita? Solo se puede guardar una vez.')) return;
         cuerpo.documento = r.valor;
+        if (pasaporte) cuerpo.documento_tipo = 'pasaporte';
       }
       if (placa) {
         if (aPie && aPie.checked) cuerpo.a_pie = true;

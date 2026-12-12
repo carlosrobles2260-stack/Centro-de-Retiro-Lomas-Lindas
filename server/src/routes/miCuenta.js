@@ -5,7 +5,7 @@ import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
 import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
-import { normalizarDocumento } from '../documento.js';
+import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { NOMBRE_PENDIENTE, normalizarNombre } from '../datosInvitado.js';
 
 const router = Router();
@@ -152,7 +152,7 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (!porWhatsapp && (!nombre || !String(nombre).trim())) {
     return res.status(400).json({ error: 'Falta el nombre del invitado: escríbelo arriba. Si no lo sabes, usa «Invitar por WhatsApp» y él mismo lo escribe.' });
   }
-  const doc = normalizarDocumento(documento);
+  const doc = normalizarDocumento(documento, { pasaporte: esPasaporte(req.body) });
   if (doc.error) return res.status(400).json({ error: doc.error });
   // Personas que vienen con el invitado (sin contarlo a él). Si pasa del tope
   // se avisa (antes se recortaba en silencio y el invitado quedaba con menos).

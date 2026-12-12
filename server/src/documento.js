@@ -4,13 +4,15 @@
 //   por eso un dígito verificador que no cuadra es un AVISO, no un rechazo.
 // - Pasaporte: letras y números (5 a 15), en mayúsculas.
 
+// Con { pasaporte: true } se acepta como pasaporte aunque solo tenga números
+// (p. ej., los de EE. UU. son 9 dígitos); sin eso, solo números = cédula.
 // → { valor, tipo: 'cedula' | 'pasaporte', verificador_ok } o { error }
-export function normalizarDocumento(entrada) {
+export function normalizarDocumento(entrada, { pasaporte = false } = {}) {
   const s = String(entrada ?? '').trim().toUpperCase();
   if (!s) return { valor: null };
   const digitos = s.replace(/\D/g, '');
-  if (!/[A-Z]/.test(s)) {
-    if (digitos.length !== 11) return { error: 'La cédula debe tener 11 números. Cópiala tal como sale en el carnet (los guiones no importan). Si es extranjero, escribe el pasaporte.' };
+  if (!pasaporte && !/[A-Z]/.test(s)) {
+    if (digitos.length !== 11) return { error: 'La cédula debe tener 11 números. Cópiala tal como sale en el carnet (los guiones no importan). Si es un pasaporte, marca que es pasaporte y escríbelo tal cual.' };
     return {
       valor: `${digitos.slice(0, 3)}-${digitos.slice(3, 10)}-${digitos.slice(10)}`,
       tipo: 'cedula',
@@ -41,3 +43,6 @@ export function ocultarDocumento(doc) {
   if (/^\d{3}-\d{7}-\d$/.test(s)) return `•••-•••${s.slice(8)}`;
   return s.length > 4 ? '•'.repeat(s.length - 4) + s.slice(-4) : s;
 }
+
+// ¿El formulario indicó que el documento es un pasaporte? (campo documento_tipo)
+export const esPasaporte = (cuerpo) => String(cuerpo?.documento_tipo || '').toLowerCase() === 'pasaporte';

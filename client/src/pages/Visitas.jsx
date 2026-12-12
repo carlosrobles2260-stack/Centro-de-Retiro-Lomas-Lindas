@@ -9,6 +9,9 @@ import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
 
+// Documento ya guardado: la cédula va como 000-0000000-0; lo demás es pasaporte.
+const tipoDe = (doc) => (doc && !/^\d{3}-\d{7}-\d$/.test(String(doc).trim()) ? 'pasaporte' : '');
+
 const ESTADOS = [
   { valor: 'pendiente', label: 'Pendiente' },
   { valor: 'autorizada', label: 'Autorizada' },
@@ -343,9 +346,10 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
     estado: 'pendiente',
     placa: visitantePre?.placa_vehiculo || '',
     documento: visitantePre?.documento || '',
+    documento_tipo: tipoDe(visitantePre?.documento),
   });
-  const revDoc = revisarDocumento(datos.documento);
-  const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', placa: '', motivo: '', estado: 'dentro' });
+  const revDoc = revisarDocumento(datos.documento, { pasaporte: datos.documento_tipo === 'pasaporte' });
+  const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', documento_tipo: '', placa: '', motivo: '', estado: 'dentro' });
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -356,7 +360,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
 
   function elegirVisitante(id) {
     const v = visitantes.find((x) => String(x.id) === String(id));
-    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '', documento: v?.documento || '' }));
+    setDatos((d) => ({ ...d, visitante_id: id, propietario_id: v?.propietario_id || d.propietario_id, placa: v?.placa_vehiculo || '', documento: v?.documento || '', documento_tipo: tipoDe(v?.documento) }));
   }
   const setS = (k, v) => setServ((s) => ({ ...s, [k]: v }));
 
@@ -369,7 +373,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
         if (!serv.empresa.trim()) { setError('Indica la empresa o institución.'); return; }
         setGuardando(true);
         r = await api.post('/visitas', {
-          servicio: { empresa: serv.empresa.trim(), persona: serv.persona.trim(), documento: serv.documento.trim(), placa: serv.placa.trim(), motivo: serv.motivo.trim() },
+          servicio: { empresa: serv.empresa.trim(), persona: serv.persona.trim(), documento: serv.documento.trim(), documento_tipo: serv.documento_tipo, placa: serv.placa.trim(), motivo: serv.motivo.trim() },
           motivo: serv.motivo.trim(),
           estado: serv.estado,
         });
@@ -433,10 +437,12 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
               <label>Cédula o pasaporte (recomendado)</label>
               <input value={datos.documento} placeholder="000-0000000-0" autoComplete="off" maxLength={20}
                 onChange={(e) => setDatos((d) => ({ ...d, documento: e.target.value }))} />
+              <label className="mc-check-pasaporte"><input type="checkbox" checked={datos.documento_tipo === 'pasaporte'}
+                onChange={(e) => setDatos((d) => ({ ...d, documento_tipo: e.target.checked ? 'pasaporte' : '' }))} /> 🛂 Es pasaporte (extranjero)</label>
               {!revDoc.vacio && (revDoc.error || revDoc.aviso) && <p style={{ fontSize: 13, color: '#b45309', margin: '4px 0 0' }}>⚠ {revDoc.error || revDoc.aviso}</p>}
             </div>
             <div className="campo">
-              <label>Placa del vehículo (si llegó en auto)</label>
+              <label>Placa del vehículo (si llegó en vehículo)</label>
               <input value={datos.placa} placeholder="Ej.: A123456 · vacío = a pie" autoCapitalize="characters" maxLength={12}
                 onChange={(e) => setDatos((d) => ({ ...d, placa: e.target.value.toUpperCase() }))} />
             </div>
@@ -469,7 +475,8 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
               <input value={serv.persona} placeholder="Nombre de quien llega" onChange={(e) => setS('persona', e.target.value)} />
             </div>
             <div className="fila">
-              <div className="campo"><label>Cédula (opcional)</label><input value={serv.documento} onChange={(e) => setS('documento', e.target.value)} /></div>
+              <div className="campo"><label>Cédula o pasaporte (opcional)</label><input value={serv.documento} onChange={(e) => setS('documento', e.target.value)} />
+                <label className="mc-check-pasaporte"><input type="checkbox" checked={serv.documento_tipo === 'pasaporte'} onChange={(e) => setS('documento_tipo', e.target.checked ? 'pasaporte' : '')} /> 🛂 Es pasaporte</label></div>
               <div className="campo"><label>Placa del vehículo (opcional)</label><input value={serv.placa} onChange={(e) => setS('placa', e.target.value)} /></div>
             </div>
             <div className="campo">

@@ -9,7 +9,7 @@
 // - Invitación enviada por WhatsApp (nombre_pendiente = 1): el invitado debe
 //   escribir su nombre primero; hasta entonces no hay QR ni entrada.
 import db from './db.js';
-import { normalizarDocumento } from './documento.js';
+import { normalizarDocumento, esPasaporte } from './documento.js';
 import { normalizarPlaca } from './acceso.js';
 
 const TIPOS_PERMITIDOS = ['invitado', 'familiar'];
@@ -83,7 +83,7 @@ export async function guardarDatosInvitado(codigo, body, ip) {
   const doc = String(body?.documento ?? '').trim();
   if (doc) {
     if (!estado.puede_cedula) return { status: 409, error: 'Tu cédula ya está registrada. Si hay un error, avisa a quien te invitó.' };
-    const d = normalizarDocumento(doc);
+    const d = normalizarDocumento(doc, { pasaporte: esPasaporte(body) });
     if (d.error) return { status: 400, error: d.error };
     cambios.documento = d.valor;
   }
