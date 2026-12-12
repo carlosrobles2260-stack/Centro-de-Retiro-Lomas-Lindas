@@ -133,3 +133,39 @@ export async function guardarDatosInvitado(codigo, body, ip) {
   if (!r.changes) return { status: 409, error: 'Tus datos ya estaban registrados. Actualiza la página para ver tu código.' };
   return { status: 200, ok: true };
 }
+
+// POST /credencial/:codigo/borrador  { nombre?, telefono? }
+// Mientras el invitado escribe (aunque no termine), se guarda su nombre como
+// borrador y su WhatsApp, para que quien lo invitó sepa quién es y pueda
+// llamarle. No cambia nada más: sigue sin código hasta completar sus datos.
+export async function guardarBorrador(codigo, body, ip) {
+  if (!contar('borip:' + ip, MAX_POR_IP * 6) || !contar('bor:' + codigo, MAX_POR_ENLACE * 5)) {
+    return { status: 429, error: 'Demasiados intentos. Espera unos minutos.' };
+  }
+  const v = await db.get("SELECT id, nombre_pendiente, telefono FROM visitantes WHERE codigo = ? AND tipo = 'invitado'", [codigo]);
+  if (!v) return { status: 404, error: 'Credencial no encontrada.' };
+  const cambios = {};
+  if (Number(v.nombre_pendiente) === 1 && body?.nombre !== undefined) {
+    const s = String(body.nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    // Solo letras y espacios (lo que va escribiendo); lo demás se ignora.
+    if (s.length >= 2 && /\p{L}/u.test(s) && !/[<>{}\[\]\\/@#$%^*=_|~`\d]/.test(s)) cambios.nombre_borrador = s;
+  }
+  if (!v.telefono && String(body?.telefono ?? '').trim()) {
+    const t = normalizarTelefono(body.telefono);
+    if (!t.error && t.valor) cambios.telefono = t.valor;
+  }
+  const campos = Object.keys(cambios);
+  if (!campos.length) return { status: 200, ok: true };
+  await db.run(`UPDATE visitantes SET ${campos.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...campos.map((c) => cambios[c]), v.id]);
+  return { status: 200, ok: true };
+}
+
+// POST /credencial/:codigo/abierto -> el invitado abrió su enlace. Lo envía el
+// propio navegador (la vista previa de WhatsApp no lo hace, y «Ver» del
+// portal tampoco, porque va dentro de un recuadro). Solo la primera vez.
+export async function marcarAbierto(codigo) {
+  await db.run(
+    "UPDATE visitantes SET abierto_en = ? WHERE codigo = ? AND tipo = 'invitado' AND abierto_en IS NULL",
+    [new Date().toISOString(), codigo]
+  );
+}

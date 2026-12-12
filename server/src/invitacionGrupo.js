@@ -163,7 +163,7 @@ export function paginaGrupoHTML(g, est) {
   .datos h2 { font-size: 16px; color: #1f2a24; margin: 0 0 4px; }
   .datos p { font-size: 13px; color: #5d6b63; margin: 0 0 6px; }
   .datos label { display: block; font-size: 13px; font-weight: 700; color: #1f2a24; margin: 12px 0 4px; }
-  .datos input[type=text] { width: 100%; box-sizing: border-box; font-size: 19px; font-weight: 700; padding: 10px; border: 1px solid #b9cfc2; border-radius: 10px; }
+  .datos input[type=text], .datos input[type=tel] { width: 100%; box-sizing: border-box; font-size: 19px; font-weight: 700; padding: 10px; border: 1px solid #b9cfc2; border-radius: 10px; }
   .datos #cedula, .datos #placa { text-transform: uppercase; letter-spacing: 1px; }
   .chk { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; margin-top: 8px !important; }
   .chk input { width: 20px; height: 20px; }

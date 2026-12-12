@@ -141,6 +141,29 @@ app.post('/credencial/:codigo/datos', async (req, res) => {
   }
 });
 
+// Lo que el invitado va escribiendo (nombre, WhatsApp) y cuándo abrió el enlace.
+app.post('/credencial/:codigo/borrador', async (req, res) => {
+  try {
+    const { guardarBorrador } = await import('./datosInvitado.js');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+    const r = await guardarBorrador(String(req.params.codigo), req.body || {}, ip);
+    res.status(r.status).json(r.ok ? { ok: true } : { error: r.error });
+  } catch (e) {
+    console.error('Borrador del invitado:', e);
+    res.status(500).json({ error: 'No se pudo guardar.' });
+  }
+});
+app.post('/credencial/:codigo/abierto', async (req, res) => {
+  try {
+    const { marcarAbierto } = await import('./datosInvitado.js');
+    await marcarAbierto(String(req.params.codigo));
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Enlace abierto:', e);
+    res.status(500).json({ error: 'No se pudo anotar.' });
+  }
+});
+
 // ===== Invitación para varios (v152, ver invitacionGrupo.js) =====
 // Un solo enlace para un grupo: cada persona escribe sus datos y recibe su QR.
 app.get('/inv/:token', async (req, res) => {

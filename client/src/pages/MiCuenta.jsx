@@ -319,6 +319,17 @@ function ResumenInvitados({ lista }) {
 // Icono del documento de identidad: 🪪 si es cédula, 🛂 si es pasaporte.
 // La cédula se guarda como 000-0000000-0; cualquier otro formato es pasaporte
 // (algunos, como los de EE. UU., son solo números).
+// «hoy a las 1:30 p. m.», «ayer a las …» o «el 10 dic. a las …» (hora de RD).
+function cuandoFue(iso) {
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime())) return '';
+  const zona = { timeZone: 'America/Santo_Domingo' };
+  const dia = (d) => d.toLocaleDateString('en-CA', zona);
+  const hora = f.toLocaleTimeString('es-DO', { ...zona, hour: 'numeric', minute: '2-digit' });
+  const ayer = new Date(Date.now() - 86400000);
+  const cual = dia(f) === dia(new Date()) ? 'hoy' : dia(f) === dia(ayer) ? 'ayer' : `el ${f.toLocaleDateString('es-DO', { ...zona, day: 'numeric', month: 'short' })}`;
+  return `${cual} a las ${hora}`;
+}
 const iconoDocumento = (doc) => (/^\d{3}-\d{7}-\d$/.test(String(doc || '').trim()) ? '🪪' : '🛂');
 
 // Nombre de un invitado o familiar con ✏️ para corregirlo (p. ej., el invitado
@@ -515,8 +526,16 @@ function AutorizarInvitado() {
     <div key={v.id} className="mc-inv-item">
       <div className="mc-inv-datos">
         {Number(v.nombre_pendiente) === 1
-          ? <strong className="mc-inv-pendiente">{v.para_quien ? `📲 Para ${v.para_quien}` : '📲 Invitación enviada'} · esperando sus datos</strong>
+          ? <strong className="mc-inv-pendiente">{v.para_quien ? `📲 Para ${v.para_quien}` : v.nombre_borrador ? `📲 ${v.nombre_borrador}` : '📲 Invitación enviada'} · esperando sus datos</strong>
           : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
+        {/* ¿Abrió el enlace? ¿Empezó a escribir? Así sabe si llamarle. */}
+        {sinAbrir(v) && (
+          <span className="mc-inv-abierto">
+            {v.nombre_borrador
+              ? `✍️ Empezó a llenar sus datos y no terminó${v.para_quien && v.para_quien !== v.nombre_borrador ? ` (escribió «${v.nombre_borrador}»)` : ''}`
+              : v.abierto_en ? `👀 Abrió el enlace ${cuandoFue(v.abierto_en)}, pero no ha escrito nada` : '📭 Todavía no abre el enlace'}
+          </span>
+        )}
         {/* Las etiquetas van en su propia línea, separadas del nombre. */}
         <div className="mc-inv-etiquetas">
             <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
@@ -538,16 +557,16 @@ function AutorizarInvitado() {
               <a className="boton-llamar" href={`tel:${String(v.telefono).startsWith('+') ? v.telefono : '+' + (numeroWhatsApp(v.telefono) || String(v.telefono).replace(/\D/g, ''))}`}>📞 Llamar</a>
               <button type="button" className="enlace" onClick={() => cambiarTelefono(v)} aria-label="Cambiar su WhatsApp">✏️</button>
             </>
-          ) : sinAbrir(v) && !v.para_quien ? (
+          ) : sinAbrir(v) && !v.para_quien && !v.nombre_borrador ? (
             <button type="button" className="enlace" onClick={() => cambiarTelefono(v)}>✏️ Anotar a quién se la mandaste</button>
           ) : (
             <button type="button" className="enlace" onClick={() => cambiarTelefono(v)}>➕ Agregar su WhatsApp</button>
           )}
-          {sinAbrir(v) && v.para_quien && !v.telefono && (
+          {sinAbrir(v) && (v.para_quien || v.nombre_borrador) && !v.telefono && (
             <button type="button" className="enlace" onClick={() => cambiarTelefono(v)} aria-label="Cambiar a quién se la mandaste">✏️ Cambiar nombre</button>
           )}
           {/* ¿No recuerda a quién se la mandó? El código va en el enlace del mensaje. */}
-          {sinAbrir(v) && !v.para_quien && (
+          {sinAbrir(v) && !v.para_quien && !v.nombre_borrador && (
             <button type="button" className="enlace" onClick={() => buscarEnWhatsApp(v)}>🔍 ¿No recuerdas a quién? Búscala en WhatsApp</button>
           )}
         </div>

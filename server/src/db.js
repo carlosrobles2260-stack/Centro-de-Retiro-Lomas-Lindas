@@ -923,6 +923,14 @@ if (!(await tieneColumna('visitantes', 'nombre_pendiente'))) {
 if (!(await tieneColumna('visitantes', 'para_quien'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN para_quien TEXT');
 }
+// Lo que el invitado va escribiendo en su enlace antes de terminar (nombre) y
+// cuándo lo abrió: el propietario sabe quién es y a quién llamar.
+if (!(await tieneColumna('visitantes', 'nombre_borrador'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN nombre_borrador TEXT');
+}
+if (!(await tieneColumna('visitantes', 'abierto_en'))) {
+  await db.exec(`ALTER TABLE visitantes ADD COLUMN abierto_en ${client === 'postgres' ? 'TIMESTAMPTZ' : 'TEXT'}`);
+}
 // Día de la visita del invitado (aaaa-mm-dd). Su QR fijo vale solo ese día.
 // Vacío (invitaciones anteriores): el QR que se ve vale solo el día en que se abre.
 if (!(await tieneColumna('visitantes', 'fecha_visita'))) {

@@ -87,7 +87,7 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   .datos h2 { font-size: 16px; color: #1f2a24; margin: 0 0 4px; }
   .datos p { font-size: 13px; color: #5d6b63; margin: 0 0 10px; }
   .datos label { display: block; font-size: 13px; font-weight: 700; color: #1f2a24; margin: 10px 0 4px; }
-  .datos input[type=text] { width: 100%; box-sizing: border-box; font-size: 20px; font-weight: 700; letter-spacing: 1px; padding: 10px; border: 1px solid #b9cfc2; border-radius: 10px; text-transform: uppercase; }
+  .datos input[type=text], .datos input[type=tel] { width: 100%; box-sizing: border-box; font-size: 20px; font-weight: 700; letter-spacing: 1px; padding: 10px; border: 1px solid #b9cfc2; border-radius: 10px; text-transform: uppercase; }
   .datos .chk { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 8px; }
   .datos .chk input { width: 20px; height: 20px; }
   .datos .enlace { background: none; border: 0; color: #2f6e4f; text-decoration: underline; font-size: 13px; padding: 4px 0; cursor: pointer; }
@@ -95,7 +95,7 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   .datos .aviso.mal { color: #b45309; } .datos .aviso.bien { color: #2f6e4f; }
   .datos button.guardar { width: 100%; margin-top: 14px; background: #2f6e4f; color: #fff; border: 0; border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 800; }
   .datos .error { color: #b02020; font-weight: 700; font-size: 14px; margin-top: 10px; }
-  .datos input#nombre { text-transform: none; letter-spacing: 0; }
+  .datos input#nombre, .datos input#telefono { text-transform: none; letter-spacing: 0; }
   .invitado { font-size: 20px; font-weight: 800; color: #1f2a24; margin: 6px 0 4px; }
   .paso { background: #fff7e6; color: #7a4a00; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; margin-top: 12px; }
   .listos { margin-top: 10px; background: #e8f3ec; color: #2f6e4f; border-radius: 12px; padding: 8px; font-weight: 700; font-size: 14px; }
@@ -299,13 +299,19 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
   const cod = encodeURIComponent(v.codigo || '');
   // Ya completó sus datos y aún no entra: solo puede corregir la placa.
   const soloPlaca = datos.listo && !datos.puede_cedula;
+  // Su WhatsApp: con invitación sin nombre va junto al nombre (se guarda al
+  // escribirlo, aunque no termine); si no, al final.
+  const campoTel = !soloPlaca && !v.telefono ? `
+      <label for="telefono">📱 Tu WhatsApp (opcional)</label>
+      <input type="tel" id="telefono" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 809-555-0123" />
+      <p style="margin:4px 0 0">Para que quien te invitó pueda avisarte si algo cambia.</p>` : '';
   return `${soloPlaca ? '<div class="listos">✓ Tus datos están listos para entrar</div><details class="otra-placa"><summary>🚗 ¿Vienes en otro vehículo? Toca aquí</summary>' : ''}
   <form class="datos" id="datos" autocomplete="off">
     <h2>${soloPlaca ? '🚗 ¿Vienes en otro vehículo?' : datos.falta_nombre ? '📝 Tus datos' : obligatorio ? '📝 Tus datos para recibir el código' : '📝 Completa tus datos para entrar más rápido'}</h2>
     <p>${soloPlaca ? 'Puedes corregir la placa hasta que entres.' : 'Así la garita solo los compara al llegar y entras más rápido.'}</p>
     ${datos.falta_nombre ? `
       <label for="nombre">👤 Tu nombre y apellido</label>
-      <input type="text" id="nombre" autocomplete="name" maxlength="80" placeholder="Ej.: Juan Pérez" />` : ''}
+      <input type="text" id="nombre" autocomplete="name" maxlength="80" placeholder="Ej.: Juan Pérez" />${campoTel}` : ''}
     ${datos.puede_cedula ? `
       <label for="cedula" id="lbl-cedula">🪪 Tu cédula</label>
       <input type="text" id="cedula" inputmode="numeric" maxlength="20" placeholder="000-0000000-0" />
@@ -317,10 +323,7 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
       <label for="placa">🚗 Placa del vehículo en que vienes</label>
       <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" value="${escape(v.placa_vehiculo || '')}" />
       <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
-    ${!soloPlaca && !v.telefono ? `
-      <label for="telefono">📱 Tu WhatsApp (opcional)</label>
-      <input type="tel" id="telefono" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 809-555-0123" />
-      <p style="margin:4px 0 0">Para que quien te invitó pueda avisarte si algo cambia.</p>` : ''}
+    ${!datos.falta_nombre ? campoTel : ''}
     <div class="error" id="error-datos"></div>
     <button type="submit" class="guardar" id="guardar">${soloPlaca ? 'Cambiar placa' : 'Guardar mis datos'}</button>
   </form>${soloPlaca ? '</details>' : ''}
@@ -363,6 +366,25 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
       });
     }
     if (aPie) aPie.addEventListener('change', function () { placa.disabled = aPie.checked; if (aPie.checked) placa.value = ''; });
+    // Mientras escribe su nombre o su WhatsApp se guardan como borrador, para
+    // que quien lo invitó sepa quién es aunque no termine (no da el código).
+    var telB = document.getElementById('telefono'), espera = null;
+    function borrador() {
+      var c = {};
+      if (nom && nom.value.trim()) c.nombre = nom.value;
+      if (telB && telB.value.replace(/\\D/g, '').length >= 10) c.telefono = telB.value;
+      if (!c.nombre && !c.telefono) return;
+      try { fetch('/credencial/${cod}/borrador', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c), keepalive: true }); } catch (e) {}
+    }
+    [nom, telB].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(borrador, 1500); });
+      el.addEventListener('change', borrador);
+    });
+    // Abrió el enlace (no cuenta «Ver» del portal: va dentro de un recuadro).
+    if (${datos.falta_nombre ? 'true' : 'false'} && window.top === window.self) {
+      try { fetch('/credencial/${cod}/abierto', { method: 'POST', keepalive: true }); } catch (e) {}
+    }
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
       var cuerpo = {};
