@@ -117,6 +117,17 @@ export async function estaDentro(tipo, sujetoId) {
   return r?.direccion === 'entrada';
 }
 
+// Dentro por CUALQUIER vía: el Portón (accesos) o el registro manual de la
+// garita (visitas «dentro»). Así nadie entra ni sale dos veces por usar las
+// dos vías.
+export async function visitasGaritaDentro(visitanteId) {
+  return db.all("SELECT id, fecha_entrada FROM visitas WHERE visitante_id = ? AND estado = 'dentro' ORDER BY id DESC", [visitanteId]);
+}
+export async function estaDentroTodo(tipo, sujetoId) {
+  if (await estaDentro(tipo, sujetoId)) return true;
+  return tipo === 'visitante' && (await visitasGaritaDentro(sujetoId)).length > 0;
+}
+
 // Prueba manual de un brazo (para verificar el cableado del relé).
 export async function probarBarrera(punto = 'entrada') {
   return abrirBarrera('prueba', punto);
@@ -238,11 +249,24 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     const e = new Error('El invitado aún no ha escrito su nombre en la credencial. Pídele que abra su enlace y complete sus datos.'); e.code = 'inactivo'; throw e;
   }
 
-  const dentro = await estaDentro(pase.tipo, sujeto.id);
+  // Si entró por el registro manual de la garita, escanear ahora es su SALIDA.
+  const garitaDentro = pase.tipo === 'visitante' ? await visitasGaritaDentro(sujeto.id) : [];
+  const dentro = (await estaDentro(pase.tipo, sujeto.id)) || garitaDentro.length > 0;
   // Pase fijo del invitado (captura o papel): vale solo su día y para entrar
   // una vez. Para SALIR siempre vale, aunque ya sea otro día.
   if (pase.dia) revisarPaseDia(pase, sujeto, dentro, punto);
   const direccion = dentro ? 'salida' : 'entrada';
+  // La misma persona con otra ficha (misma cédula) que ya está dentro: no
+  // entra dos veces (se revisa antes de abrir la barrera).
+  if (pase.tipo === 'visitante' && direccion === 'entrada' && String(sujeto.documento || '').trim()) {
+    const otras = await db.all('SELECT id, nombre FROM visitantes WHERE documento = ? AND id <> ?', [String(sujeto.documento).trim(), sujeto.id]);
+    for (const o of otras) {
+      if (await estaDentroTodo('visitante', o.id)) {
+        const e = new Error(`${sujeto.nombre} ya está dentro con otro registro (${o.nombre}, misma cédula). No se registra dos veces. Si ya se fue sin escanear, márcale la salida en «Personas dentro» › «Marcar salida» y vuelve a escanear.`);
+        e.code = 'reuso'; throw e;
+      }
+    }
+  }
 
   // Brazo a abrir: el que indique el escáner (su carril) o, por defecto, la dirección.
   const puntoFinal = punto || direccion;
@@ -290,6 +314,11 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [pase.tipo, sujeto.id, pase.codigo, direccion, pase.jti || null, barrera, registradoPor, acompanantes, placaDeclarada, documento]
   );
+  // Salió: se cierra también su visita de la garita (si entró por ahí).
+  if (direccion === 'salida' && garitaDentro.length) {
+    const ahora = new Date().toISOString();
+    for (const v of garitaDentro) await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [ahora, v.id]);
+  }
 
   // Empleado del propietario: también sus dependientes (pueden entrar con él).
   const dependientes = pase.tipo === 'empleado'
@@ -371,7 +400,7 @@ function revisarPaseDia(pase, sujeto, dentro, punto) {
 export async function estadoSujeto(tipo, codigo) {
   const sujeto = await resolverSujeto(tipo, codigo);
   if (!sujeto) return null;
-  const dentro = await estaDentro(tipo, sujeto.id);
+  const dentro = await estaDentroTodo(tipo, sujeto.id);
   return { tipo, id: sujeto.id, nombre: sujeto.nombre, dentro, sugerido: dentro ? 'salida' : 'entrada' };
 }
 

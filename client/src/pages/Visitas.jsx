@@ -344,7 +344,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
     propietario_id: visitantePre?.propietario_id || '',
     motivo: '',
     autorizado_por: visitantePre?.propietario_nombre || '',
-    estado: 'pendiente',
+    estado: 'dentro', // la invitación del propietario ya es su autorización
     placa: visitantePre?.placa_vehiculo || '',
     documento: visitantePre?.documento || '',
     documento_tipo: tipoDe(visitantePre?.documento),

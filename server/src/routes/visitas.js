@@ -5,7 +5,7 @@ import { avisarLlegadaVisita } from '../avisoVisita.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { responderLista } from '../paginar.js';
-import { revisarEntradaManual, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
+import { revisarEntradaManual, revisarDoble, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
 
 const router = Router();
 
@@ -98,9 +98,12 @@ router.post('/', ah(async (req, res) => {
   // no inventa visitas de un propietario. La visita queda a nombre de quien
   // invitó, no de otro propietario.
   if (!servicioNuevo) {
-    const v = await db.get('SELECT id, nombre, tipo, propietario_id, fecha_visita, nombre_pendiente FROM visitantes WHERE id = ?', [visitante_id]);
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, fecha_visita, nombre_pendiente, documento FROM visitantes WHERE id = ?', [visitante_id]);
     const aviso = revisarEntradaManual(v);
     if (aviso) return res.status(v ? 409 : 404).json({ error: aviso });
+    // Nadie entra dos veces (ni por el Portón y la garita a la vez).
+    const doble = await revisarDoble(v);
+    if (doble) return res.status(409).json({ error: doble });
     if (SOLO_DEL_PROPIETARIO.includes(v.tipo) && v.propietario_id) propietario_id = v.propietario_id;
   }
 
@@ -122,8 +125,8 @@ router.post('/', ah(async (req, res) => {
   }
 
   const info = await db.run(
-    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por, placa, documento)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitas (visitante_id, propietario_id, motivo, autorizado_por, notas, estado, registrado_por, placa, documento, fecha_entrada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       visitante_id,
       propietario_id ?? null,
@@ -134,6 +137,7 @@ router.post('/', ah(async (req, res) => {
       req.usuario?.id ?? null,
       placa,
       documento,
+      (estado ?? 'pendiente') === 'dentro' ? new Date().toISOString() : null,
     ]
   );
   // Si la visita entra directamente (escaneo en el portón), abre el brazo y
@@ -154,6 +158,15 @@ router.patch('/:id/estado', ah(async (req, res) => {
   }
   const visita = await db.get('SELECT * FROM visitas WHERE id = ?', [req.params.id]);
   if (!visita) return res.status(404).json({ error: 'No encontrada' });
+  // Dos guardias (o dos toques) sobre la misma visita: no se repite.
+  if (visita.estado === estado) {
+    return res.status(409).json({ error: 'Esta visita ya estaba así: no se registra dos veces. Actualiza la página para ver la lista al día.' });
+  }
+  if (estado === 'dentro') {
+    const v = await db.get('SELECT id, nombre, documento FROM visitantes WHERE id = ?', [visita.visitante_id]);
+    const doble = v ? await revisarDoble(v, { excluirVisita: visita.id, soloDentro: true }) : null;
+    if (doble) return res.status(409).json({ error: doble });
+  }
 
   // Sellos de tiempo automáticos según el estado.
   let fecha_entrada = visita.fecha_entrada;

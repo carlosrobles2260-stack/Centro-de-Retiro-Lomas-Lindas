@@ -1,7 +1,7 @@
 // Invitados esperados HOY que todavía no han entrado (panel y garita).
 // - Invitaciones de los propietarios para hoy (también las de «Invitar a
 //   varios»): fecha_visita = hoy, o sin fecha y creadas hoy.
-// - Visitas viejas de la garita que siguen «pendientes».
+// - Visitas de hoy de la garita que siguen «pendientes» (sin repetir a nadie).
 // Quien ya entró hoy (por el Portón con QR o por la garita) deja de contarse.
 // Cada persona cuenta con sus acompañantes.
 import db, { SQL, hoyRD } from './db.js';
@@ -43,7 +43,7 @@ export async function personasEntraronHoy(hoy = hoyRD()) {
  */
 export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = {}) {
   const entraron = await entraronHoy(hoy);
-  const invitados = (await db.all(
+  const invitadosHoy = (await db.all(
     `SELECT v.id, v.nombre, v.documento, v.placa_vehiculo, v.acompanantes, v.datos_invitado_en,
             v.nombre_pendiente, v.propietario_id, v.grupo_id
        FROM visitantes v
@@ -51,13 +51,41 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
         AND (substr(v.fecha_visita, 1, 10) = ? OR (v.fecha_visita IS NULL AND ${SQL.diaRD('v.creado_en')} = ?))`,
     [hoy, hoy]
   )).filter((v) => !entraron.has(Number(v.id)));
+  // Si entró con otra ficha (misma cédula), tampoco se espera.
+  const idsEntraron = [...entraron];
+  const cedulasDentro = new Set(idsEntraron.length
+    ? (await db.all(`SELECT documento FROM visitantes WHERE id IN (${enLista(idsEntraron)}) AND documento IS NOT NULL`, idsEntraron))
+      .map((f) => String(f.documento).trim()).filter(Boolean)
+    : []);
+  // Misma persona con dos invitaciones (misma cédula): se cuenta una sola vez.
+  const cedulasVistas = new Set();
+  const invitados = invitadosHoy.filter((v) => {
+    const doc = String(v.documento || '').trim();
+    if (!doc) return true;
+    if (cedulasDentro.has(doc) || cedulasVistas.has(doc)) return false;
+    cedulasVistas.add(doc);
+    return true;
+  });
 
-  // Visitas viejas de la garita aún pendientes (registro manual).
-  const pendientes = await db.all(
+  // Visitas de hoy de la garita aún pendientes (registro manual). La misma
+  // persona no sale dos veces: si ya está por su invitación (misma ficha o
+  // misma cédula), si ya entró, o si tiene dos visitas pendientes.
+  const yaListados = new Set(invitados.map((v) => Number(v.id)));
+  const cedulas = new Set(invitados.map((v) => String(v.documento || '').trim()).filter(Boolean));
+  const pendientes = (await db.all(
     `SELECT vi.id AS visita_id, v.id, v.nombre, v.documento, v.placa_vehiculo, vi.propietario_id
        FROM visitas vi JOIN visitantes v ON v.id = vi.visitante_id
-      WHERE vi.estado = 'pendiente'`
-  );
+      WHERE vi.estado = 'pendiente' AND ${SQL.diaRD('vi.creado_en')} = ?
+      ORDER BY vi.id`,
+    [hoy]
+  )).filter((v) => {
+    const id = Number(v.id);
+    const doc = String(v.documento || '').trim();
+    if (yaListados.has(id) || entraron.has(id) || (doc && cedulas.has(doc))) return false;
+    yaListados.add(id);
+    if (doc) cedulas.add(doc);
+    return true;
+  });
 
   const total = invitados.reduce((n, v) => n + 1 + (Number(v.acompanantes) || 0), 0) + pendientes.length;
   if (!detalle) return { total };
