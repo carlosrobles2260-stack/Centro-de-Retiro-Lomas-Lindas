@@ -38,12 +38,14 @@ function hace(ts) {
 }
 
 // Botón «Activar notificaciones en este celular».
-export function ActivarNotificaciones({ compacto = false }) {
+// alCambiar(estado): avisa al panel de la campana para colocarlo arriba o al final.
+export function ActivarNotificaciones({ compacto = false, alCambiar }) {
   const [estado, setEstado] = useState('cargando');
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState(null);
 
   useEffect(() => { estadoPush().then(setEstado); }, []);
+  useEffect(() => { alCambiar?.(estado); }, [estado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function activar() {
     setOcupado(true); setMsg(null);
@@ -96,6 +98,12 @@ export function ActivarNotificaciones({ compacto = false }) {
 export default function Avisos({ irVista }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState({ avisos: [], sin_leer: 0 });
+  // ¿La opción de notificaciones va arriba (falta activarlas)? Se decide al
+  // abrir la campana y no se mueve mientras esté abierta (si se activa ahí,
+  // el «Listo» se ve en el mismo sitio).
+  const [arriba, setArriba] = useState(null);
+  const alCambiarPush = (e) => { if (e !== 'cargando') setArriba((a) => a ?? (e === 'inactivo' && !(esIOS() && !esInstalada()))); };
+  useEffect(() => { if (!abierto) setArriba(null); }, [abierto]);
   const caja = useRef(null);
   const navegar = useNavigate();
 
@@ -134,6 +142,7 @@ export default function Avisos({ irVista }) {
     api.post('/avisos/leer-todos').catch(() => {});
   }
 
+  const porActivar = arriba === true;
   return (
     <div className="av" ref={caja}>
       <button type="button" className="av-campana" aria-label={`Avisos${datos.sin_leer ? `: ${datos.sin_leer} sin leer` : ''}`} onClick={() => setAbierto((v) => !v)}>
@@ -147,6 +156,10 @@ export default function Avisos({ irVista }) {
             {datos.sin_leer > 0 && <button type="button" className="av-link" onClick={leerTodos}>Marcar todo como leído</button>}
           </div>
           <div className="av-lista">
+            {/* Notificaciones: si faltan por activar, la invitación va arriba;
+                si ya están activas (o no se pueden), al final y discreta. Antes
+                era un pie fijo que ocupaba espacio y tapaba los avisos. */}
+            {porActivar && <div className="av-push-arriba"><ActivarNotificaciones compacto alCambiar={alCambiarPush} /></div>}
             {datos.avisos.length === 0 ? (
               <p className="av-vacio">No tienes avisos por ahora.</p>
             ) : datos.avisos.map((a) => (
@@ -164,8 +177,8 @@ export default function Avisos({ irVista }) {
                 </span>
               </div>
             ))}
+            {!porActivar && <div className="av-push-final"><ActivarNotificaciones compacto alCambiar={alCambiarPush} /></div>}
           </div>
-          <div className="av-pie"><ActivarNotificaciones compacto /></div>
         </div>
       )}
     </div>

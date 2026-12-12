@@ -1071,7 +1071,10 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .av-txt small { color: #8a978f; font-size: 12px; margin-top: 2px; }
 .av-item { cursor: pointer; box-sizing: border-box; }
 .av-txt .av-ver { align-self: flex-start; margin-top: 6px; padding: 5px 12px; min-height: 32px; font-size: 14px; font-weight: 600; border-radius: 8px; border: 1px solid var(--borde); background: var(--blanco); color: var(--verde); }
-.av-pie { padding: 10px 14px; border-top: 1px solid var(--borde); background: #fafbfa; }
+.av-push-arriba { padding: 10px 14px; border-bottom: 1px solid var(--borde); background: #f3f8f4; }
+.av-push-final { padding: 12px 14px 14px; background: #fafbfa; }
+.av-push-final .av-push-ok { font-size: 13px; font-weight: 500; color: var(--texto-suave); }
+.av-push-final .av-nota { font-size: 13px; }
 .av-link { background: none; color: var(--verde); padding: 4px 0; font-size: 14px; font-weight: 600; }
 .av-link:hover { text-decoration: underline; background: none; }
 .av-activar { width: 100%; font-size: 15px; padding: 10px 14px; }
