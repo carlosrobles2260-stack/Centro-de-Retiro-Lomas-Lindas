@@ -317,6 +317,10 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
       <label for="placa">🚗 Placa del vehículo en que vienes</label>
       <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" value="${escape(v.placa_vehiculo || '')}" />
       <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>` : ''}
+    ${!soloPlaca && !v.telefono ? `
+      <label for="telefono">📱 Tu WhatsApp (opcional)</label>
+      <input type="tel" id="telefono" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 809-555-0123" />
+      <p style="margin:4px 0 0">Para que quien te invitó pueda avisarte si algo cambia.</p>` : ''}
     <div class="error" id="error-datos"></div>
     <button type="submit" class="guardar" id="guardar">${soloPlaca ? 'Cambiar placa' : 'Guardar mis datos'}</button>
   </form>${soloPlaca ? '</details>' : ''}
@@ -392,7 +396,9 @@ function formularioDatos(datos, v, { obligatorio = false } = {}) {
         if (aPie && aPie.checked) cuerpo.a_pie = true;
         else if (placa.value.trim()) cuerpo.placa = placa.value;
       }
-      if (!cuerpo.nombre && !cuerpo.documento && cuerpo.placa === undefined && !cuerpo.a_pie) { err.textContent = 'Escribe tu cédula o la placa.'; return; }
+      var tel = document.getElementById('telefono');
+      if (tel && tel.value.trim()) cuerpo.telefono = tel.value;
+      if (!cuerpo.nombre && !cuerpo.documento && cuerpo.placa === undefined && !cuerpo.a_pie && !cuerpo.telefono) { err.textContent = 'Escribe tu cédula o la placa.'; return; }
       btn.disabled = true; btn.textContent = 'Guardando…';
       fetch('/credencial/${cod}/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

@@ -22,6 +22,7 @@ import { normalizarNombre } from './datosInvitado.js';
 import { logoDataUrl, escape } from './credencial.js';
 import { fechaLarga } from './paseOffline.js';
 import { avisar } from './alertas.js';
+import { normalizarTelefono } from './telefono.js';
 
 export const MAX_CUPOS = 60;
 
@@ -97,6 +98,8 @@ export async function registrarEnGrupo(token, body, ip) {
     placa = normalizarPlaca(body?.placa);
     if (!placa || placa.length < 4) return { status: 400, error: 'Escribe la placa del vehículo en que vienes, o marca «Vengo a pie».' };
   }
+  const tel = normalizarTelefono(body?.telefono);
+  if (tel.error) return { status: 400, error: tel.error };
   const acompanantes = Math.max(0, Math.trunc(Number(body?.acompanantes) || 0));
   if (1 + acompanantes > est.restantes) {
     return {
@@ -110,10 +113,10 @@ export async function registrarEnGrupo(token, body, ip) {
   const codigo = generarCodigo();
   const info = await db.run(
     `INSERT INTO visitantes (nombre, documento, tipo, propietario_id, placa_vehiculo, codigo, inquilino_id, acompanantes,
-       nombre_pendiente, fecha_visita, invitado_por, grupo_id, datos_invitado_en)
-     VALUES (?, ?, 'invitado', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+       nombre_pendiente, fecha_visita, invitado_por, grupo_id, datos_invitado_en, telefono)
+     VALUES (?, ?, 'invitado', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
     [n.valor, doc.valor, g.propietario_id, placa, codigo, g.inquilino_id || null, acompanantes,
-      est.dia, g.creado_por || null, g.id, new Date().toISOString()]
+      est.dia, g.creado_por || null, g.id, new Date().toISOString(), tel.valor]
   );
   // Aviso a quien invitó (campanita y celular), uno por persona registrada.
   if (g.creado_por) {
@@ -194,6 +197,9 @@ export function paginaGrupoHTML(g, est) {
     ${abierta ? `<label for="placa">🚗 Placa del vehículo en que vienes</label>
     <input type="text" id="placa" maxlength="12" placeholder="Ej.: A123456" />
     <label class="chk"><input type="checkbox" id="a-pie" /> Vengo a pie (sin vehículo)</label>
+    <label for="telefono">📱 Tu WhatsApp (opcional)</label>
+    <input type="tel" id="telefono" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej.: 809-555-0123" />
+    <p style="margin:4px 0 0">Para que quien te invitó pueda avisarte si algo cambia.</p>
     ${maxAcomp > 0 ? `<label>👥 ¿Viene alguien más contigo en tu vehículo?</label>
     <div class="contador"><button type="button" id="menos" aria-label="Uno menos">−</button><output id="acomp">0</output><button type="button" id="mas" aria-label="Uno más">+</button></div>
     <p id="nota-acomp" style="margin-top:6px">Vienes solo.</p>` : ''}` : ''}
@@ -261,6 +267,8 @@ export function paginaGrupoHTML(g, est) {
       cuerpo.nombre = n;
       if (aPie && aPie.checked) cuerpo.a_pie = true; else cuerpo.placa = placa.value;
       cuerpo.acompanantes = acomp;
+      var tel = document.getElementById('telefono');
+      if (tel && tel.value.trim()) cuerpo.telefono = tel.value;
     }
     btn.disabled = true; btn.textContent = 'Guardando…';
     fetch('/inv/${tk}/registro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })

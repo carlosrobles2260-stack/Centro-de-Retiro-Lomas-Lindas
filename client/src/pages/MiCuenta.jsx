@@ -474,6 +474,85 @@ function AutorizarInvitado() {
     try { navigator.clipboard.writeText(credUrl(codigo)); } catch (_) { /* ignore */ }
   }
 
+  // Secciones para no mezclar a quien ya puede entrar con quien todavía no ha
+  // completado sus datos: dentro ahora, listos para entrar, esperando sus
+  // datos (primero los que tienen nombre, al final las invitaciones sin
+  // abrir) y, plegadas, las visitas de días pasados.
+  const hoyInv = hoyRD();
+  const sinAbrir = (v) => Number(v.nombre_pendiente) === 1;
+  const pasada = (v) => !!v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyInv;
+  const completo = (v) => !sinAbrir(v) && !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en);
+  const porNombre = (a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
+  const porDia = (a, b) => String(a.fecha_visita || '9999').localeCompare(String(b.fecha_visita || '9999')) || porNombre(a, b);
+  const secciones = [
+    { clave: 'dentro', titulo: '🟢 Dentro ahora', items: lista.filter((v) => v.dentro).sort(porNombre) },
+    { clave: 'listos', titulo: '✅ Listos para entrar', items: lista.filter((v) => !v.dentro && !pasada(v) && completo(v)).sort(porDia) },
+    {
+      clave: 'espera', titulo: '⏳ Esperando sus datos', clase: 'espera',
+      ayuda: 'Todavía no pueden entrar: su enlace no muestra el código hasta que escriban su nombre, cédula y placa. Recuérdales abrirlo (botón WhatsApp), o escribe tú sus datos en «Ver».',
+      items: [
+        ...lista.filter((v) => !v.dentro && !pasada(v) && !sinAbrir(v) && !completo(v)).sort(porNombre),
+        ...lista.filter((v) => !v.dentro && !pasada(v) && sinAbrir(v)).sort(porDia),
+      ],
+    },
+    { clave: 'pasadas', titulo: '🕓 Días pasados', plegada: true, items: lista.filter((v) => !v.dentro && pasada(v)).sort((a, b) => porDia(b, a)) },
+  ];
+  // Agregar o cambiar el WhatsApp del invitado (vacío = quitarlo).
+  async function cambiarTelefono(v) {
+    const quien = Number(v.nombre_pendiente) === 1 ? 'este invitado' : v.nombre;
+    const t = window.prompt(`WhatsApp de ${quien} (ej.: 809-555-0123). Déjalo vacío para quitarlo.`, v.telefono || '');
+    if (t === null) return;
+    try {
+      await api.put(`/mi-cuenta/invitados/${v.id}/telefono`, { telefono: t });
+      setEnvio({ ok: true, texto: t.trim() ? `✓ WhatsApp guardado. Ya puedes llamarle o escribirle desde su tarjeta.` : '✓ WhatsApp quitado.' });
+      cargar();
+    } catch (e) { setEnvio({ ok: false, texto: e.message }); }
+  }
+  // Cada invitado: tarjeta con sus datos y botones.
+  const pintar = (v) => (
+    <div key={v.id} className="mc-inv-item">
+      <div className="mc-inv-datos">
+        {Number(v.nombre_pendiente) === 1
+          ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
+          : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
+        {/* Las etiquetas van en su propia línea, separadas del nombre. */}
+        <div className="mc-inv-etiquetas">
+            <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
+            <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
+            {v.grupo_id && <span className="badge azul">👥 {v.grupo_titulo || 'Invitación para varios'}</span>}
+            {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
+            {/* Sin cédula o sin vehículo su enlace aún no tiene código (v149). */}
+            {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
+              <span className="badge amarillo" title="Su enlace no muestra el código hasta que escriba su cédula y la placa. Recuérdale abrirlo, o escríbelos tú en «Ver».">⏳ Falta su cédula o placa</span>
+            )}
+            {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
+        </div>
+        <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
+        {/* Su WhatsApp: para llamarle o escribirle (p. ej., recordarle sus datos). */}
+        <div className="mc-inv-tel">
+          {v.telefono ? (
+            <>
+              <span>📱 {v.telefono}</span>
+              <a className="boton-llamar" href={`tel:${String(v.telefono).startsWith('+') ? v.telefono : '+' + (numeroWhatsApp(v.telefono) || String(v.telefono).replace(/\D/g, ''))}`}>📞 Llamar</a>
+              <button type="button" className="enlace" onClick={() => cambiarTelefono(v)} aria-label="Cambiar su WhatsApp">✏️</button>
+            </>
+          ) : (
+            <button type="button" className="enlace" onClick={() => cambiarTelefono(v)}>➕ Agregar su WhatsApp</button>
+          )}
+        </div>
+      </div>
+      <div className="mc-inv-item-acc">
+        <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
+          ? enviar(mensajeInvitacion(v.codigo, v.acompanantes, v.fecha_visita), v.telefono || '', 'la invitación')
+          : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono, v.fecha_visita))}>WhatsApp</button>
+        <button type="button" className="secundario chico"
+          onClick={() => setViendo({ codigo: v.codigo, titulo: Number(v.nombre_pendiente) === 1 ? 'Invitación (esperando sus datos)' : `Credencial de ${v.nombre}` })}>Ver</button>
+        <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
+          onClick={() => eliminar(v.id, Number(v.nombre_pendiente) === 1 ? '' : v.nombre)}>Quitar</button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="card mc-inv">
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
@@ -526,36 +605,19 @@ function AutorizarInvitado() {
         <div className="mc-inv-lista">
           <h3>Invitados autorizados</h3>
           <ResumenInvitados lista={lista} />
-          {lista.map((v) => (
-            <div key={v.id} className="mc-inv-item">
-              <div className="mc-inv-datos">
-                {Number(v.nombre_pendiente) === 1
-                  ? <strong className="mc-inv-pendiente">📲 Invitación enviada · esperando sus datos</strong>
-                  : <NombreCorregible ruta={`/mi-cuenta/invitados/${v.id}/nombre`} nombre={v.nombre} alGuardar={cargar} />}
-                {/* Las etiquetas van en su propia línea, separadas del nombre. */}
-                <div className="mc-inv-etiquetas">
-                    <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
-                    <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
-                    {v.grupo_id && <span className="badge azul">👥 {v.grupo_titulo || 'Invitación para varios'}</span>}
-                    {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
-                    {/* Sin cédula o sin vehículo su enlace aún no tiene código (v149). */}
-                    {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
-                      <span className="badge amarillo" title="Su enlace no muestra el código hasta que escriba su cédula y la placa. Recuérdale abrirlo, o escríbelos tú en «Ver».">⏳ Falta su cédula o placa</span>
-                    )}
-                    {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
-                </div>
-                <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
-              </div>
-              <div className="mc-inv-item-acc">
-                <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
-                  ? enviar(mensajeInvitacion(v.codigo, v.acompanantes, v.fecha_visita), '', 'la invitación')
-                  : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono, v.fecha_visita))}>WhatsApp</button>
-                <button type="button" className="secundario chico"
-                  onClick={() => setViendo({ codigo: v.codigo, titulo: Number(v.nombre_pendiente) === 1 ? 'Invitación (esperando sus datos)' : `Credencial de ${v.nombre}` })}>Ver</button>
-                <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
-                  onClick={() => eliminar(v.id, Number(v.nombre_pendiente) === 1 ? '' : v.nombre)}>Quitar</button>
-              </div>
-            </div>
+          {secciones.map((sec) => sec.items.length > 0 && (
+            sec.plegada ? (
+              <details key={sec.clave} className="mc-inv-seccion-plegada">
+                <summary className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.items.length})</summary>
+                {sec.items.map(pintar)}
+              </details>
+            ) : (
+              <section key={sec.clave}>
+                <h4 className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.items.length})</h4>
+                {sec.ayuda && <p className="mc-inv-seccion-ayuda">{sec.ayuda}</p>}
+                {sec.items.map(pintar)}
+              </section>
+            )
           ))}
         </div>
       )}

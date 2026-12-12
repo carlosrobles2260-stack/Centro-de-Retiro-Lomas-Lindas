@@ -11,6 +11,7 @@
 import db from './db.js';
 import { normalizarDocumento, esPasaporte } from './documento.js';
 import { normalizarPlaca } from './acceso.js';
+import { normalizarTelefono } from './telefono.js';
 
 const TIPOS_PERMITIDOS = ['invitado', 'familiar'];
 // Nombre provisional mientras el invitado no escribe el suyo.
@@ -95,6 +96,12 @@ export async function guardarDatosInvitado(codigo, body, ip) {
       if (!p || p.length < 4) return { status: 400, error: 'Escribe la placa completa o marca «Vengo a pie».' };
       cambios.placa_vehiculo = p;
     }
+  }
+  // WhatsApp (opcional): para que quien invitó o la garita puedan contactarlo.
+  if (String(body?.telefono ?? '').trim()) {
+    const t = normalizarTelefono(body.telefono);
+    if (t.error) return { status: 400, error: t.error };
+    cambios.telefono = t.valor;
   }
   if (!Object.keys(cambios).length) return { status: 400, error: 'No hay datos para guardar.' };
   // Invitado que aún no entra (v149): su código aparece solo con TODO listo,

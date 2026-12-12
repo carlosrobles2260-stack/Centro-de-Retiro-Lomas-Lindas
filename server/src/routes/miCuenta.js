@@ -7,6 +7,7 @@ import { invitadosDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { NOMBRE_PENDIENTE, normalizarNombre } from '../datosInvitado.js';
+import { normalizarTelefono, ERROR_TEL_PROPIETARIO } from '../telefono.js';
 
 const router = Router();
 
@@ -272,6 +273,21 @@ async function corregirNombre(req, res, tipo, noEncontrado) {
 }
 router.put('/invitados/:id/nombre', requiereRol('propietario', 'inquilino'),
   ah((req, res) => corregirNombre(req, res, 'invitado', 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.')));
+
+// PUT /api/mi-cuenta/invitados/:id/telefono  { telefono }
+// El propietario agrega o corrige el WhatsApp de su invitado (vacío = quitarlo).
+router.put('/invitados/:id/telefono', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
+  const propId = req.usuario?.propietario_id;
+  if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const t = normalizarTelefono(req.body?.telefono, ERROR_TEL_PROPIETARIO);
+  if (t.error) return res.status(400).json({ error: t.error });
+  const info = await db.run(
+    "UPDATE visitantes SET telefono = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
+    [t.valor, req.params.id, propId, ...deQuien(req).params]
+  );
+  if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados».' });
+  res.json({ ok: true, telefono: t.valor });
+}));
 
 // PUT /api/mi-cuenta/invitados/:id/acompanantes  { acompanantes }
 // Cambia cuántos acompañantes puede traer (p. ej., eran 4 y ahora son 5). El
