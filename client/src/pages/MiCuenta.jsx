@@ -1120,12 +1120,24 @@ function NormativasVista({ docs, fundamentos }) {
 // de una categoría. El administrador los publica desde «Normas y reglamentos».
 function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
   if (!docs || docs.length === 0) return <Vacio texto={vacioTexto} />;
-  const lista = [...docs].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (Number(a.orden) - Number(b.orden)));
+  const ordenados = [...docs].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (Number(a.orden) - Number(b.orden)));
+  // Fotos subidas desde la Agenda (mismo actividad_id): una sola tarjeta con
+  // todas sus fotos, no una tarjeta por foto.
+  const lista = [];
+  const grupo = new Map();
+  for (const d of ordenados) {
+    const k = d.actividad_id ? Number(d.actividad_id) : null;
+    if (k && grupo.has(k)) { grupo.get(k).extras.push(d); continue; }
+    const item = { ...d, extras: [] };
+    if (k) grupo.set(k, item);
+    lista.push(item);
+  }
+  const esImg = (x) => /\.(jpe?g|png|webp|gif)$/i.test(x?.archivo || '');
   return (
     <div className="mc-contenido">
       {lista.map((d) => {
         // Si el archivo es una imagen (foto de una actividad), se muestra directamente.
-        const esImagen = /\.(jpe?g|png|webp|gif)$/i.test(d.archivo || '');
+        const esImagen = esImg(d);
         const destino = esImagen ? d.enlace : (d.archivo || d.enlace);
         return (
           <article key={d.id} className="card mc-articulo">
@@ -1136,6 +1148,11 @@ function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
                 <img className="mc-articulo-img" src={d.archivo} alt={d.titulo || 'Foto'} loading="lazy" />
               </EnlaceVisor>
             )}
+            {d.extras.filter(esImg).map((x) => (
+              <EnlaceVisor key={x.id} href={x.archivo} titulo={x.titulo || d.titulo || 'Foto'}>
+                <img className="mc-articulo-img" src={x.archivo} alt={x.titulo || d.titulo || 'Foto'} loading="lazy" />
+              </EnlaceVisor>
+            ))}
             {d.descripcion && (lineas
               // Contactos: cada dato («Tel. …», «WhatsApp: …», «Correo: …») en su línea.
               ? <div className="mc-contacto-lineas">{String(d.descripcion).split(/\s+·\s+/).map((l, k) => <div key={k}><TextoConTelefonos texto={l} /></div>)}</div>

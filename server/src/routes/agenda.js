@@ -6,6 +6,7 @@ import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { avisarActividadNueva } from '../alertas.js';
 import { temaDe, temasOcultos, sqlSinTemas } from '../temas.js';
+import { guardarArchivoBase64 } from '../fotos.js';
 
 const router = Router();
 const PROGRAMAN = requiereRol('administracion', 'presidente', 'directiva');
@@ -70,7 +71,43 @@ router.put('/:id', PROGRAMAN, ah(async (req, res) => {
     [d.titulo, d.tipo, d.fecha, d.hora, d.hora_fin, d.lugar, d.descripcion, d.tema, cancelada, req.params.id]
   );
   if (!info.changes) return res.status(404).json({ error: 'Actividad no encontrada.' });
+  // Sus fotos (subidas desde la Agenda) siguen el nombre y la fecha nuevos.
+  await db.run("UPDATE documentos SET titulo = ?, fecha = ? WHERE actividad_id = ? AND categoria = 'actividades'", [d.titulo, d.fecha, req.params.id]);
   res.json(await db.get('SELECT * FROM actividades_programadas WHERE id = ?', [req.params.id]));
+}));
+
+// ===== Fotos de una actividad (desde la misma Agenda) =====
+// Se guardan como «Actividades realizadas» (las ve el portal), unidas a la
+// actividad por actividad_id. No envían notificaciones.
+const NO_ESTA = 'Esa actividad ya no está en la agenda (quizás la borraron). Actualiza la página.';
+
+// POST /api/agenda/:id/fotos  { fotos: [dataUrl, …] }  (hasta 10 por envío)
+router.post('/:id/fotos', PROGRAMAN, ah(async (req, res) => {
+  const a = await db.get('SELECT id, titulo, fecha FROM actividades_programadas WHERE id = ?', [req.params.id]);
+  if (!a) return res.status(404).json({ error: NO_ESTA });
+  const fotos = Array.isArray(req.body?.fotos) ? req.body.fotos : [];
+  if (!fotos.length) return res.status(400).json({ error: 'No llegó ninguna foto. Toca «📷 Agregar fotos» y elige una o varias de tu galería.' });
+  if (fotos.length > 10) return res.status(400).json({ error: 'Máximo 10 fotos por envío. ¿Son más? Sube 10 y luego toca «📷 Agregar fotos» otra vez para el resto.' });
+  if (fotos.some((f) => !/^data:image\//.test(String(f || '')))) return res.status(400).json({ error: 'Solo se pueden subir fotos (JPG o PNG). Elige imágenes de tu galería.' });
+  const orden = Number((await db.get('SELECT MAX(orden) AS m FROM documentos WHERE actividad_id = ?', [a.id]))?.m) || 0;
+  const nuevas = [];
+  for (const [i, f] of fotos.entries()) {
+    const ruta = guardarArchivoBase64(f, 'documentos');
+    if (!ruta) return res.status(400).json({ error: `La foto ${i + 1} no se pudo guardar (¿pesa más de 15 MB?). Elige otra o tómale una captura y súbela.`, guardadas: nuevas.length });
+    const info = await db.run(
+      "INSERT INTO documentos (titulo, categoria, archivo, fecha, publicado, orden, actividad_id) VALUES (?, 'actividades', ?, ?, 1, ?, ?)",
+      [a.titulo, ruta, a.fecha, orden + i + 1, a.id]
+    );
+    nuevas.push({ id: info.lastID, archivo: ruta });
+  }
+  res.status(201).json({ ok: true, agregadas: nuevas.length, fotos: nuevas });
+}));
+
+// DELETE /api/agenda/:id/fotos/:fotoId -> quita una foto de la actividad.
+router.delete('/:id/fotos/:fotoId', PROGRAMAN, ah(async (req, res) => {
+  const info = await db.run("DELETE FROM documentos WHERE id = ? AND actividad_id = ? AND categoria = 'actividades'", [req.params.fotoId, req.params.id]);
+  if (!info.changes) return res.status(404).json({ error: 'Esa foto ya no está (quizás la quitaron). Actualiza la página.' });
+  res.json({ ok: true });
 }));
 
 router.delete('/:id', PROGRAMAN, ah(async (req, res) => {

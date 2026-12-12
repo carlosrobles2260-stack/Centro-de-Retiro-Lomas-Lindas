@@ -6,6 +6,7 @@ import { api } from '../lib/api.js';
 import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { TEMAS, NotaTemasOcultos } from './Temas.jsx';
 import { EnlaceVisor } from './Visor.jsx';
+import { archivoAImagenBase64 } from '../lib/imagen.js';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -123,7 +124,7 @@ const palabras = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/
 
 // Detalles de una actividad que ya pasó: sus datos y las fotos de ese día
 // (las de «Actividades realizadas» con la misma fecha).
-function Detalle({ a, fotos, verRealizadas, alCerrar }) {
+function Detalle({ a, fotos, verRealizadas, alCerrar, puedeEditar, onQuitarFoto }) {
   const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
   return (
     <div className="modal-fondo" onClick={alCerrar}>
@@ -142,6 +143,10 @@ function Detalle({ a, fotos, verRealizadas, alCerrar }) {
                   const desc = f.descripcion && f.descripcion !== a.descripcion ? f.descripcion : null;
                   return tit || desc ? <figcaption>{tit ? <strong>{tit}. </strong> : null}{desc}</figcaption> : null;
                 })()}
+                {/* Quien programa puede quitar las fotos subidas desde la Agenda. */}
+                {puedeEditar && Number(f.actividad_id) === Number(a.id) && (
+                  <button type="button" className="av-link ag-quitar-foto" onClick={() => onQuitarFoto(f)}>🗑️ Quitar foto</button>
+                )}
               </figure>
             ))}
         <div className="pie-modal">
@@ -153,7 +158,7 @@ function Detalle({ a, fotos, verRealizadas, alCerrar }) {
   );
 }
 
-function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
+function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos, onSubirFotos, subida }) {
   const tipo = TIPOS_ACTIVIDAD[a.tipo] || TIPOS_ACTIVIDAD.otra;
   const d = new Date(a.fecha + 'T12:00:00');
   const pasada = a.fecha < hoyISO();
@@ -177,9 +182,18 @@ function Tarjeta({ a, puedeEditar, onEditar, onDetalle, conFotos }) {
             </button>
           )}
           {!a.cancelada && !pasada && <button type="button" className="av-link" onClick={() => descargarIcs(a)}>📅 Agregar a mi calendario</button>}
-          {!a.cancelada && pasada && <button type="button" className="av-link" onClick={() => onDetalle(a)}>{conFotos ? '📸 Ver detalles y fotos' : '📋 Ver detalles'}</button>}
+          {!a.cancelada && (pasada || conFotos) && <button type="button" className="av-link" onClick={() => onDetalle(a)}>{conFotos ? '📸 Ver detalles y fotos' : '📋 Ver detalles'}</button>}
           {puedeEditar && <button type="button" className="av-link" onClick={() => onEditar(a)}>✏️ Editar</button>}
+          {/* Fotos desde la misma actividad (ya ocurrió o es hoy): se eligen varias de la galería. */}
+          {puedeEditar && !a.cancelada && a.fecha <= hoyISO() && (
+            <label className={`av-link ag-subir-fotos ${subida?.subiendo ? 'ocupado' : ''}`}>
+              📷 Agregar fotos
+              <input type="file" accept="image/*" multiple hidden disabled={!!subida?.subiendo}
+                onChange={(e) => { const lista = [...e.target.files]; e.target.value = ''; if (lista.length) onSubirFotos(a, lista); }} />
+            </label>
+          )}
         </div>
+        {subida && <p className={subida.error ? 'tel-contacto-aviso' : 'tel-contacto-ok'} role="status">{subida.texto}</p>}
       </div>
     </div>
   );
@@ -197,18 +211,45 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
   const [error, setError] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [fotosApi, setFotosApi] = useState(fotosDe ? [] : null);
-  useEffect(() => {
-    if (fotosDe) return;
-    api.get('/documentos?categoria=actividades').then((r) => setFotosApi(Array.isArray(r) ? r : [])).catch(() => setFotosApi([]));
-  }, []);
+  const cargarFotos = () => api.get('/documentos?categoria=actividades').then((r) => setFotosApi(Array.isArray(r) ? r : [])).catch(() => setFotosApi([]));
+  useEffect(() => { if (!fotosDe) cargarFotos(); }, []);
+  const [subidas, setSubidas] = useState({}); // por actividad: { subiendo, texto, error }
+  // Sube las fotos una por una (achicadas), para no pasar el límite de tamaño
+  // y poder decir cuántas van.
+  async function subirFotos(a, archivos) {
+    const marcar = (v) => setSubidas((x) => ({ ...x, [a.id]: v }));
+    let hechas = 0;
+    try {
+      for (const [i, f] of archivos.entries()) {
+        marcar({ subiendo: true, texto: `Subiendo foto ${i + 1} de ${archivos.length}…` });
+        if (!/^image\//.test(f.type || 'image/')) throw new Error(`«${f.name}» no es una foto. Elige solo imágenes de tu galería.`);
+        const datos = await archivoAImagenBase64(f, 1600, 0.82);
+        await api.post(`/agenda/${a.id}/fotos`, { fotos: [datos] });
+        hechas += 1;
+      }
+      marcar({ texto: `✓ ${hechas === 1 ? 'Foto agregada' : `${hechas} fotos agregadas`}. Ya salen en «Ver detalles y fotos» y en «Actividades realizadas» del portal.` });
+    } catch (e) {
+      marcar({ error: true, texto: `${hechas ? `Se subieron ${hechas}; ` : ''}${e.message || 'No se pudo subir la foto.'} Revisa tu internet y toca «📷 Agregar fotos» otra vez para las que faltan.` });
+    }
+    cargarFotos();
+  }
+  async function quitarFoto(a, f) {
+    if (!confirm('¿Quitar esta foto? Ya no saldrá en la Agenda ni en «Actividades realizadas».')) return;
+    try { await api.del(`/agenda/${a.id}/fotos/${f.id}`); cargarFotos(); }
+    catch (e) { alert(e.message); }
+  }
   // Fotos de una actividad: las de «Actividades realizadas» de su mismo día. Si
   // ese día hubo varias actividades, solo las fotos cuyo título se le parece.
+  // Las subidas desde la Agenda van unidas a su actividad (actividad_id); las
+  // demás se emparejan por día y, si ese día hubo varias, por el título.
   const fotosDeActividad = (a) => {
     const delDia = (fotosDe ? fotosDe(a.fecha) : (fotosApi || []).filter((d) => d.fecha === a.fecha && d.publicado !== 0)).filter(esFoto);
+    const propias = delDia.filter((d) => Number(d.actividad_id) === Number(a.id));
+    const sueltas = delDia.filter((d) => !d.actividad_id);
     const mismoDia = (lista || []).filter((x) => x.fecha === a.fecha && !x.cancelada);
-    if (mismoDia.length <= 1) return delDia;
     const clave = palabras(a.titulo);
-    return delDia.filter((d) => palabras(d.titulo).some((w) => clave.includes(w)));
+    const parecidas = mismoDia.length <= 1 ? sueltas : sueltas.filter((d) => palabras(d.titulo).some((w) => clave.includes(w)));
+    return [...parecidas, ...propias.sort((x, y) => (Number(x.orden) || 0) - (Number(y.orden) || 0))];
   };
 
   const cargar = () => api.get(`/agenda?mes=${mes}`).then((r) => { setLista(r); setError(null); }).catch((e) => setError(e.message));
@@ -267,10 +308,12 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
       {!lista ? <div className="cargando">Cargando…</div>
         : visibles.length === 0
           ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{dia ? 'No hay actividades este día.' : 'No hay actividades programadas este mes.'}</p></div>
-          : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} onDetalle={setDetalle} conFotos={fotosDeActividad(a).length > 0} />)}
+          : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} onDetalle={setDetalle} conFotos={fotosDeActividad(a).length > 0}
+            onSubirFotos={subirFotos} subida={subidas[a.id]} />)}
 
       {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); }} />}
-      {detalle && <Detalle a={detalle} fotos={fotosDe || fotosApi ? fotosDeActividad(detalle) : null} verRealizadas={verRealizadas} alCerrar={() => setDetalle(null)} />}
+      {detalle && <Detalle a={detalle} fotos={fotosDe || fotosApi ? fotosDeActividad(detalle) : null} verRealizadas={verRealizadas} alCerrar={() => setDetalle(null)}
+        puedeEditar={puedeEditar} onQuitarFoto={(f) => quitarFoto(detalle, f)} />}
     </div>
   );
 }

@@ -923,6 +923,11 @@ if (!(await tieneColumna('visitantes', 'nombre_pendiente'))) {
 if (!(await tieneColumna('visitantes', 'para_quien'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN para_quien TEXT');
 }
+// Fotos subidas desde la Agenda: quedan unidas a su actividad (no dependen
+// del título ni de la fecha para encontrarse).
+if (!(await tieneColumna('documentos', 'actividad_id'))) {
+  await db.exec('ALTER TABLE documentos ADD COLUMN actividad_id INTEGER');
+}
 // Lo que el invitado va escribiendo en su enlace antes de terminar (nombre) y
 // cuándo lo abrió: el propietario sabe quién es y a quién llamar.
 if (!(await tieneColumna('visitantes', 'nombre_borrador'))) {

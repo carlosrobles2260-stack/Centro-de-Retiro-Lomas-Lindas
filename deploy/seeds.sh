@@ -105,6 +105,7 @@ seed-todos-somos-uno-texto.js
 seed-salida-omar-reyes.js
 seed-aprobar-resuelto-masajista.js
 seed-arbolito-nombre-2026.js
+seed-arbolito-foto-vinculo.js
 "
 
 for SEED in $SEEDS; do

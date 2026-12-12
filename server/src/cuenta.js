@@ -56,7 +56,7 @@ export async function datosCuenta(propietarioId) {
   const pagado = facturas.reduce((acc, f) => acc + Number(f.pagado), 0);
   // Normas y reglamentos publicados (reglamento interno, convivencia, medio ambiente).
   const documentos = await db.all(
-    `SELECT id, titulo, categoria, descripcion, contenido, archivo, enlace, fecha
+    `SELECT id, titulo, categoria, descripcion, contenido, archivo, enlace, fecha, orden, actividad_id
      FROM documentos WHERE publicado = 1 ORDER BY orden ASC, fecha DESC, titulo ASC`
   );
   // Fundamento estatutario de cada categoría (artículo de los Estatutos).
