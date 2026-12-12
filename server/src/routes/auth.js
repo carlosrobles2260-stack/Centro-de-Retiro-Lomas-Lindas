@@ -324,6 +324,36 @@ router.post('/usuarios/:id/enlace', requiereAuth, requiereRol('admin'), ah(async
   res.json({ nombre: usuario.nombre, email: usuario.email, ...(await datosTarjeta(usuario.id)), enlace: enlaceDeAcceso(req, firmarInvitacion(usuario)) });
 }));
 
+// POST /api/auth/enlace/correo  { enlace }
+// «📧 Enviar por correo» de la tarjeta de acceso: manda el enlace de primer
+// acceso al correo de la MISMA cuenta del enlace (nunca a otro destinatario).
+router.post('/enlace/correo', requiereAuth, requiereRol('admin', 'administracion'), ah(async (req, res) => {
+  let token = '';
+  try { token = new URL(String(req.body?.enlace || '')).searchParams.get('token') || ''; } catch { /* enlace mal formado */ }
+  const r = await usuarioDelEnlace(token);
+  if (r.error) return res.status(400).json({ error: 'Este enlace ya no sirve: venció, ya se usó o se generó otro después. Cierra esta ventana y vuelve a tocar «Acceso» (en Propietarios) o «🔗 Enlace de acceso» (en Usuarios) para generar uno nuevo.' });
+  const u = r.usuario;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(u.email || ''))) {
+    return res.status(400).json({ error: 'Esta cuenta no tiene un correo válido (su usuario no es un correo). Envíale el enlace por WhatsApp con el botón verde.' });
+  }
+  const enlace = enlaceDeAcceso(req, token);
+  const nombre = String(u.nombre || '').trim().split(/\s+/)[0] || '';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const texto = `Hola ${nombre}:\n\nEste es tu enlace para entrar a la plataforma del Centro de Retiro Lomas Lindas. Ábrelo, crea tu contraseña y entrarás directamente:\n${enlace}\n\nTu usuario es: ${u.email}\nEl enlace sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.`;
+  const html = `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;color:#1f2a24">
+    <h2 style="color:#2f6e4f">Tu acceso a Lomas Lindas</h2>
+    <p>Hola <strong>${esc(nombre)}</strong>:</p>
+    <p>Este es tu enlace para entrar a la plataforma del <strong>Centro de Retiro Lomas Lindas</strong>. Toca el botón, crea tu contraseña y entrarás directamente:</p>
+    <p><a href="${esc(enlace)}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Crear mi contraseña</a></p>
+    <p>Tu usuario es: <strong>${esc(u.email)}</strong></p>
+    <p style="color:#5d6b63;font-size:13px">El enlace sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.</p>
+  </div>`;
+  const envio = await enviarEmail({ to: u.email, subject: 'Tu enlace de acceso · Lomas Lindas', text: texto, html });
+  if (envio.estado === 'enviada') return res.json({ ok: true, email: u.email });
+  if (envio.estado === 'simulada') return res.status(503).json({ error: 'El servidor no tiene el correo configurado, así que no salió. Envíale el enlace por WhatsApp con el botón verde.' });
+  return res.status(502).json({ error: 'El servicio de correo no aceptó el envío. Prueba otra vez en unos minutos o envíale el enlace por WhatsApp con el botón verde.' });
+}));
+
 // ===== Cuentas de cargo de la Directiva =====
 
 // GET /api/auth/traspasos  -> historial de traspasos de cargo (los últimos 200).

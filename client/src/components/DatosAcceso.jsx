@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { numeroWhatsApp } from '../lib/telefonos.jsx';
+import { api } from '../lib/api.js';
 import { tarjetaComoImagen } from '../lib/tarjetaImagen.js';
 
 // Copia un texto al portapapeles. Si el navegador no deja usar el
@@ -97,6 +98,19 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const tel = numeroWhatsApp(celular);
+
+  // Enviar el enlace a su correo (el servidor lo manda al correo de esa misma cuenta).
+  const tieneCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || ''));
+  const [correo, setCorreo] = useState(null);
+  async function enviarPorCorreo() {
+    setCorreo({ enviando: true });
+    try {
+      await api.post('/auth/enlace/correo', { enlace });
+      setCorreo({ ok: true, texto: `✓ Le llegó a ${email}. Si no lo ve, que revise «Spam» o «Promociones». También puedes enviárselo por WhatsApp.` });
+    } catch (e) {
+      setCorreo({ texto: e.message || 'No se pudo enviar el correo. Envíale el enlace por WhatsApp con el botón verde.' });
+    }
+  }
   const urlWhatsApp = `https://wa.me/${tel || ''}?text=${encodeURIComponent(mensaje)}`;
 
   // Tarjeta como imagen: para pegarla en un chat o enviarla por WhatsApp.
@@ -228,6 +242,12 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
           <button type="button" className="wa" onClick={() => window.open(urlWhatsApp, '_blank')}>
             💬 WhatsApp: {tel ? 'enviar a su chat' : 'solo el mensaje (elegir contacto)'}
           </button>
+          {tieneCorreo && (
+            <button type="button" className="secundario" onClick={enviarPorCorreo} disabled={correo?.enviando}>
+              {correo?.enviando ? 'Enviando al correo…' : correo?.ok ? '✓ Enviado al correo: envíalo otra vez' : `📧 Enviar por correo a ${email}`}
+            </button>
+          )}
+          {correo?.texto && <p className={correo.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{correo.texto}</p>}
           <BotonCopiar texto={mensaje} etiqueta="📋 Copiar mensaje" clase="secundario" />
           <BotonCopiar texto={instrucciones} etiqueta="📲 Copiar instrucciones para instalar la app" clase="secundario" />
           <BotonCopiar texto={enlace} etiqueta="🔗 Copiar solo el enlace" clase="secundario" />
