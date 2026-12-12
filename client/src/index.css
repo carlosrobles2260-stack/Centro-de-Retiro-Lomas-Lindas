@@ -1864,3 +1864,6 @@ p.aviso-duplicado { margin-top: 6px; }
 /* Casilla «Es pasaporte» bajo el campo Documento */
 .mc-check-pasaporte { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 400; color: var(--texto-suave); }
 .mc-check-pasaporte input { width: auto; margin: 0; }
+
+/* Portón: aviso cuando un invitado vuelve a entrar el mismo día */
+.porton-reingreso { background: #fef3c7; color: #78350f; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; line-height: 1.35; text-align: left; }

@@ -7,6 +7,7 @@ import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
+import { saldoAcompanantes, horaRD, diaRDde } from '../acompanantes.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
 import { normalizarDocumento, ocultarDocumento, esPasaporte } from '../documento.js';
 import { puede } from '../permisos.js';
@@ -85,7 +86,9 @@ router.post('/registrar', requiereRol('seguridad', 'supervisor', 'jefe_garita', 
   try {
     const r = await registrarAcceso(token, req.usuario?.id ?? null, punto || null, opciones);
     // Invitado que ENTRA: aviso al propietario (campanita + celular). No espera.
-    if (r.direccion === 'entrada' && r.sujeto?.tipo === 'visitante') {
+    // Si vuelve a entrar el mismo día, el aviso sale al confirmar la garita
+    // (así dice con cuántos acompañantes volvió).
+    if (r.direccion === 'entrada' && r.sujeto?.tipo === 'visitante' && !r.reingreso) {
       avisarLlegadaVisita({ visitante_id: r.sujeto.id, placa: r.placa_declarada, clave: `acceso:${r.acceso_id}:entrada` });
     }
     res.status(201).json({ ok: true, ...r });
@@ -109,7 +112,7 @@ router.get('/estado', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'adm
 // máximo que autorizó quien invitó).
 router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const a = await db.get(
-    `SELECT a.id, a.direccion, v.acompanantes AS autorizados FROM accesos a
+    `SELECT a.id, a.direccion, v.id AS visitante_id, v.acompanantes AS autorizados FROM accesos a
        JOIN visitantes v ON a.tipo_sujeto = 'visitante' AND v.id = a.sujeto_id
       WHERE a.id = ?`,
     [req.params.id],
@@ -117,9 +120,8 @@ router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_g
   if (!a || a.direccion !== 'entrada') return res.status(404).json({ error: 'Entrada no encontrada.' });
   const n = Math.trunc(Number(req.body?.cantidad));
   if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
-  if (n > Number(a.autorizados || 0)) {
-    return res.status(400).json({ error: `Solo están autorizados ${a.autorizados || 0} acompañantes.` });
-  }
+  const tope = await topeEntrada(a);
+  if (n > tope.cupo) return res.status(400).json({ error: tope.mensaje });
   await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
   res.json({ ok: true, acompanantes: n });
 }));
@@ -130,7 +132,7 @@ router.patch('/:id/acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_g
 // Si la ficha del invitado no tenía placa, se le guarda.
 router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const a = await db.get(
-    `SELECT a.id, a.direccion, v.id AS visitante_id, v.acompanantes AS autorizados, v.placa_vehiculo, v.documento FROM accesos a
+    `SELECT a.id, a.direccion, a.fecha, a.acompanantes AS anotados, v.id AS visitante_id, v.acompanantes AS autorizados, v.placa_vehiculo, v.documento FROM accesos a
        JOIN visitantes v ON a.tipo_sujeto = 'visitante' AND v.id = a.sujeto_id
       WHERE a.id = ?`,
     [req.params.id],
@@ -140,9 +142,8 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
   if (req.body?.acompanantes !== undefined) {
     const n = Math.trunc(Number(req.body.acompanantes));
     if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
-    if (n > Number(a.autorizados || 0)) {
-      return res.status(400).json({ error: `Solo están autorizados ${a.autorizados || 0} acompañantes.` });
-    }
+    const tope = await topeEntrada(a);
+    if (n > tope.cupo) return res.status(400).json({ error: tope.mensaje });
     cambios.acompanantes = n;
   }
   if (req.body?.a_pie) cambios.placa = null;
@@ -178,8 +179,70 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
   if (documentoNuevo && !a.documento) {
     await db.run('UPDATE visitantes SET documento = ? WHERE id = ?', [documentoNuevo, a.visitante_id]);
   }
+  // ¿Volvió a entrar hoy? Aviso al anfitrión con cuántos acompañantes volvió.
+  const antes = await db.get(
+    `SELECT id FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'entrada' AND id < ?
+       AND ${SQL.diaRD('fecha')} = ?`,
+    [a.visitante_id, a.id, diaRDde(a.fecha)]
+  );
+  if (antes) {
+    const salio = await db.get("SELECT fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'salida' AND id < ? ORDER BY id DESC LIMIT 1", [a.visitante_id, a.id]);
+    avisarLlegadaVisita({
+      visitante_id: a.visitante_id, placa: cambios.placa ?? null, clave: `acceso:${a.id}:reingreso`,
+      reingreso: { acompanantes: cambios.acompanantes ?? (Number(a.anotados) || 0), salio_a: salio ? horaRD(salio.fecha) : null },
+    });
+  }
   const { documento: _d, ...resto } = cambios; // la respuesta no repite el documento completo
   res.json({ ok: true, ...resto, documento_registrado: !!(documentoNuevo || a.documento) });
+}));
+
+// Cupo de acompañantes de una entrada: lo autorizado menos los que siguen
+// dentro de una entrada anterior (sin contar esta). El mensaje dice qué hacer.
+async function topeEntrada(a) {
+  const autorizados = Math.max(0, Number(a.autorizados) || 0);
+  const quedan = await saldoAcompanantes(a.visitante_id, { antesDe: a.id });
+  const cupo = Math.max(0, autorizados - quedan);
+  const yaSalieron = 'Si ya salieron, márcalos en «Personas dentro» › «Ya salieron» y vuelve a escanear.';
+  const mensaje = quedan > 0
+    ? (cupo > 0
+      ? `Solo pueden entrar ${cupo} acompañante${cupo === 1 ? '' : 's'} más: ${quedan} de los ${autorizados} autorizados siguen dentro desde su entrada anterior. ${yaSalieron}`
+      : `No pueden entrar más acompañantes: los ${autorizados} autorizados siguen dentro desde su entrada anterior. ${yaSalieron}`)
+    : `Solo están autorizados ${autorizados} acompañante${autorizados === 1 ? '' : 's'}. Si vienen más, el propietario debe aumentar el número en su invitación.`;
+  return { cupo, quedan, mensaje };
+}
+
+// PATCH /api/acceso/:id/confirmar-salida  { acompanantes }
+// La garita confirma cuántos acompañantes salen con el invitado (0 a los que
+// tiene dentro). Los que se quedan siguen contando como «dentro».
+router.patch('/:id/confirmar-salida', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const a = await db.get(
+    "SELECT id, sujeto_id, direccion FROM accesos WHERE id = ? AND tipo_sujeto = 'visitante'",
+    [req.params.id],
+  );
+  if (!a || a.direccion !== 'salida') return res.status(404).json({ error: 'Salida no encontrada. Vuelve a escanear el QR en el carril «Salida».' });
+  const dentro = await saldoAcompanantes(a.sujeto_id, { antesDe: a.id });
+  const n = Math.trunc(Number(req.body?.acompanantes));
+  if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
+  if (n > dentro) return res.status(400).json({ error: `Solo tiene ${dentro} acompañante${dentro === 1 ? '' : 's'} dentro: no pueden salir más.` });
+  await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
+  res.json({ ok: true, salen: n, quedan: dentro - n });
+}));
+
+// POST /api/acceso/visitante/:id/salida-acompanantes  { cantidad }
+// Acompañantes que se quedaron dentro y salieron después por su cuenta
+// (botón «Ya salieron» de Personas dentro).
+router.post('/visitante/:id/salida-acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const id = Number(req.params.id);
+  const dentro = await saldoAcompanantes(id);
+  if (!dentro) return res.status(409).json({ error: 'Este invitado ya no tiene acompañantes dentro. Toca «Actualizar» para ver la lista al día.' });
+  const n = req.body?.cantidad === undefined ? dentro : Math.trunc(Number(req.body.cantidad));
+  if (!Number.isFinite(n) || n < 1) return res.status(400).json({ error: 'Indica cuántos salieron (al menos 1).' });
+  if (n > dentro) return res.status(400).json({ error: `Solo tiene ${dentro} acompañante${dentro === 1 ? '' : 's'} dentro.` });
+  await db.run(
+    "INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, registrado_por) VALUES ('acompanantes', ?, 'salida', ?, ?)",
+    [id, n, req.usuario?.id ?? null]
+  );
+  res.status(201).json({ ok: true, salieron: n, quedan: dentro - n });
 }));
 
 // POST /api/acceso/resolver  { token }
@@ -215,13 +278,14 @@ router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'a
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
     `SELECT a.*, ${SQL.conAlias('u')} AS registrado_por_nombre,
-            COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre) AS sujeto_nombre
+            COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre, sa.nombre) AS sujeto_nombre
        FROM accesos a
        LEFT JOIN usuarios u ON u.id = a.registrado_por
        LEFT JOIN propietarios sp ON a.tipo_sujeto = 'propietario' AND sp.id = a.sujeto_id
        LEFT JOIN visitantes sv ON a.tipo_sujeto = 'visitante' AND sv.id = a.sujeto_id
        LEFT JOIN empleados_propietario se ON a.tipo_sujeto = 'empleado' AND se.id = a.sujeto_id
        LEFT JOIN usuarios si ON a.tipo_sujeto = 'inquilino' AND si.id = a.sujeto_id
+       LEFT JOIN visitantes sa ON a.tipo_sujeto = 'acompanantes' AND sa.id = a.sujeto_id
      ${where} ORDER BY a.fecha DESC LIMIT 200`,
     params
   );

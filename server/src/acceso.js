@@ -5,10 +5,11 @@
 // figura dentro.
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
-import db, { hoyRD } from './db.js';
+import db, { hoyRD, SQL } from './db.js';
 import { generarQrDataUrl } from './credencial.js';
 import { datosOffline, tokenDia, leerOffline, leerDia, fechaLarga } from './paseOffline.js';
 import { ocultarDocumento } from './documento.js';
+import { saldoAcompanantes, horaRD } from './acompanantes.js';
 
 // Secreto propio del subsistema de acceso (independiente del login).
 const SECRET = process.env.ACCESO_SECRET || 'acceso-' + (process.env.JWT_SECRET || 'cambia-este-secreto-en-produccion');
@@ -249,10 +250,36 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   const abrirSalida = (await config('acceso_abrir_en_salida', '1')) === '1';
   const barrera = (direccion === 'entrada' || abrirSalida) ? await abrirBarrera('acceso', puntoFinal) : 'omitida';
 
-  // Invitado con acompañantes: al entrar se registran los autorizados; el
-  // guardia confirma después cuántos entraron de verdad (nunca más).
+  // Invitado con acompañantes: al entrar se registran los que PUEDEN entrar
+  // (lo autorizado menos los que siguen dentro de una entrada anterior); el
+  // guardia confirma después cuántos entraron de verdad (nunca más). Al salir
+  // se anotan todos los que tiene dentro y el guardia confirma cuántos salen.
   const entraVisitante = pase.tipo === 'visitante' && direccion === 'entrada';
-  const acompanantes = entraVisitante && Number(sujeto.acompanantes) > 0 ? Number(sujeto.acompanantes) : null;
+  const saleVisitante = pase.tipo === 'visitante' && direccion === 'salida';
+  const autorizados = Math.max(0, Number(sujeto.acompanantes) || 0);
+  const quedanDentro = pase.tipo === 'visitante' ? await saldoAcompanantes(sujeto.id) : 0;
+  const cupo = Math.max(0, autorizados - quedanDentro);
+  // ¿Vuelve a entrar hoy? La garita ve cuándo entró y salió antes.
+  let reingreso = null;
+  if (entraVisitante) {
+    const antes = await db.get(
+      `SELECT fecha, acompanantes FROM accesos
+        WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'entrada' AND ${SQL.diaRD('fecha')} = ?
+        ORDER BY id DESC LIMIT 1`,
+      [sujeto.id, hoyRD()]
+    );
+    if (antes) {
+      const salio = await db.get(
+        "SELECT fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'salida' ORDER BY id DESC LIMIT 1",
+        [sujeto.id]
+      );
+      reingreso = {
+        entro_a: horaRD(antes.fecha), acompanantes_antes: Number(antes.acompanantes) || 0,
+        salio_a: salio ? horaRD(salio.fecha) : null, quedan_dentro: quedanDentro, autorizados,
+      };
+    }
+  }
+  const acompanantes = entraVisitante ? (autorizados > 0 ? cupo : null) : saleVisitante ? quedanDentro : null;
   // Placa: de entrada se anota la que declaró el propietario; la garita la
   // confirma o corrige enseguida (llegó en otro auto, o a pie).
   const placaDeclarada = entraVisitante ? normalizarPlaca(sujeto.placa_vehiculo) : null;
@@ -270,12 +297,16 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     : [];
   return {
     acceso_id: ins.lastID, direccion, barrera,
-    acompanantes_autorizados: acompanantes || 0,
+    acompanantes_autorizados: entraVisitante ? cupo : 0,
     // Invitado que entra: la garita confirma acompañantes y placa.
     confirmar_entrada: entraVisitante,
+    reingreso,
+    // Invitado que sale con acompañantes dentro: la garita confirma cuántos salen.
+    confirmar_salida: saleVisitante && quedanDentro > 0,
+    acompanantes_dentro: saleVisitante ? quedanDentro : 0,
     placa_declarada: placaDeclarada,
     // Solo los últimos dígitos: el encargado la compara con el documento físico.
-    documento_registrado: ocultarDocumento(documento),
+    documento_registrado: ocultarDocumento(entraVisitante ? documento : saleVisitante ? sujeto.documento : null),
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }

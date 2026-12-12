@@ -41,6 +41,29 @@ export default function PersonasDentro() {
     return () => clearInterval(t);
   }, [cargar]);
 
+  // Acompañantes que se quedaron cuando el invitado salió: «Ya salieron».
+  const [marcando, setMarcando] = useState(null);
+  const [aviso, setAviso] = useState(null);
+  async function yaSalieron(p) {
+    if (!window.confirm(`¿Ya salieron ${p.cantidad === 1 ? 'el acompañante' : `los ${p.cantidad} acompañantes`} de ${p.nombre}?`)) return;
+    await marcarSalida(p.visitante_id, p.cantidad);
+  }
+  // El invitado sigue dentro pero algunos de sus acompañantes ya se fueron.
+  async function salieronAlgunos(p) {
+    const r = window.prompt(`¿Cuántos de los ${p.extra} acompañantes de ${p.nombre} ya salieron? (${p.nombre} sigue dentro)`, String(p.extra));
+    if (r == null) return;
+    const n = Math.trunc(Number(r));
+    if (!Number.isFinite(n) || n < 1 || n > p.extra) { setAviso(`Escribe un número del 1 al ${p.extra}.`); return; }
+    await marcarSalida(p.visitante_id, n);
+  }
+  async function marcarSalida(visitanteId, cantidad) {
+    setMarcando(visitanteId); setAviso(null);
+    try {
+      await api.post(`/acceso/visitante/${visitanteId}/salida-acompanantes`, { cantidad });
+      cargar();
+    } catch (e) { setAviso(e.message); } finally { setMarcando(null); }
+  }
+
   if (error) return <p className="error">{error}</p>;
   if (!datos) return null;
 
@@ -68,10 +91,25 @@ export default function PersonasDentro() {
                   <span className="dentro-num" title="Personas dentro">{g.total}</span>
                 </summary>
                 <ul>
-                  {g.personas.map((p, i) => (
+                  {g.personas.map((p, i) => p.tipo === 'sueltos' ? (
+                    <li key={i} className="dentro-sueltos">
+                      👥 <strong>{p.cantidad === 1 ? '1 acompañante' : `${p.cantidad} acompañantes`} de {p.nombre}</strong>
+                      <span className="dentro-viejo"> · {p.nombre} ya salió y {p.cantidad === 1 ? 'él sigue' : 'ellos siguen'} dentro</span>
+                      <span className="dentro-suave"> · desde {p.desde ? fechaHora(p.desde) : '—'}</span>
+                      <button type="button" className="secundario chico" style={{ marginLeft: 8 }} disabled={marcando === p.visitante_id} onClick={() => yaSalieron(p)}>
+                        {marcando === p.visitante_id ? 'Guardando…' : 'Ya salieron'}
+                      </button>
+                    </li>
+                  ) : (
                     <li key={i}>
                       {ICONO[p.tipo] || '•'} <strong>{p.nombre}</strong>
                       {p.extra > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{p.extra}</span>}
+                      {p.extra > 0 && p.via === 'porton' && p.visitante_id && (
+                        <button type="button" className="secundario chico" style={{ marginLeft: 6 }} disabled={marcando === p.visitante_id} onClick={() => salieronAlgunos(p)}
+                          title="Algunos acompañantes ya se fueron, pero el invitado sigue dentro">
+                          {marcando === p.visitante_id ? 'Guardando…' : 'Salieron acompañantes'}
+                        </button>
+                      )}
                       {p.puesto && <span className="dentro-suave"> · {p.puesto}</span>}
                       {p.placa && <span className="dentro-placa">🚗 {p.placa}</span>}
                       {p.cedula && <span className="dentro-cedula" title="Cédula verificada en la garita">🪪 ✓</span>}
@@ -85,6 +123,7 @@ export default function PersonasDentro() {
           })}
         </div>
       )}
+      {aviso && <p className="error">{aviso}</p>}
       <p className="dentro-nota">Suma las entradas por el Portón (QR) y por Registro de visitas. Si alguien salió sin escanear, seguirá apareciendo aquí hasta que se registre su salida.</p>
     </section>
   );

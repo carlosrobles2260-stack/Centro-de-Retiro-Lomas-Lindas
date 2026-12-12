@@ -21,7 +21,9 @@ const horaRD = () => new Date().toLocaleTimeString('es-DO', {
 
 // visitante_id: ficha del visitante; propietario_id: casa que visita (si no
 // viene, se toma de la ficha); clave: evita repetir el aviso del mismo ingreso.
-export async function avisarLlegadaVisita({ visitante_id, propietario_id = null, placa = null, clave }) {
+// reingreso: { acompanantes, salio_a } cuando el invitado vuelve a entrar el
+// mismo día (así el anfitrión se entera si algo no cuadra).
+export async function avisarLlegadaVisita({ visitante_id, propietario_id = null, placa = null, clave, reingreso = null }) {
   try {
     const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id, invitado_por FROM visitantes WHERE id = ?', [visitante_id]);
     if (!v || v.tipo === 'familiar') return 0;
@@ -39,10 +41,16 @@ export async function avisarLlegadaVisita({ visitante_id, propietario_id = null,
       destinatarios = viven.length ? viven : await propietarios();
     }
 
-    const titulo = `🚪 Llegó tu visita: ${v.nombre}`;
+    let titulo = `🚪 Llegó tu visita: ${v.nombre}`;
     // «6:42 p. m.» ya termina en punto: no se agrega otro.
-    const entrada = `La garita verificó su entrada a las ${horaRD()}${placa ? ` (vehículo ${placa})` : ''}`;
-    const mensaje = `${entrada}${entrada.endsWith('.') ? '' : '.'} Si no la esperabas, llama a la garita: 809-350-4505.`;
+    let entrada = `La garita verificó su entrada a las ${horaRD()}${placa ? ` (vehículo ${placa})` : ''}`;
+    if (reingreso) {
+      const n = Number(reingreso.acompanantes) || 0;
+      titulo = `🔁 Tu visita volvió a entrar: ${v.nombre}`;
+      entrada = `Volvió a entrar a las ${horaRD()} ${n ? `con ${n} acompañante${n === 1 ? '' : 's'}` : 'sin acompañantes'}`
+        + `${reingreso.salio_a ? ` (había salido a las ${reingreso.salio_a})` : ''}${placa ? `, vehículo ${placa}` : ''}`;
+    }
+    const mensaje = `${entrada}${entrada.endsWith('.') ? '' : '.'} Si no la esperabas o no cuadra, llama a la garita: 809-350-4505.`;
     let n = 0;
     for (const u of destinatarios) {
       if (await avisar(u.id, { tipo: 'visita', titulo, mensaje, enlace: '/?vista=invitados', clave })) n += 1;

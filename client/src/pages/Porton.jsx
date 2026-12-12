@@ -56,10 +56,29 @@ export default function Porton() {
       const conCedula = c.documento ? cedVerificada : !revCedula.vacio;
       await api.patch(`/acceso/${c.id}/confirmar-entrada`, cuerpo);
       const total = entraron + 1;
-      const personas = `Entraron ${total} persona${total === 1 ? '' : 's'}${entraron ? ` (${resultado.nombre} + ${entraron})` : ''}`;
+      const personas = `${total === 1 ? 'Entró 1 persona' : `Entraron ${total} personas`}${entraron ? ` (${resultado.nombre} + ${entraron})` : ''}`;
       const ced = conCedula ? '🪪 cédula verificada' : '🪪 sin cédula';
       setResultado((r) => ({ ...r, confirmar: null, extra: `${personas} · ${aPie ? 'a pie' : `🚗 ${limpia}`} · ${ced}` }));
       setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, 2500);
+    } catch (e) {
+      setErrorConf(e.message);
+    } finally { setGuardando(false); }
+  }
+
+  // Salida de un invitado con acompañantes dentro: el guardia confirma cuántos
+  // salen con él. Los que se quedan siguen contando como «dentro».
+  const [salen, setSalen] = useState(0);
+  async function confirmarSalida() {
+    const sal = resultado?.salida;
+    if (!sal) return;
+    setGuardando(true); setErrorConf(null);
+    try {
+      const r = await api.patch(`/acceso/${sal.id}/confirmar-salida`, { acompanantes: salen });
+      const total = salen + 1;
+      const texto = `${total === 1 ? 'Salió 1 persona' : `Salieron ${total} personas`}${salen ? ` (${resultado.nombre} + ${salen})` : ''}`
+        + (r.quedan ? ` · ${r.quedan} acompañante${r.quedan === 1 ? '' : 's'} sigue${r.quedan === 1 ? '' : 'n'} dentro` : '');
+      setResultado((x) => ({ ...x, salida: null, extra: texto }));
+      setTimeout(() => { bloqueadoRef.current = false; setResultado(null); }, 3000);
     } catch (e) {
       setErrorConf(e.message);
     } finally { setGuardando(false); }
@@ -77,22 +96,27 @@ export default function Porton() {
       const r = await api.post('/acceso/registrar', { token: texto, punto: carrilRef.current, solo_residentes: esProp });
       espera = COOLDOWN_OK;
       const max = Number(r.acompanantes_autorizados) || 0;
+      // Salida sin acompañantes dentro: igual se muestra la cédula para compararla.
+      const cedulaSalida = r.direccion === 'salida' && !r.confirmar_salida && r.documento_registrado
+        ? `🪪 Compara la cédula: ${r.documento_registrado}` : '';
       setResultado({
         tipo: 'ok',
         nombre: r.sujeto?.nombre || 'Acceso autorizado',
         linea: r.direccion === 'entrada' ? '✓ ENTRADA' : '✓ SALIDA',
-        extra: r.sujeto?.propiedad || '',
+        extra: [r.sujeto?.propiedad, cedulaSalida].filter(Boolean).join(' · '),
         foto: r.sujeto?.foto || null,
         dependientes: r.sujeto?.dependientes || [],
         // Invitado que entra: el guardia confirma acompañantes y placa.
-        confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null, documento: r.documento_registrado || null } : null,
+        confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null, documento: r.documento_registrado || null, reingreso: r.reingreso || null } : null,
+        salida: r.confirmar_salida ? { id: r.acceso_id, max: Number(r.acompanantes_dentro) || 0, documento: r.documento_registrado || null } : null,
       });
       setEntraron(max);
+      setSalen(Number(r.acompanantes_dentro) || 0);
       setPlaca(r.placa_declarada || '');
       setAPie(false);
       setCedula(''); setEsPasaporte(false); setCedVerificada(false);
       setErrorConf(null);
-      if (r.confirmar_entrada) return; // la pantalla queda abierta hasta que confirme
+      if (r.confirmar_entrada || r.confirmar_salida) return; // la pantalla queda abierta hasta que confirme
     } catch (e) {
       setResultado({ tipo: 'err', nombre: 'No autorizado', linea: '✕', extra: e.message || 'Pase no válido', cerrable: true });
     }
@@ -164,9 +188,9 @@ export default function Porton() {
             // Al confirmar la entrada de un invitado (acompañantes y placa) ocupa
             // toda la pantalla del celular: así se ven el campo y el botón sin
             // tener que desplazarse dentro del recuadro de la cámara.
-            position: resultado.confirmar ? 'fixed' : 'absolute', inset: 0, zIndex: resultado.confirmar ? 2000 : 'auto',
+            position: (resultado.confirmar || resultado.salida) ? 'fixed' : 'absolute', inset: 0, zIndex: (resultado.confirmar || resultado.salida) ? 2000 : 'auto',
             display: 'flex', flexDirection: 'column', textAlign: 'center', overflowY: 'auto',
-            background: resultado.tipo === 'ok' ? (resultado.confirmar ? 'rgb(16,122,54)' : 'rgba(16,122,54,0.94)') : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
+            background: resultado.tipo === 'ok' ? ((resultado.confirmar || resultado.salida) ? 'rgb(16,122,54)' : 'rgba(16,122,54,0.94)') : 'rgba(176,32,32,0.94)', color: '#fff', padding: 20,
           }}>
             <div style={{ margin: 'auto 0', width: '100%', maxWidth: 520, alignSelf: 'center' }}>
               {resultado.foto && (
@@ -178,6 +202,19 @@ export default function Porton() {
               {resultado.cerrable && <div style={{ fontSize: 14, opacity: 0.8, marginTop: 12 }}>Toca para escanear otro</div>}
               {resultado.confirmar && (
                 <div className="porton-acomp">
+                  {resultado.confirmar.reingreso && (() => {
+                    const ri = resultado.confirmar.reingreso;
+                    const max = resultado.confirmar.max;
+                    return (
+                      <div className="porton-reingreso" role="alert">
+                        ⚠ <b>Vuelve a entrar.</b> Ya entró hoy a las {ri.entro_a} con {ri.acompanantes_antes} acompañante{ri.acompanantes_antes === 1 ? '' : 's'}
+                        {ri.salio_a ? ` y salió a las ${ri.salio_a}` : ''}{(ri.salio_a || ri.entro_a || '').endsWith('.') ? '' : '.'} Compara que sean las mismas personas.
+                        {ri.quedan_dentro > 0 && (
+                          <> {ri.quedan_dentro} de sus acompañantes siguen dentro: {max > 0 ? `solo pueden entrar ${max} más con él/ella.` : 'no puede entrar con más acompañantes.'}</>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {resultado.confirmar.max > 0 && (
                     <>
                       <div className="porton-acomp-titulo">+ {resultado.confirmar.max} acompañante{resultado.confirmar.max === 1 ? '' : 's'} autorizado{resultado.confirmar.max === 1 ? '' : 's'}</div>
@@ -187,7 +224,7 @@ export default function Porton() {
                         <span>{entraron}</span>
                         <button type="button" aria-label="Uno más" onClick={() => setEntraron((n) => Math.min(resultado.confirmar.max, n + 1))} disabled={entraron >= resultado.confirmar.max}>+</button>
                       </div>
-                      {entraron >= resultado.confirmar.max && <div className="porton-acomp-nota">Es el máximo que autorizó el propietario.</div>}
+                      {entraron >= resultado.confirmar.max && <div className="porton-acomp-nota">{resultado.confirmar.reingreso?.quedan_dentro > 0 ? 'Es lo que queda del cupo: los demás siguen dentro.' : 'Es el máximo que autorizó el propietario.'}</div>}
                     </>
                   )}
                   <div className="porton-placa">
@@ -230,7 +267,33 @@ export default function Porton() {
                   </div>
                   {errorConf && <div className="porton-placa-error">{errorConf}</div>}
                   <button type="button" className="porton-acomp-ok" onClick={confirmarEntrada} disabled={guardando}>
-                    {guardando ? 'Guardando…' : `Confirmar: entran ${entraron + 1} persona${entraron + 1 === 1 ? '' : 's'}`}
+                    {guardando ? 'Guardando…' : (entraron === 0 ? 'Confirmar: entra 1 persona' : `Confirmar: entran ${entraron + 1} personas`)}
+                  </button>
+                </div>
+              )}
+              {resultado.salida && (
+                <div className="porton-acomp">
+                  <div className="porton-acomp-titulo">Tiene {resultado.salida.max} acompañante{resultado.salida.max === 1 ? '' : 's'} dentro</div>
+                  <div className="porton-acomp-pregunta">¿Cuántos salen con él/ella?</div>
+                  <div className="porton-acomp-contador">
+                    <button type="button" aria-label="Uno menos" onClick={() => setSalen((n) => Math.max(0, n - 1))} disabled={salen <= 0}>−</button>
+                    <span>{salen}</span>
+                    <button type="button" aria-label="Uno más" onClick={() => setSalen((n) => Math.min(resultado.salida.max, n + 1))} disabled={salen >= resultado.salida.max}>+</button>
+                  </div>
+                  {salen < resultado.salida.max && (
+                    <div className="porton-acomp-nota">
+                      {resultado.salida.max - salen === 1 ? 'El que se queda sigue' : `Los ${resultado.salida.max - salen} que se quedan siguen`} contando como dentro. {resultado.salida.max - salen === 1 ? 'Cuando salga, márcalo' : 'Cuando salgan, márcalos'} en «Personas dentro» › «Ya salieron».
+                    </div>
+                  )}
+                  {resultado.salida.documento && (
+                    <div className="porton-placa">
+                      <div className="porton-placa-titulo">🪪 Cédula registrada: <b>{resultado.salida.documento}</b></div>
+                      <div className="porton-cedula-nota">Compárala con su documento: así nadie usa una copia del QR para «sacar» al invitado mientras sigue dentro.</div>
+                    </div>
+                  )}
+                  {errorConf && <div className="porton-placa-error">{errorConf}</div>}
+                  <button type="button" className="porton-acomp-ok" onClick={confirmarSalida} disabled={guardando}>
+                    {guardando ? 'Guardando…' : (salen === 0 ? 'Confirmar: sale 1 persona' : `Confirmar: salen ${salen + 1} personas`)}
                   </button>
                 </div>
               )}

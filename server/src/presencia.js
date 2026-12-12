@@ -7,6 +7,7 @@
 //   empleados del propietario (accesos_empleado, con sus dependientes).
 // Una misma persona nunca se cuenta dos veces aunque figure en las dos vías.
 import db from './db.js';
+import { saldosRecientes } from './acompanantes.js';
 
 // Fecha → milisegundos (SQLite guarda «AAAA-MM-DD HH:MM:SS» en UTC; Postgres da Date).
 function ms(f) {
@@ -38,7 +39,8 @@ const enLista = (ids) => ids.map(() => '?').join(', ');
 export async function personasDentro({ propietarioId = null } = {}) {
   // ---- Visitantes (invitados, familiares, servicio) ----
   const vis = await visitantesDentro();
-  const idsVis = [...vis.keys()];
+  const sueltos = await acompanantesSueltos(vis);
+  const idsVis = [...new Set([...vis.keys(), ...sueltos.map((x) => x.visitante_id)])];
   const datosVis = idsVis.length
     ? await db.all(`SELECT id, nombre, tipo, propietario_id, placa_vehiculo FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
     : [];
@@ -74,8 +76,17 @@ export async function personasDentro({ propietarioId = null } = {}) {
     }
     return grupos.get(k);
   };
+  for (const x of sueltos) {
+    const v = datosVis.find((d) => Number(d.id) === x.visitante_id);
+    if (!v) continue;
+    const g = grupo(v.propietario_id);
+    g.acompanantes += x.cantidad;
+    g.total += x.cantidad;
+    g.personas.push({ tipo: 'sueltos', visitante_id: x.visitante_id, nombre: v.nombre, cantidad: x.cantidad, desde: x.desde });
+  }
   for (const v of datosVis) {
     const info = vis.get(Number(v.id));
+    if (!info) continue; // solo quedan sus acompañantes (ver arriba)
     const g = grupo(info.propietario_id ?? v.propietario_id);
     const clase = v.tipo === 'familiar' ? 'familiares' : v.tipo === 'servicio' ? 'servicio' : 'invitados';
     g[clase] += 1;
@@ -83,7 +94,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
     g.total += 1 + info.acompanantes;
     // Placa: la confirmada al entrar; si entró por la garita sin indicarla, la de su ficha.
     const placa = info.via === 'porton' ? info.placa : (info.placa || v.placa_vehiculo || null);
-    g.personas.push({ tipo: v.tipo || 'invitado', nombre: v.nombre, extra: info.acompanantes, placa, cedula: info.cedula, desde: info.desde, via: info.via });
+    g.personas.push({ tipo: v.tipo || 'invitado', visitante_id: Number(v.id), nombre: v.nombre, extra: info.acompanantes, placa, cedula: info.cedula, desde: info.desde, via: info.via });
   }
   for (const e of datosEmp) {
     const info = emp.get(Number(e.id));
@@ -160,11 +171,28 @@ async function visitantesDentro(ids = null) {
     const acompanantes = mismaEntrada ? previo.acompanantes : 0;
     ultimo.set(id, { ...ev, acompanantes, placa: v.placa || (mismaEntrada ? previo.placa : null), cedula: !!v.documento || (mismaEntrada && previo.cedula), propietario_id: v.propietario_id, via: 'garita' });
   }
+  // Acompañantes dentro = lo que entró menos lo que salió (ver acompanantes.js):
+  // si volvió a entrar, suma a los que se quedaron de la vez anterior.
+  const saldos = await saldosRecientes();
   const res = new Map();
   for (const [id, u] of ultimo) {
-    if (u.dir === 'entrada') res.set(id, { desde: u.fecha, acompanantes: u.acompanantes, placa: u.placa, cedula: !!u.cedula, propietario_id: u.propietario_id, via: u.via });
+    if (u.dir !== 'entrada') continue;
+    const s = u.via === 'porton' ? saldos.get(id) : null;
+    res.set(id, { desde: u.fecha, acompanantes: s ? s.saldo : u.acompanantes, placa: u.placa, cedula: !!u.cedula, propietario_id: u.propietario_id, via: u.via });
   }
   return res;
+}
+
+// Acompañantes que siguen dentro aunque el invitado ya salió (la garita
+// confirmó que salió con menos de los que entraron).
+// → [{ visitante_id, cantidad, desde }]
+async function acompanantesSueltos(dentro) {
+  const saldos = await saldosRecientes();
+  const sueltos = [];
+  for (const [id, s] of saldos) {
+    if (s.saldo > 0 && !dentro.has(id)) sueltos.push({ visitante_id: id, cantidad: s.saldo, desde: s.desde });
+  }
+  return sueltos;
 }
 
 // Para el portal del propietario: ¿qué invitados suyos están dentro y con cuántos?

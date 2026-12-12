@@ -13,7 +13,7 @@ const MODOS = [
   { valor: 'directo', label: 'Directo (el servidor contacta el relé por una URL)' },
   { valor: 'local', label: 'Local con puente en la caseta (recomendado, sin nube)' },
 ];
-const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'Visitante', empleado: 'Empleado' };
+const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'Visitante', empleado: 'Empleado', acompanantes: 'Acompañantes de' };
 
 // Configuración del acceso por QR y la barrera del portón + bitácora de accesos.
 export default function ControlAcceso() {
