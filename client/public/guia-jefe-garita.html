@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía del Jefe de Garita · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+  <!-- Ícono y nombre al «Agregar a inicio» desde esta página (7-dic-2026). -->
+  <meta name="apple-mobile-web-app-title" content="Lomas Lindas" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía del Jefe de Garita</h1><p>Cómo usar la app de Lomas Lindas en el portón, paso a paso</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar</a><a href="#panel">2. Tu panel</a><a href="#porton">3. Portón (QR)</a><a href="#visitas">4. Visitas</a><a href="#incidentes">5. Incidentes</a><a href="#denuncias">6. Denuncias</a><a href="#avisos">7. Avisos</a><a href="#otros">8. Otras opciones</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>. Debajo de la foto te digo qué hacer en cada número, en orden: primero el 1, después el 2…</p>
+    <p>Lo que más vas a usar en el portón: <b>3. Portón (QR)</b> y <b>4. Visitas</b>. Y recuerda: <b>no tienes que escribir</b>, puedes tocar <b>🎤 Dictar</b> y hablar.</p>
+  </div>
+
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-jefe-garita/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre la app</h3>
+        <p>En tu celular, toca este enlace: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>usuario</b>. Está en la tarjeta que te entregaron.</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>contraseña</b> de la tarjeta. Toca el ojito 👁️ para ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, la app te pide cambiar la contraseña.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe otra vez la contraseña de la tarjeta.</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b>, fácil de recordar para ti, y repítela abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Tu contraseña es <b>solo tuya</b>. No se la des a nadie, ni a los otros jefes de garita. Si se te olvida, la recuperas por <b>Telegram</b> (lo ves en el paso siguiente) o pides en la oficina que te la cambien.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/02b-telegram.jpg" alt="Vincular Telegram">
+      <div>
+        <h3>📲 Vincula tu Telegram</h3>
+        <p>Se hace <b>una sola vez</b>, y sirve para recuperar tu contraseña si se te olvida. Necesitas tener Telegram en el celular.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el panel, toca <b>Vincular Telegram</b>. Se abre Telegram con el bot <b>@Asoprololibot</b>: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te responde <b>«✅ Listo»</b> con tu nombre. La tarjeta desaparece del panel.</p>
+        <div class="tip">¿No tienes Telegram? Instálalo desde la tienda de aplicaciones (Play Store o App Store) y vuelve a tocar el botón. Si tocaste «Ahora no», la tarjeta vuelve a salir en unos días.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/02c-recuperar.jpg" alt="Recuperar la contraseña por Telegram">
+      <div>
+        <h3>🔑 Si se te olvida la contraseña</h3>
+        <p>En la pantalla de entrada, toca <b>«¿Olvidaste tu contraseña?»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Recuperar por Telegram</b>. Se abre el bot: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te manda un botón <b>«Crear contraseña nueva»</b>: tócalo, escribe la nueva dos veces y listo. Ese enlace sirve <b>1 hora</b> y una sola vez.</p>
+        <div class="ojo">🔒 Nadie de la oficina ni del bot te va a pedir tu contraseña. No se la des a nadie.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📲 Ponla en la pantalla de tu celular</h3>
+        <p>Así la abres como cualquier aplicación, sin buscar el enlace:</p>
+        <ul>
+          <li><b>Android:</b> toca el botón verde <b>«📲 Instalar aplicación»</b>. Si no sale, toca los 3 puntitos <b>⋮</b> arriba a la derecha → <b>«Agregar a la pantalla principal»</b>.</li>
+          <li><b>iPhone:</b> toca el botón de compartir <b>⬆️</b> → <b>«Agregar a inicio»</b>. Antes de tocar «Agregar», revisa que salgan la montaña verde y el nombre <b>«Lomas Lindas»</b>; si no, «Cancelar», actualiza la página y repite.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="panel">
+    <h2><span class="n">2</span> Tu panel y el menú</h2>
+    <div class="paso">
+      <img src="guia-jefe-garita/03-panel.jpg" alt="Panel principal">
+      <div>
+        <h3>Lo primero que ves</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Tu próximo turno:</b> qué día te toca y si es de día ☀️ o de noche 🌙.</span></li>
+          <li><b class="m">2</b><span><b>Denuncias por responder:</b> denuncias de propietarios que esperan respuesta. Tócalo para verlas (parte 6).</span></li>
+          <li><b class="m">3</b><span><b>La campanita 🔔:</b> aquí llegan los avisos: denuncias urgentes, visitas, etc.</span></li>
+          <li><b class="m">4</b><span><b>El menú ☰:</b> desde aquí vas a todas las partes de la app.</span></li>
+        </ol>
+        <div class="tip">🔔 <b>Muy importante:</b> la primera vez, toca la campanita y luego <b>«Activar notificaciones»</b>. Cuando el celular pregunte, toca <b>Permitir</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/05-menu.jpg" alt="Menú">
+      <div>
+        <h3>El menú ☰</h3>
+        <p>Todo lo de la garita está en el grupo <b>«Seguridad y accesos»</b>:</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Portón (escanear QR):</b> para abrir el brazo con el pase.</span></li>
+          <li><b class="m">2</b><span><b>Registro de visitas:</b> quién viene, quién está dentro y quién salió.</span></li>
+          <li><b class="m">3</b><span><b>Avisos de seguridad:</b> mandar un aviso a todos los residentes.</span></li>
+          <li><b class="m">4</b><span><b>Incidentes y denuncias:</b> reportar lo que pasa y contestar a los propietarios.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="porton">
+    <h2><span class="n">3</span> El portón: escanear el pase QR</h2>
+    <div class="intro" style="margin-top:10px"><p>Cada propietario y cada visitante autorizado tiene un <b>pase con código QR</b> en su celular. El código cambia cada pocos segundos y <b>sirve una sola vez</b>, así que no se puede pasar con una foto vieja.</p></div>
+    <div class="paso">
+      <img src="guia-jefe-garita/06-porton-verde.jpg" alt="Pase aceptado">
+      <div>
+        <h3>Escanear el pase</h3>
+        <p>Menú ☰ → <b>Portón (escanear QR)</b>. La cámara se abre sola.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el carril: <b>Entrada</b> o <b>Salida</b>. <b>Propietarios</b> es el carril donde los residentes escanean solos.</span></li>
+          <li><b class="m">2</b><span>Pide el pase y apunta la cámara al código. Si sale <b>VERDE ✓</b>, puede pasar: mira que el <b>nombre</b> sea el de la persona.</span></li>
+          <li><b class="m">3</b><span><b>Pausar escaneo</b>: para que la cámara deje de leer un rato.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/07-porton-rojo.jpg" alt="Pase rechazado">
+      <div>
+        <h3>Si sale en rojo</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>ROJO ✕ No autorizado</b>: <b>no lo dejes pasar</b>. Debajo dice el motivo: el pase ya se usó, está vencido o no es válido.</span></li>
+        </ol>
+        <div class="ojo">Si la persona insiste, llama al propietario o regístrala en <b>Registro de visitas</b> (parte 4) para que el propietario la autorice.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="visitas">
+    <h2><span class="n">4</span> Registro de visitas</h2>
+    <div class="paso">
+      <img src="guia-jefe-garita/08-visitas.jpg" alt="Registro de visitas">
+      <div>
+        <h3>La lista de visitas</h3>
+        <p>Menú ☰ → <b>Registro de visitas</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📷 Escanear QR</b>: también puedes leer el pase desde aquí.</span></li>
+          <li><b class="m">2</b><span><b>＋ Registrar visita</b>: cuando llega alguien sin pase.</span></li>
+          <li><b class="m">3</b><span><b>Buscar</b>: escribe el nombre del visitante o del propietario.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/09-autorizar.jpg" alt="Autorizar visita">
+      <div>
+        <h3>Visitas pendientes y salidas</h3>
+        <p>Cada visita tiene un color: <b>pendiente</b>, <b>autorizada</b>, <b>dentro</b> o <b>finalizada</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Autorizar</b>: el propietario confirmó que puede entrar.</span></li>
+          <li><b class="m">2</b><span><b>Rechazar</b>: no puede entrar.</span></li>
+          <li><b class="m">3</b><span><b>Registrar salida</b>: cuando la persona se va.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/10-entrada.jpg" alt="Registrar entrada">
+      <div>
+        <h3>Cuando llega una visita autorizada</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Si dice <b>autorizada</b>, el propietario ya la aprobó.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Registrar entrada</b> cuando la persona pase el portón.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/11-registrar-visita.jpg" alt="Registrar visita">
+      <div>
+        <h3>Llega alguien sin pase</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige si es <b>visita a un propietario</b> o una <b>empresa de servicio</b> (Edesur, Claro, el ayuntamiento…).</span></li>
+          <li><b class="m">2</b><span>Elige al <b>visitante</b>. Si no está en la lista, regístralo primero en <b>Visitantes</b> (abajo).</span></li>
+          <li><b class="m">3</b><span>Elige al <b>propietario</b> que lo recibe.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Registrar</b>. Al propietario le llega el aviso para que autorice.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/12-visitante.jpg" alt="Visitante nuevo">
+      <div>
+        <h3>Registrar un visitante nuevo</h3>
+        <p>Menú ☰ → <b>Propietarios y residentes</b> → <b>Visitantes</b> → <b>＋ Nuevo</b>. Sirve para proveedores, contratistas y visitas que vienen seguido.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>nombre completo</b>.</span></li>
+          <li><b class="m">2</b><span>El <b>teléfono</b>, para mandarle su credencial por WhatsApp.</span></li>
+          <li><b class="m">3</b><span>El <b>tipo</b>: invitado, familiar, servicio…</span></li>
+          <li><b class="m">4</b><span>La <b>placa</b> del vehículo, si viene en auto.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="incidentes">
+    <h2><span class="n">5</span> Reportar un incidente</h2>
+    <div class="paso">
+      <img src="guia-jefe-garita/13-incidente-dictar.jpg" alt="Contar el incidente">
+      <div>
+        <h3>Cuenta qué pasó</h3>
+        <p>Menú ☰ → <b>Incidentes y denuncias</b> → <b>＋ Reportar incidente</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>tipo</b> (accidente, ruido, basura…) y qué tan grave es.</span></li>
+          <li><b class="m">2</b><span>Aquí va lo que pasó: <b>dónde, a qué hora y quiénes</b>.</span></li>
+          <li><b class="m">3</b><span>No tienes que escribir: toca <b>🎤 Dictar</b> y habla. La app lo escribe por ti y corrige la ortografía.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/14-incidente-evidencia.jpg" alt="Pruebas">
+      <div>
+        <h3>Agrega las pruebas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📍 Adjuntar mi ubicación:</b> guarda el lugar exacto en el mapa.</span></li>
+          <li><b class="m">2</b><span><b>📷 Tomar o elegir fotos:</b> puedes poner varias.</span></li>
+          <li><b class="m">3</b><span><b>🎥 Grabar video con voz:</b> graba lo que pasó y explícalo hablando (hasta 1 minuto).</span></li>
+        </ol>
+        <div class="tip">Al final, toca <b>Guardar</b>.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="denuncias">
+    <h2><span class="n">6</span> Contestar una denuncia de un propietario</h2>
+    <div class="intro" style="margin-top:10px"><p>Los propietarios pueden denunciar algo desde su celular (ruido, basura, peleas…). El patrullero va al lugar y escribe lo que hizo. <b>Tú, el supervisor o la oficina le contestan al propietario.</b></p></div>
+    <div class="paso">
+      <img src="guia-jefe-garita/15-denuncia.jpg" alt="Denuncia">
+      <div>
+        <h3>La denuncia</h3>
+        <p>Las denuncias salen en <b>Incidentes y denuncias</b> con <b>📣 Denuncia de residente</b>. Las que esperan respuesta dicen <b>«⏳ Falta responder al residente»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>🧭 Cómo llegar:</b> el mapa te lleva al lugar, si el propietario mandó su ubicación.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Editar</b> para contestar.</span></li>
+        </ol>
+        <div class="ojo">🤫 El nombre de quien denuncia es <b>reservado</b>. <b>Nunca</b> le digas al vecino quién lo denunció.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/16-responder.jpg" alt="Responder la denuncia">
+      <div>
+        <h3>Contesta</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nota interna:</b> lo que hizo seguridad. <b>El propietario no la ve.</b> A veces ya la escribió el patrullero.</span></li>
+          <li><b class="m">2</b><span><b>Respuesta al residente:</b> lo que el propietario va a leer en su celular. Sé breve y respetuoso. Ej.: «Se habló con el vecino y bajó el volumen».</span></li>
+        </ol>
+        <div class="tip">Las dos se pueden dictar con <b>🎤 Dictar</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-jefe-garita/17-estado.jpg" alt="Estado y guardar">
+      <div>
+        <h3>Cierra el caso</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cambia el <b>estado</b>: <b>en proceso</b> si todavía lo están atendiendo, o <b>cerrado</b> si ya se resolvió.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Guardar</b>. Al propietario le llega un aviso con tu respuesta.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="avisos">
+    <h2><span class="n">7</span> Mandar un aviso de seguridad a los residentes</h2>
+    <div class="paso">
+      <img src="guia-jefe-garita/18-aviso.jpg" alt="Publicar aviso">
+      <div>
+        <h3>Avisar a todos</h3>
+        <p>Menú ☰ → <b>Avisos de seguridad</b> → <b>📢 Publicar aviso</b>. Les llega a todos los propietarios e inquilinos en la campanita y en el celular.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el nivel: <b>ℹ️ Informativo</b>, <b>⚠️ Precaución</b> o <b>🚨 Urgente</b>.</span></li>
+          <li><b class="m">2</b><span>Un <b>título</b> corto. Ej.: «Corte de luz esta noche».</span></li>
+          <li><b class="m">3</b><span>El <b>mensaje</b>: qué pasa y qué deben hacer. Puedes tocar <b>🎤 Dictar</b>.</span></li>
+          <li><b class="m">4</b><span>Toca <b>📢 Publicar a los residentes</b>.</span></li>
+        </ol>
+        <div class="ojo">⚠️ <b>No pongas nombres de vecinos</b> en el aviso: es un aviso general para todos. Cuando ya no haga falta, toca <b>«Retirar aviso»</b>.</div>
+      </div>
+    </div>
+  </section>
+  <section class="parte" id="otros">
+    <h2><span class="n">8</span> Otras opciones</h2>
+    <div class="paso solo-texto">
+      <div>
+        <ul>
+          <li><b>🗓️ Turnos</b> (grupo «Personal»): mira cuándo te toca. Si necesitas un cambio, habla con el <b>supervisor</b>.</li>
+          <li><b>🚶 Rondas de vigilancia</b>: si haces una ronda, regístrala igual que los patrulleros: toca <b>＋ Nuevo</b>, toca el punto de control y guarda.</li>
+          <li><b>🚛 Viajes al vertedero</b>: anota cada salida del camión de basura con <b>＋ Nuevo</b>.</li>
+          <li><b>✉️ Notificaciones</b>: los avisos que la app les mandó a los propietarios. Si uno no le llegó, toca <b>Reenviar</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>✅ <b>Verde = pasa. Rojo = no pasa.</b> Mira siempre que el nombre sea el de la persona.</li>
+      <li>📋 Toda persona sin pase se <b>registra en Visitas</b> y el propietario la autoriza.</li>
+      <li>⬆️ Marca la <b>salida</b> de las visitas cuando se van.</li>
+      <li>📣 Contesta las <b>denuncias</b> de los propietarios y nunca digas quién denunció.</li>
+      <li>🎤 <b>No tienes que escribir:</b> usa <b>Dictar</b> y habla.</li>
+      <li>🔒 <b>Tu contraseña es solo tuya.</b></li>
+      <li>🕒 <b>La app se abre solo durante tu turno</b>, desde 30 min antes hasta 1 h después. Si cubres un turno, pide al supervisor que lo registre.</li>
+      <li>📞 Teléfono de la garita: <a href="tel:8093504505"><b>809-350-4505</b></a>. ¿Dudas? Pregúntale al supervisor.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía del Jefe de Garita · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>

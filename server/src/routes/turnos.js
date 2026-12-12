@@ -1,0 +1,185 @@
+// Turnos del personal de seguridad: automáticos (12 h día/noche según la
+// rotación de cada persona) y cambios del supervisor. Todo cambio o
+// cancelación exige la razón y queda en el historial; luego la rotación
+// sigue generando los turnos siguientes sola.
+import { Router } from 'express';
+import db, { SQL, hoyRD } from '../db.js';
+import { ah } from '../async.js';
+import { olvidarServicio } from '../servicio.js';
+import { generarTurnos, limpiarFuturos, codigos, HORARIO } from '../turnosAuto.js';
+
+const router = Router();
+
+// Cualquier cambio en turnos o rotaciones actualiza al instante quién está de
+// servicio (acceso solo en turno, ver servicio.js).
+router.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => olvidarServicio());
+  next();
+});
+const PUESTOS = ['supervisor', 'jefe_garita', 'patrulla', 'otro'];
+const NOMBRE_PUESTO = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro puesto' };
+const FECHA = /^\d{4}-\d{2}-\d{2}$/; const HORA = /^\d{2}:\d{2}$/;
+const iso = (v) => (v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}` : String(v || '').slice(0, 10));
+// Textos del historial fáciles de leer: íconos en vez de códigos y fechas cortas.
+const ICONO = { D: '☀️', N: '🌙', L: '💤' };
+const patronLegible = (p) => codigos(p).map((c) => ICONO[c]).join('');
+const fechaCorta = (v) => new Date(iso(v) + 'T12:00:00Z').toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
+const horas = (a, b) => `${a}–${b}`;
+const motivoDe = (b) => String(b?.motivo || '').trim().slice(0, 300);
+const SEL = `SELECT t.*, ${SQL.conAlias('e')} AS empleado_nombre, e.departamento, ${SQL.conAlias('u')} AS modificado_por_nombre
+  FROM turnos t LEFT JOIN empleados e ON e.id = t.empleado_id LEFT JOIN usuarios u ON u.id = t.modificado_por`;
+
+async function nombreEmpleado(id) {
+  const e = await db.get(`SELECT ${SQL.conAlias('e')} AS n FROM empleados e WHERE e.id = ?`, [id]);
+  return e?.n || '—';
+}
+async function registrar({ turno_id = null, rotacion_id = null, accion, detalle, motivo, req }) {
+  await db.run('INSERT INTO turnos_cambios (turno_id, rotacion_id, accion, detalle, motivo, usuario_id) VALUES (?, ?, ?, ?, ?, ?)',
+    [turno_id, rotacion_id, accion, detalle || null, motivo || null, req.usuario?.id ?? null]);
+}
+
+// GET /api/turnos?desde=yyyy-mm-dd&hasta=yyyy-mm-dd (por defecto: hoy y 4 semanas)
+// Compatibilidad: ?fecha=yyyy-mm-dd devuelve los de ese día.
+router.get('/', ah(async (req, res) => {
+  if (FECHA.test(req.query.fecha || '')) {
+    return res.json(await db.all(`${SEL} WHERE t.fecha = ? ORDER BY t.hora_inicio`, [req.query.fecha]));
+  }
+  const desde = FECHA.test(req.query.desde || '') ? req.query.desde : hoyRD();
+  const hasta = FECHA.test(req.query.hasta || '') ? req.query.hasta : null;
+  const filas = await db.all(`${SEL} WHERE t.fecha >= ?${hasta ? ' AND t.fecha <= ?' : ''} ORDER BY t.fecha, t.hora_inicio, e.nombre`, hasta ? [desde, hasta] : [desde]);
+  res.json(filas.map((t) => ({ ...t, fecha: iso(t.fecha) })));
+}));
+
+// Historial de cambios (los más recientes primero).
+router.get('/historial', ah(async (req, res) => {
+  res.json(await db.all(
+    `SELECT c.*, ${SQL.conAlias('u')} AS usuario_nombre FROM turnos_cambios c LEFT JOIN usuarios u ON u.id = c.usuario_id ORDER BY c.id DESC LIMIT 200`
+  ));
+}));
+
+// ===== Rotaciones (quién trabaja, con qué patrón y desde cuándo) =====
+router.get('/rotaciones', ah(async (req, res) => {
+  const filas = await db.all(
+    `SELECT r.*, ${SQL.conAlias('e')} AS empleado_nombre FROM rotaciones_turno r JOIN empleados e ON e.id = r.empleado_id ORDER BY r.activo DESC, e.nombre`
+  );
+  res.json(filas.map((r) => ({ ...r, inicio: iso(r.inicio) })));
+}));
+
+function datosRotacion(b) {
+  const pat = codigos(b?.patron);
+  const d = { empleado_id: Number(b?.empleado_id), puesto: PUESTOS.includes(b?.puesto) ? b.puesto : 'patrulla', patron: pat.join(','), inicio: String(b?.inicio || ''), notas: String(b?.notas || '').trim().slice(0, 300) || null };
+  if (!d.empleado_id) return { error: 'Elige a la persona.' };
+  if (!pat.length || !pat.some((c) => c !== 'L')) return { error: 'El patrón debe tener al menos un día o una noche de trabajo.' };
+  if (pat.length > 28) return { error: 'El patrón puede tener hasta 28 días.' };
+  if (!FECHA.test(d.inicio)) return { error: 'Indica desde qué fecha empieza el ciclo.' };
+  return { d };
+}
+
+router.post('/rotaciones', ah(async (req, res) => {
+  const { d, error } = datosRotacion(req.body);
+  if (error) return res.status(400).json({ error });
+  if (await db.get('SELECT id FROM rotaciones_turno WHERE empleado_id = ? AND activo = 1', [d.empleado_id])) {
+    return res.status(400).json({ error: 'Esta persona ya tiene una rotación activa: edítala en lugar de crear otra.' });
+  }
+  const info = await db.run('INSERT INTO rotaciones_turno (empleado_id, puesto, patron, inicio, notas, actualizado_por) VALUES (?, ?, ?, ?, ?, ?)',
+    [d.empleado_id, d.puesto, d.patron, d.inicio, d.notas, req.usuario?.id ?? null]);
+  await registrar({ rotacion_id: info.lastID, accion: 'rotacion_nueva', detalle: `${await nombreEmpleado(d.empleado_id)} · ${NOMBRE_PUESTO[d.puesto]} · ${patronLegible(d.patron)} desde el ${fechaCorta(d.inicio)}`, motivo: motivoDe(req.body) || null, req });
+  const creados = await generarTurnos({ rotacionId: info.lastID });
+  res.status(201).json({ id: info.lastID, creados });
+}));
+
+router.put('/rotaciones/:id', ah(async (req, res) => {
+  const r = await db.get('SELECT * FROM rotaciones_turno WHERE id = ?', [req.params.id]);
+  if (!r) return res.status(404).json({ error: 'Rotación no encontrada.' });
+  const motivo = motivoDe(req.body);
+  if (!motivo) return res.status(400).json({ error: 'Escribe la razón del cambio: queda en el historial.' });
+  const { d, error } = datosRotacion({ ...req.body, empleado_id: req.body?.empleado_id ?? r.empleado_id });
+  if (error) return res.status(400).json({ error });
+  const activo = req.body?.activo === 0 || req.body?.activo === false ? 0 : 1;
+  await db.run('UPDATE rotaciones_turno SET empleado_id = ?, puesto = ?, patron = ?, inicio = ?, notas = ?, activo = ?, actualizado_por = ? WHERE id = ?',
+    [d.empleado_id, d.puesto, d.patron, d.inicio, d.notas, activo, req.usuario?.id ?? null, r.id]);
+  const quitados = await limpiarFuturos(r.id);
+  const antes = `${NOMBRE_PUESTO[r.puesto] || r.puesto} ${patronLegible(r.patron)} (desde el ${fechaCorta(r.inicio)})`;
+  const despues = activo ? `${NOMBRE_PUESTO[d.puesto]} ${patronLegible(d.patron)} (desde el ${fechaCorta(d.inicio)})` : 'pausada';
+  await registrar({ rotacion_id: r.id, accion: activo ? 'rotacion_cambiada' : 'rotacion_pausada', detalle: `${await nombreEmpleado(d.empleado_id)}: ${antes} → ${despues}`, motivo, req });
+  const creados = activo ? await generarTurnos({ rotacionId: r.id }) : 0;
+  res.json({ ok: true, quitados, creados });
+}));
+
+// ===== Turnos =====
+router.post('/', ah(async (req, res) => {
+  const b = req.body || {};
+  if (!b.empleado_id || !FECHA.test(b.fecha || '')) return res.status(400).json({ error: 'Elige la persona y la fecha.' });
+  const cod = b.tipo === 'nocturno' ? 'N' : 'D';
+  const ini = HORA.test(b.hora_inicio || '') ? b.hora_inicio : HORARIO[cod][0];
+  const fin = HORA.test(b.hora_fin || '') ? b.hora_fin : HORARIO[cod][1];
+  const puesto = PUESTOS.includes(b.puesto) ? b.puesto : 'patrulla';
+  const motivo = motivoDe(b) || null;
+  const info = await db.run(
+    "INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, notas, origen, estado, modificado_por, motivo) VALUES (?, ?, ?, ?, ?, ?, ?, 'manual', 'programado', ?, ?)",
+    [b.empleado_id, b.fecha, puesto, ini, fin, HORARIO[cod][2], String(b.notas || '').trim() || null, req.usuario?.id ?? null, motivo]
+  );
+  await registrar({ turno_id: info.lastID, accion: 'agregado', detalle: `${await nombreEmpleado(b.empleado_id)} · ${fechaCorta(b.fecha)} · ${NOMBRE_PUESTO[puesto]} ${horas(ini, fin)}`, motivo, req });
+  // Día extra que se compensa: se libera a la persona el día indicado (sus turnos de ese día quedan cancelados con la razón).
+  let compensados = 0;
+  if (FECHA.test(b.compensar_fecha || '') && b.compensar_fecha !== b.fecha) {
+    const delDia = await db.all("SELECT * FROM turnos WHERE empleado_id = ? AND fecha = ? AND estado <> 'cancelado'", [b.empleado_id, b.compensar_fecha]);
+    const razon = `Día libre compensado por trabajar el ${fechaCorta(b.fecha)}`;
+    for (const t of delDia) {
+      await db.run("UPDATE turnos SET estado = 'cancelado', modificado_por = ?, motivo = ? WHERE id = ?", [req.usuario?.id ?? null, razon, t.id]);
+      await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cancelado', detalle: `${fechaCorta(t.fecha)} · ${await nombreEmpleado(b.empleado_id)} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: razon, req });
+      compensados += 1;
+    }
+    if (!delDia.length) await registrar({ turno_id: info.lastID, accion: 'agregado', detalle: `Compensación pendiente: ${fechaCorta(b.compensar_fecha)} (ese día no tenía turno)`, motivo: razon, req });
+  }
+  res.status(201).json({ ...(await db.get(`${SEL} WHERE t.id = ?`, [info.lastID])), compensados });
+}));
+
+// Cambiar un turno (otra persona, puesto u horario): la razón es obligatoria.
+router.put('/:id', ah(async (req, res) => {
+  const t = await db.get(`${SEL} WHERE t.id = ?`, [req.params.id]);
+  if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
+  const motivo = motivoDe(req.body);
+  if (!motivo) return res.status(400).json({ error: 'Escribe la razón del cambio: queda en el historial.' });
+  const b = req.body || {};
+  const nuevo = {
+    empleado_id: Number(b.empleado_id) || t.empleado_id,
+    puesto: PUESTOS.includes(b.puesto) ? b.puesto : t.puesto,
+    hora_inicio: HORA.test(b.hora_inicio || '') ? b.hora_inicio : t.hora_inicio,
+    hora_fin: HORA.test(b.hora_fin || '') ? b.hora_fin : t.hora_fin,
+    notas: b.notas === undefined ? t.notas : (String(b.notas || '').trim() || null),
+  };
+  await db.run("UPDATE turnos SET empleado_id = ?, puesto = ?, hora_inicio = ?, hora_fin = ?, notas = ?, estado = 'programado', modificado_por = ?, motivo = ? WHERE id = ?",
+    [nuevo.empleado_id, nuevo.puesto, nuevo.hora_inicio, nuevo.hora_fin, nuevo.notas, req.usuario?.id ?? null, motivo, t.id]);
+  const partes = [];
+  if (nuevo.empleado_id !== t.empleado_id) partes.push(`${t.empleado_nombre} → ${await nombreEmpleado(nuevo.empleado_id)}`);
+  if (nuevo.puesto !== t.puesto) partes.push(`${NOMBRE_PUESTO[t.puesto] || '—'} → ${NOMBRE_PUESTO[nuevo.puesto]}`);
+  if (nuevo.hora_inicio !== t.hora_inicio || nuevo.hora_fin !== t.hora_fin) partes.push(`${t.hora_inicio}–${t.hora_fin} → ${nuevo.hora_inicio}–${nuevo.hora_fin}`);
+  await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cambio', detalle: `${fechaCorta(t.fecha)}: ${partes.join(' · ') || 'sin cambios de persona ni horario'}`, motivo, req });
+  res.json(await db.get(`${SEL} WHERE t.id = ?`, [t.id]));
+}));
+
+// Cancelar un turno (no se borra: queda tachado y en el historial).
+router.post('/:id/cancelar', ah(async (req, res) => {
+  const t = await db.get(`${SEL} WHERE t.id = ?`, [req.params.id]);
+  if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
+  const motivo = motivoDe(req.body);
+  if (!motivo) return res.status(400).json({ error: 'Escribe la razón: queda en el historial.' });
+  await db.run("UPDATE turnos SET estado = 'cancelado', modificado_por = ?, motivo = ? WHERE id = ?", [req.usuario?.id ?? null, motivo, t.id]);
+  await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cancelado', detalle: `${fechaCorta(t.fecha)} · ${t.empleado_nombre} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo, req });
+  res.json({ ok: true });
+}));
+
+// Borrar de verdad: solo turnos manuales sin historial importante; los
+// automáticos se cancelan (si se borraran, la rotación los volvería a crear).
+router.delete('/:id', ah(async (req, res) => {
+  const t = await db.get('SELECT * FROM turnos WHERE id = ?', [req.params.id]);
+  if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
+  if (t.origen === 'auto') return res.status(400).json({ error: 'Los turnos automáticos no se borran: usa «Cancelar turno» con la razón.' });
+  await db.run('DELETE FROM turnos WHERE id = ?', [t.id]);
+  res.json({ ok: true });
+}));
+
+router.post('/generar', ah(async (req, res) => { res.json({ creados: await generarTurnos() }); }));
+
+export default router;

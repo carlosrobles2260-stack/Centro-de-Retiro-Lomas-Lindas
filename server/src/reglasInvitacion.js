@@ -1,0 +1,79 @@
+// Regla de Lomas Lindas: a los invitados y familiares de un propietario los
+// invita SOLO el propietario, desde su cuenta. La garita y la oficina no los
+// crean ni los cambian de propietario: solo registran la entrada de quien ya
+// está invitado para hoy. Los proveedores y contratistas sí los puede
+// registrar la garita.
+import db, { hoyRD } from './db.js';
+import { fechaLarga } from './paseOffline.js';
+import { estaDentro } from './acceso.js';
+import { horaRD, diaRDde } from './acompanantes.js';
+
+export const SOLO_DEL_PROPIETARIO = ['invitado', 'familiar'];
+
+export const SOLO_PROPIETARIO_CREA =
+  'Los invitados y familiares los agrega solo el propietario desde su cuenta (Mi cuenta › Invitados o Familia). ' +
+  'Si la persona está en la garita, llama al propietario para que le envíe la invitación; cuando le llegue, escanea su QR. ' +
+  'Si es un proveedor o contratista, elige el tipo «Proveedor».';
+
+// ¿Se puede registrar a mano la entrada de este visitante hoy?
+// Devuelve el aviso (que dice qué hacer) o null si puede entrar.
+export function revisarEntradaManual(v, hoy = hoyRD()) {
+  if (!v) return 'Ese visitante ya no existe. Toca «Cancelar», vuelve a abrir el formulario y búscalo otra vez.';
+  if (!SOLO_DEL_PROPIETARIO.includes(v.tipo)) return null;
+  if (Number(v.nombre_pendiente) === 1) {
+    return 'Esta invitación todavía no se ha abierto: el invitado no ha escrito su nombre. Pídele que abra el enlace que le envió el propietario y complete sus datos; después escanea su QR.';
+  }
+  const dia = v.fecha_visita ? String(v.fecha_visita).slice(0, 10) : null;
+  if (v.tipo === 'invitado' && dia && dia !== hoy) {
+    return `La invitación de ${v.nombre} es para el ${fechaLarga(dia)}, no para hoy. ` +
+      'Llama al propietario: él puede cambiar el día desde su cuenta (Invitados › «Cambiar día»). Después búscalo aquí otra vez o escanea su QR.';
+  }
+  return null;
+}
+
+// ── Nadie se registra dos veces ─────────────────────────────────────────────
+// La misma persona puede tener dos fichas (p. ej., la de su invitación y otra
+// vieja de la garita): se reconocen por la cédula.
+async function mismaPersona(v) {
+  const doc = String(v.documento || '').trim();
+  if (!doc) return [Number(v.id)];
+  const filas = await db.all('SELECT id FROM visitantes WHERE id = ? OR documento = ?', [v.id, doc]);
+  return [...new Set([Number(v.id), ...filas.map((f) => Number(f.id))])];
+}
+
+const ESTADO = { pendiente: 'Pendiente', autorizada: 'Autorizada', dentro: 'Dentro', finalizada: 'Finalizada', rechazada: 'Rechazada' };
+
+// ¿Ya está dentro o ya tiene una visita abierta? Devuelve el aviso (con qué
+// hacer) o null. excluirVisita: la visita que se está cambiando de estado.
+export async function revisarDoble(v, { excluirVisita = null, soloDentro = false } = {}) {
+  const ids = await mismaPersona(v);
+  const lista = ids.map(() => '?').join(', ');
+  for (const id of ids) {
+    if (await estaDentro('visitante', id)) {
+      const e = await db.get("SELECT fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'entrada' ORDER BY id DESC LIMIT 1", [id]);
+      return `${v.nombre} ya está dentro: entró por el Portón ${conPunto(cuando(e?.fecha))} No se registra dos veces. ` +
+        'Si ya se fue sin escanear, márcale la salida en «Personas dentro» › «Marcar salida» y vuelve a registrarlo.';
+    }
+  }
+  const otra = await db.get(
+    `SELECT id, estado, COALESCE(fecha_entrada, creado_en) AS fecha FROM visitas
+      WHERE visitante_id IN (${lista}) AND estado IN (${soloDentro ? "'dentro'" : "'pendiente', 'autorizada', 'dentro'"})
+        AND id <> ? ORDER BY id DESC LIMIT 1`,
+    [...ids, excluirVisita ?? 0]
+  );
+  if (!otra) return null;
+  if (otra.estado === 'dentro') {
+    return `${v.nombre} ya está dentro: la garita registró su entrada ${conPunto(cuando(otra.fecha))} No se registra dos veces. ` +
+      'Si ya se fue, búscala en la lista de visitas y toca «Registrar salida».';
+  }
+  return `${v.nombre} ya tiene una visita registrada ${cuando(otra.fecha)} (estado «${ESTADO[otra.estado]}»). No la registres otra vez: ` +
+    `búscala en la lista de visitas y toca «${otra.estado === 'pendiente' ? 'Autorizar' : 'Registrar entrada'}». Si fue un error, la oficina o el supervisor la puede eliminar.`;
+}
+
+const conPunto = (t) => (t.endsWith('.') ? t : t + '.');
+
+function cuando(f) {
+  if (!f) return 'antes';
+  const dia = diaRDde(f);
+  return dia === hoyRD() ? `hoy a las ${horaRD(f)}` : `el ${fechaLarga(dia)} a las ${horaRD(f)}`;
+}
