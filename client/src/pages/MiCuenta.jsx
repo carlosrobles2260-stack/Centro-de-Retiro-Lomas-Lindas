@@ -29,6 +29,7 @@ import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limit
 import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
 import { confirmarSalida } from '../lib/salir.js';
 import TelefonoInvitado from '../components/TelefonoInvitado.jsx';
+import FiltroPeriodo, { rangoRapido, textoPeriodo, enPeriodo } from '../components/FiltroPeriodo.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -1166,6 +1167,30 @@ function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
   );
 }
 
+// «Actividades realizadas» con filtro: Todas, Hoy, Esta semana, Este mes o un periodo (Desde / Hasta).
+function ActividadesRealizadas({ docs }) {
+  const [filtro, setFiltro] = useState('todas');
+  const [rango, setRango] = useState(() => { const r = rangoRapido('mes'); return { desde: r.desde, hasta: r.hasta }; });
+  const p = filtro === 'todas' ? null
+    : filtro === 'periodo' ? (rango.desde && rango.hasta ? (rango.desde <= rango.hasta ? rango : { desde: rango.hasta, hasta: rango.desde }) : null)
+      : rangoRapido(filtro);
+  const lista = (docs || []).filter((d) => enPeriodo(d.fecha, p));
+  if (!docs || docs.length === 0) return <ContenidoCategoria docs={docs} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />;
+  return (
+    <>
+      <FiltroPeriodo activo={filtro} onElegir={setFiltro} conTodas />
+      {filtro === 'periodo' && (
+        <div className="fila periodo-fechas">
+          <div className="campo"><label htmlFor="real-desde">Desde</label><input id="real-desde" type="date" value={rango.desde} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} /></div>
+          <div className="campo"><label htmlFor="real-hasta">Hasta</label><input id="real-hasta" type="date" value={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} /></div>
+        </div>
+      )}
+      {p && <p className="ag-cuenta">{textoPeriodo(p)}</p>}
+      <ContenidoCategoria docs={lista} vacioTexto="No hay actividades realizadas en estas fechas. Toca «Todas» para verlas todas o elige otro periodo." />
+    </>
+  );
+}
+
 // Categorías que son contenido editorial (van en su propia sección, no en Normativas).
 const CATS_CONTENIDO = ['historia', 'actividades', 'contactos', 'informes'];
 
@@ -1326,7 +1351,7 @@ export default function MiCuenta() {
             {vista === 'familia' && <NucleoFamiliar />}
             {/* Si la actividad ya pasó, la agenda abre sus detalles con las fotos de ese día. */}
             {vista === 'agenda' && <Agenda fotosDe={(f) => docsCat('actividades').filter((d) => d.fecha === f)} verRealizadas={() => ir('actividades')} irPreferencias={() => ir('perfil')} />}
-            {vista === 'actividades' && <ContenidoCategoria docs={docsCat('actividades')} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />}
+            {vista === 'actividades' && <ActividadesRealizadas docs={docsCat('actividades')} />}
             {vista === 'servicios' && <MisServicios />}
             {vista === 'proveedores' && <DirectorioProveedores propiedad={datos.propietario?.propiedad} />}
             {vista === 'basura' && <AvisoBasura />}

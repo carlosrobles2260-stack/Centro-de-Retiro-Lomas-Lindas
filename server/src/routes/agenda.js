@@ -38,14 +38,21 @@ router.get('/', ah(async (req, res) => {
   const SEL = `SELECT a.*, ${SQL.conAlias('u')} AS creado_por_nombre FROM actividades_programadas a LEFT JOIN usuarios u ON u.id = a.creado_por`;
   const ocultos = await temasOcultos(req.usuario);
   const filtro = sqlSinTemas('a', ocultos);
-  let donde; let params;
+  let donde; let params; let porPeriodo = false;
   if (/^\d{4}-\d{2}$/.test(req.query.mes || '')) {
     donde = 'a.fecha LIKE ?'; params = [req.query.mes + '-%'];
+  } else if (FECHA.test(req.query.desde || '') && FECHA.test(req.query.hasta || '')) {
+    // Filtro por periodo (Hoy, Esta semana, Este mes o uno elegido en el calendario).
+    let [desde, hasta] = [req.query.desde, req.query.hasta];
+    if (hasta < desde) [desde, hasta] = [hasta, desde];
+    const dias = (new Date(hasta + 'T12:00:00Z') - new Date(desde + 'T12:00:00Z')) / 86400000;
+    if (dias > 731) return res.status(400).json({ error: 'El periodo es muy largo: elige hasta 2 años. ¿Necesitas más? Consulta un periodo y luego el siguiente.' });
+    donde = 'a.fecha >= ? AND a.fecha <= ?'; params = [desde, hasta]; porPeriodo = true;
   } else {
     const desde = FECHA.test(req.query.desde || '') ? req.query.desde : new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
     donde = 'a.fecha >= ? AND a.cancelada = 0'; params = [desde];
   }
-  const limite = req.query.mes ? '' : ` LIMIT ${Math.min(50, Number(req.query.limite) || 10)}`;
+  const limite = req.query.mes || porPeriodo ? '' : ` LIMIT ${Math.min(50, Number(req.query.limite) || 10)}`;
   res.json(await db.all(`${SEL} WHERE ${donde}${filtro.sql} ORDER BY a.fecha, a.hora${limite}`, [...params, ...filtro.params]));
 }));
 

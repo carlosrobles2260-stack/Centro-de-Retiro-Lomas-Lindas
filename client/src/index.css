@@ -1107,6 +1107,19 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .ag-puntos b { width: 6px; height: 6px; border-radius: 50%; background: var(--verde); }
 .ag-dia.sel .ag-puntos b { background: #fff !important; }
 .ag-hoy { display: block; margin: 8px auto 0; }
+/* Filtro por periodo (Agenda y «Actividades realizadas»). */
+.periodo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.periodo-chip { background: #fff; color: var(--verde); border: 1px solid var(--borde); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 15px; }
+.periodo-chip:hover { background: var(--verde-muy-claro); color: var(--verde); }
+.periodo-chip.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+.ag-check.ag-solo-realizadas { margin: 0 0 12px; }
+.ag-dia.rango { background: #cfe3d6; }
+.ag-eligiendo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fffbea; border: 1px solid #f0e2a8;
+  border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 15px; }
+.ag-eligiendo span { flex: 1 1 200px; }
+.ag-cuenta { margin: -4px 0 10px; color: var(--texto-suave); font-size: 14px; }
+.ag-cuenta::first-letter { text-transform: uppercase; }
+.periodo-fechas { margin-bottom: 6px; }
 .ag-lista-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 10px; }
 .ag-lista-cab h3 { margin: 0; font-size: 18px; text-transform: none; flex: 1 1 auto; }
 .ag-lista-cab h3::first-letter { text-transform: uppercase; }

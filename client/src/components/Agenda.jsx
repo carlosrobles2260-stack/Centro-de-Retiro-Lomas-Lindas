@@ -7,6 +7,7 @@ import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { TEMAS, NotaTemasOcultos } from './Temas.jsx';
 import { EnlaceVisor } from './Visor.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
+import FiltroPeriodo, { rangoRapido, textoPeriodo } from './FiltroPeriodo.jsx';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -206,7 +207,13 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
   const hoy = hoyISO();
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [lista, setLista] = useState(null);
-  const [dia, setDia] = useState(null);
+  // Filtro: null = el mes que se ve. Si no, { clave, desde, hasta }: un día
+  // tocado ('dia'), «Hoy», «Esta semana» o un periodo elegido en el calendario.
+  const [periodo, setPeriodo] = useState(null);
+  const [listaPeriodo, setListaPeriodo] = useState(null);
+  const [eligiendo, setEligiendo] = useState(null); // { desde } mientras se marca el periodo
+  const [soloRealizadas, setSoloRealizadas] = useState(false);
+  const dia = periodo && periodo.desde === periodo.hasta ? periodo.desde : null;
   const [editando, setEditando] = useState(null);
   const [error, setError] = useState(null);
   const [detalle, setDetalle] = useState(null);
@@ -246,14 +253,42 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
     const delDia = (fotosDe ? fotosDe(a.fecha) : (fotosApi || []).filter((d) => d.fecha === a.fecha && d.publicado !== 0)).filter(esFoto);
     const propias = delDia.filter((d) => Number(d.actividad_id) === Number(a.id));
     const sueltas = delDia.filter((d) => !d.actividad_id);
-    const mismoDia = (lista || []).filter((x) => x.fecha === a.fecha && !x.cancelada);
+    const conocidas = new Map([...(lista || []), ...(listaPeriodo || [])].map((x) => [x.id, x]));
+    const mismoDia = [...conocidas.values()].filter((x) => x.fecha === a.fecha && !x.cancelada);
     const clave = palabras(a.titulo);
     const parecidas = mismoDia.length <= 1 ? sueltas : sueltas.filter((d) => palabras(d.titulo).some((w) => clave.includes(w)));
     return [...parecidas, ...propias.sort((x, y) => (Number(x.orden) || 0) - (Number(y.orden) || 0))];
   };
 
   const cargar = () => api.get(`/agenda?mes=${mes}`).then((r) => { setLista(r); setError(null); }).catch((e) => setError(e.message));
-  useEffect(() => { setLista(null); setDia(null); cargar(); }, [mes]);
+  const cargarPeriodo = () => periodo && api.get(`/agenda?desde=${periodo.desde}&hasta=${periodo.hasta}`)
+    .then((r) => { setListaPeriodo(r); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => {
+    setLista(null); cargar();
+    // Un día tocado se suelta al cambiar de mes; los periodos se mantienen.
+    setPeriodo((p) => (p?.clave === 'dia' && p.desde.slice(0, 7) !== mes ? null : p));
+  }, [mes]);
+  useEffect(() => { setListaPeriodo(null); cargarPeriodo(); }, [periodo?.desde, periodo?.hasta]);
+
+  // Botones del filtro.
+  function elegirFiltro(k) {
+    if (k === 'periodo') { setEligiendo(eligiendo ? null : { desde: null }); return; }
+    setEligiendo(null);
+    setMes(hoy.slice(0, 7));
+    setPeriodo(k === 'mes' ? null : rangoRapido(k));
+  }
+  function tocarDia(c) {
+    if (eligiendo) {
+      if (!eligiendo.desde) { setEligiendo({ desde: c }); return; }
+      const [desde, hasta] = c < eligiendo.desde ? [c, eligiendo.desde] : [eligiendo.desde, c];
+      setEligiendo(null); setPeriodo({ clave: 'periodo', desde, hasta });
+      return;
+    }
+    setPeriodo(dia === c && periodo.clave === 'dia' ? null : { clave: 'dia', desde: c, hasta: c });
+  }
+  const filtroActivo = eligiendo ? 'periodo'
+    : periodo ? (periodo.clave === 'dia' ? null : periodo.clave)
+      : (mes === hoy.slice(0, 7) ? 'mes' : null);
 
   const [anio, m] = mes.split('-').map(Number);
   const porDia = useMemo(() => {
@@ -269,11 +304,41 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
   for (let d = 1; d <= total; d++) celdas.push(`${mes}-${dos(d)}`);
 
   const mover = (n) => { const d = new Date(anio, m - 1 + n, 1); setMes(`${d.getFullYear()}-${dos(d.getMonth() + 1)}`); };
-  const visibles = (lista || []).filter((a) => !dia || a.fecha === dia);
+  // Lo que se lista: el mes que se ve, o el periodo filtrado.
+  const base = periodo ? listaPeriodo : lista;
+  const ahora = new Date();
+  const horaAhora = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+  // Realizada: no cancelada y de un día pasado (o de hoy, si ya empezó o es de todo el día).
+  const yaRealizada = (a) => !a.cancelada && (a.fecha < hoy || (a.fecha === hoy && (!a.hora || String(a.hora).slice(0, 5) <= horaAhora)));
+  const visibles = (base || []).filter((a) => !soloRealizadas || yaRealizada(a));
+  if (soloRealizadas) visibles.reverse(); // la más reciente primero
+  const marca = eligiendo ? null : periodo; // periodo pintado en el calendario
+  const titulo = !periodo ? `Actividades de ${MESES[m - 1]}`
+    : periodo.clave === 'hoy' ? `Hoy, ${fechaLarga(hoy)}`
+      : periodo.clave === 'semana' ? `Esta semana (${textoPeriodo(periodo).replace(/^Del /, 'del ')})`
+        : textoPeriodo(periodo);
+  const vacio = soloRealizadas
+    ? 'No hay actividades realizadas en estas fechas. Quita la marca «Solo las ya realizadas» o toca «📅 Elegir periodo» para buscar en otras fechas.'
+    : dia ? 'No hay actividades este día.'
+      : periodo ? 'No hay actividades en estas fechas. Toca «📅 Elegir periodo» para buscar en otras fechas.'
+        : 'No hay actividades programadas este mes.';
 
   return (
     <div className="agenda">
+      <FiltroPeriodo activo={filtroActivo} onElegir={elegirFiltro} />
+      <label className="ag-check ag-solo-realizadas">
+        <input type="checkbox" checked={soloRealizadas} onChange={(e) => setSoloRealizadas(e.target.checked)} />
+        Solo las ya realizadas (la más reciente primero)
+      </label>
       <div className="ag-cal card">
+        {eligiendo && (
+          <div className="ag-eligiendo" role="status">
+            <span>{eligiendo.desde
+              ? `👆 Empieza el ${fechaLarga(eligiendo.desde)}. Ahora toca el último día. ¿Termina en otro mes? Cámbialo con ‹ ›.`
+              : '👆 Toca en el calendario el primer día del periodo.'}</span>
+            <button type="button" className="av-link" onClick={() => setEligiendo(null)}>Cancelar</button>
+          </div>
+        )}
         <div className="ag-cab">
           <button type="button" className="secundario ag-nav" onClick={() => mover(-1)} aria-label="Mes anterior">‹</button>
           <strong>{MESES[m - 1]} {anio}</strong>
@@ -284,10 +349,12 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
           {celdas.map((c, i) => {
             if (!c) return <div key={`v${i}`} />;
             const acts = (porDia[c] || []).filter((a) => !a.cancelada);
+            const extremo = (marca && (c === marca.desde || c === marca.hasta)) || eligiendo?.desde === c;
+            const dentro = marca && c > marca.desde && c < marca.hasta;
             return (
               <button type="button" key={c}
-                className={`ag-dia ${c === hoy ? 'hoy' : ''} ${acts.length ? 'con' : ''} ${dia === c ? 'sel' : ''}`}
-                onClick={() => setDia(dia === c ? null : c)}
+                className={`ag-dia ${c === hoy ? 'hoy' : ''} ${acts.length ? 'con' : ''} ${extremo ? 'sel' : ''} ${dentro ? 'rango' : ''}`}
+                onClick={() => tocarDia(c)}
                 aria-label={`${Number(c.slice(8))}${acts.length ? `, ${acts.length} actividad(es)` : ''}`}>
                 <span>{Number(c.slice(8))}</span>
                 {acts.length > 0 && <i className="ag-puntos">{acts.slice(0, 3).map((a) => <b key={a.id} className={`t-${a.tipo}`} />)}</i>}
@@ -299,19 +366,22 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
       </div>
 
       <div className="ag-lista-cab">
-        <h3>{dia ? fechaLarga(dia) : `Actividades de ${MESES[m - 1]}`}</h3>
-        {dia && <button type="button" className="av-link" onClick={() => setDia(null)}>Ver todo el mes</button>}
+        <h3>{titulo}</h3>
+        {periodo && <button type="button" className="av-link" onClick={() => setPeriodo(null)}>{periodo.clave === 'dia' ? 'Ver todo el mes' : '✕ Quitar filtro'}</button>}
         {puedeEditar && <button type="button" className="ag-nueva" onClick={() => setEditando({ fecha: dia || (mes === hoy.slice(0, 7) ? hoy : `${mes}-01`) })}>+ Nueva actividad</button>}
       </div>
+      {base && (periodo || soloRealizadas) && visibles.length > 0 && (
+        <p className="ag-cuenta">{visibles.length} {visibles.length === 1 ? 'actividad' : 'actividades'}{soloRealizadas ? (visibles.length === 1 ? ' realizada' : ' realizadas') : ''}</p>
+      )}
       {error && <p className="error">{error}</p>}
       {irPreferencias && <NotaTemasOcultos alCambiar={irPreferencias} />}
-      {!lista ? <div className="cargando">Cargando…</div>
+      {!base ? <div className="cargando">Cargando…</div>
         : visibles.length === 0
-          ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{dia ? 'No hay actividades este día.' : 'No hay actividades programadas este mes.'}</p></div>
+          ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>{vacio}</p></div>
           : visibles.map((a) => <Tarjeta key={a.id} a={a} puedeEditar={puedeEditar} onEditar={setEditando} onDetalle={setDetalle} conFotos={fotosDeActividad(a).length > 0}
             onSubirFotos={subirFotos} subida={subidas[a.id]} />)}
 
-      {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); }} />}
+      {editando && <Formulario inicial={editando} alCerrar={() => setEditando(null)} alGuardar={() => { setEditando(null); cargar(); cargarPeriodo(); }} />}
       {detalle && <Detalle a={detalle} fotos={fotosDe || fotosApi ? fotosDeActividad(detalle) : null} verRealizadas={verRealizadas} alCerrar={() => setDetalle(null)}
         puedeEditar={puedeEditar} onQuitarFoto={(f) => quitarFoto(detalle, f)} />}
     </div>
