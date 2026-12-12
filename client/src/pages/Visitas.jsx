@@ -424,7 +424,7 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
                 : <ElegirVisitante visitantes={visitantes} valor={datos.visitante_id} onElegir={elegirVisitante} />}
               {!datos.visitante_id && (
                 <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>
-                  ¿No está en la lista? Regístralo primero en la sección Visitantes.
+                  ¿No está en la lista? Llama al propietario que lo invita: solo él puede enviarle la invitación (o cambiarle el día) desde su cuenta. Si es un proveedor o contratista, regístralo en Visitantes como «Proveedor».
                 </p>
               )}
             </div>

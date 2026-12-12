@@ -10,7 +10,7 @@ export default function Visitantes() {
       <CrudModule
         sinEliminar={['jefe_garita', 'supervisor']}
         titulo="Visitantes"
-        descripcion="Familiares, invitados y proveedores asociados a cada propietario. Cada uno tiene una credencial con código QR."
+        descripcion="Familiares, invitados y proveedores asociados a cada propietario. Aquí solo se agregan proveedores y contratistas: los invitados y familiares los agrega el propietario desde su cuenta."
         endpoint="/visitantes"
         accionesExtra={[{ texto: 'Credencial', onClick: (f) => setCredencial(f) }]}
         columnas={[
@@ -29,11 +29,12 @@ export default function Visitantes() {
           { name: 'telefono', label: 'Teléfono (para WhatsApp)' },
           { name: 'email', label: 'Correo electrónico (para enviar la credencial)', type: 'email' },
           {
-            name: 'tipo', label: 'Tipo de visitante', type: 'select', defecto: 'invitado',
+            name: 'tipo', label: 'Tipo de visitante', type: 'select', defecto: 'proveedor',
+            ayuda: 'Aquí solo se agregan proveedores y contratistas. Los invitados y familiares los agrega el propietario desde su cuenta: si alguien llega sin invitación, llama al propietario.',
             opciones: [
-              { valor: 'familiar', label: 'Familiar' },
-              { valor: 'invitado', label: 'Invitado' },
-              { valor: 'proveedor', label: 'Proveedor' },
+              { valor: 'proveedor', label: 'Proveedor / contratista' },
+              { valor: 'invitado', label: 'Invitado (solo lo agrega el propietario)' },
+              { valor: 'familiar', label: 'Familiar (solo lo agrega el propietario)' },
             ],
           },
           {

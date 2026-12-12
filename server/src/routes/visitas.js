@@ -5,6 +5,7 @@ import { avisarLlegadaVisita } from '../avisoVisita.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { responderLista } from '../paginar.js';
+import { revisarEntradaManual, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
 
 const router = Router();
 
@@ -70,6 +71,7 @@ router.get('/:id', ah(async (req, res) => {
 router.post('/', ah(async (req, res) => {
   let { visitante_id, propietario_id, motivo, autorizado_por, notas, estado } = req.body || {};
   const servicio = req.body?.servicio;
+  let servicioNuevo = false; // empresa de servicio creada aquí mismo
 
   // Visita de EMPRESA DE SERVICIO / INSTITUCIÓN (Edesur, Claro, Ayuntamiento…):
   // no va donde un propietario; se crea el registro al vuelo, sin propietario.
@@ -85,11 +87,22 @@ router.post('/', ah(async (req, res) => {
       [nombre, docServ.valor || null, servicio.telefono || null, normalizarPlaca(servicio.placa), servicio.notas || null, generarCodigo()]
     );
     visitante_id = nuevo.lastID;
+    servicioNuevo = true;
     propietario_id = null;
     if (!motivo) motivo = servicio.motivo || null;
   }
 
   if (!visitante_id) return res.status(400).json({ error: 'El visitante es obligatorio' });
+
+  // Solo se registra a quien el propietario invitó (y para hoy); la garita
+  // no inventa visitas de un propietario. La visita queda a nombre de quien
+  // invitó, no de otro propietario.
+  if (!servicioNuevo) {
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, fecha_visita, nombre_pendiente FROM visitantes WHERE id = ?', [visitante_id]);
+    const aviso = revisarEntradaManual(v);
+    if (aviso) return res.status(v ? 409 : 404).json({ error: aviso });
+    if (SOLO_DEL_PROPIETARIO.includes(v.tipo) && v.propietario_id) propietario_id = v.propietario_id;
+  }
 
   // Cédula / pasaporte (recomendada): se guarda en la visita y, si la ficha no
   // la tenía, también en la ficha del visitante.

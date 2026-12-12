@@ -202,7 +202,7 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   try { pase = verificarPase(token); }
   catch (err) {
     // Cada aviso dice al guardia qué hacer (no solo «no válido»).
-    const MANUAL = ' Si no puede, regístralo a mano: Visitas › «+ Registrar visita».';
+    const MANUAL = ' Si aun así no se puede, búscalo en Visitas › «+ Registrar visita» (ahí sale si el propietario lo invitó para hoy).';
     let msg;
     if (err?.name === 'TokenExpiredError') {
       msg = 'Este QR ya venció. Si es una foto o una captura, no sirve: pide que abra su pase en el celular y muestre el código que cambia solo (no necesita internet). Si lo está mostrando en vivo, la hora de ese celular está atrasada: que abra el pase una vez con internet y se corrige solo.' + MANUAL;
@@ -340,7 +340,9 @@ export async function registrarSalidaManual(visitanteId, usuarioId = null) {
 
 // Reglas del pase fijo de un día (lanza con un mensaje que dice qué hacer).
 function revisarPaseDia(pase, sujeto, dentro, punto) {
-  const MANUAL = ' Si el propietario autoriza que entre, regístralo a mano: Visitas › «+ Registrar visita».';
+  // La invitación la crea o la cambia SOLO el propietario: la garita no
+  // registra a mano a quien no está invitado para hoy.
+  const MANUAL = ' Si aun así no se puede, búscalo en Visitas › «+ Registrar visita».';
   const falla = (msg, code = 'pase') => { const e = new Error(msg); e.code = code; throw e; };
   if (sujeto.tipo !== 'invitado') {
     falla('Este QR fijo es solo para invitados. Pide que abra su credencial desde el enlace y muestre el código que cambia solo.' + MANUAL);
@@ -355,13 +357,13 @@ function revisarPaseDia(pase, sujeto, dentro, punto) {
   }
   const hoy = hoyRD();
   if (pase.dia < hoy) {
-    falla(`Este pase era para el ${fechaLarga(pase.dia)} y ya venció. Pide al propietario que cambie el día en su portal (Invitados › «Cambiar día») y le reenvíe el enlace.` + MANUAL);
+    falla(`Este pase era para el ${fechaLarga(pase.dia)} y ya venció. Pide al propietario que cambie el día en su portal (Invitados › «Cambiar día») y le reenvíe el enlace.`);
   }
   if (sujeto.fecha_visita && String(sujeto.fecha_visita).slice(0, 10) !== pase.dia) {
-    falla(`Este QR es de una fecha que ya no vale: el propietario cambió el día de la visita al ${fechaLarga(sujeto.fecha_visita)}. Pide que abra el enlace de su invitación otra vez y muestre el QR nuevo.` + MANUAL);
+    falla(`Este QR es de una fecha que ya no vale: el propietario cambió el día de la visita al ${fechaLarga(sujeto.fecha_visita)}. Pide que abra el enlace de su invitación otra vez y muestre el QR nuevo.`);
   }
   if (pase.dia > hoy) {
-    falla(`Este pase es para el ${fechaLarga(pase.dia)}. Hoy todavía no vale. Si debe entrar hoy, el propietario puede cambiar el día en su portal (Invitados › «Cambiar día») y reenviarle el enlace.` + MANUAL);
+    falla(`Este pase es para el ${fechaLarga(pase.dia)}. Hoy todavía no vale. Si debe entrar hoy, el propietario puede cambiar el día en su portal (Invitados › «Cambiar día») y reenviarle el enlace.`);
   }
 }
 

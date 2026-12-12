@@ -3,13 +3,17 @@ import { useMemo, useState } from 'react';
 // Buscador de visitantes para «Registrar visita» en la garita.
 // - Se busca por nombre, cédula, placa, propietario o casa.
 // - Agrupa por propietario; arriba van los invitados esperados hoy.
-// - Oculta las invitaciones sin abrir (sin nombre) y, salvo que se pida,
-//   a quien no ha completado sus datos (sin cédula).
+// - Solo salen quienes el propietario invitó y pueden entrar hoy: no salen
+//   las invitaciones sin abrir (sin nombre) ni las de otro día. Salvo que se
+//   pida, tampoco quien no ha completado sus datos (sin cédula).
+// - La garita no crea invitados: si alguien no aparece, se llama al propietario.
 
 const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const hoyRD = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
 const sinNombre = (v) => Number(v.nombre_pendiente) === 1;
 const completo = (v) => !sinNombre(v) && !!String(v.documento || '').trim();
+// Invitación de otro día: no vale hoy (el propietario debe cambiar el día).
+const deOtroDia = (v, hoy) => v.tipo === 'invitado' && !!v.fecha_visita && String(v.fecha_visita).slice(0, 10) !== hoy;
 const MAX_VISIBLES = 60;
 
 export default function ElegirVisitante({ visitantes, valor, onElegir }) {
@@ -19,7 +23,7 @@ export default function ElegirVisitante({ visitantes, valor, onElegir }) {
 
   const { grupos, ocultos, total } = useMemo(() => {
     const hoy = hoyRD();
-    const base = visitantes.filter((v) => v.tipo !== 'servicio' && !sinNombre(v));
+    const base = visitantes.filter((v) => v.tipo !== 'servicio' && !sinNombre(v) && !deOtroDia(v, hoy));
     const ocultos = verIncompletos ? 0 : base.filter((v) => !completo(v)).length;
     const lista = verIncompletos ? base : base.filter(completo);
     const palabras = normalizar(buscar).split(/\s+/).filter(Boolean);
@@ -73,8 +77,9 @@ export default function ElegirVisitante({ visitantes, valor, onElegir }) {
       <div className="elegir-lista" role="listbox">
         {total === 0 && (
           <p className="elegir-vacio">
-            {buscar ? 'Nadie coincide con esa búsqueda. Revisa cómo lo escribiste' : 'No hay visitantes con sus datos completos'}
-            {ocultos > 0 ? ', o toca «Ver también los que no completaron sus datos».' : '. Si es nuevo, regístralo primero en la sección Visitantes.'}
+            {buscar ? 'Nadie invitado para hoy coincide con esa búsqueda. Revisa cómo lo escribiste' : 'No hay invitados para hoy con sus datos completos'}
+            {ocultos > 0 ? ', o toca «Ver también los que no completaron sus datos».' : '.'}
+            {' '}Si la persona no aparece, llama al propietario que la invita para que le envíe la invitación para hoy desde su cuenta.
           </p>
         )}
         {grupos.map((g) => {

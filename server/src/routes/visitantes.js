@@ -4,6 +4,7 @@ import { ah } from '../async.js';
 import { crearCrud } from '../crud.js';
 import { enviarEmail } from '../notificaciones.js';
 import { emailCredencialHTML, logoBuffer } from '../credencial.js';
+import { SOLO_DEL_PROPIETARIO, SOLO_PROPIETARIO_CREA } from '../reglasInvitacion.js';
 
 const router = Router();
 
@@ -64,6 +65,29 @@ router.post('/:id/enviar-credencial', ah(async (req, res) => {
   ).catch(() => {});
 
   res.json({ ...resultado, destino, urlPublica });
+}));
+
+// Desde esta sección (garita y oficina) solo se crean proveedores y
+// contratistas: los invitados y familiares los agrega el propietario.
+router.post('/', (req, res, next) => {
+  const tipo = String(req.body?.tipo || 'invitado');
+  if (SOLO_DEL_PROPIETARIO.includes(tipo)) return res.status(403).json({ error: SOLO_PROPIETARIO_CREA });
+  next();
+});
+// Al corregir datos no se puede convertir a alguien en invitado o familiar,
+// ni pasar un invitado o familiar a otro propietario.
+router.put('/:id', ah(async (req, res, next) => {
+  const v = await db.get('SELECT tipo, propietario_id FROM visitantes WHERE id = ?', [req.params.id]);
+  if (!v) return next();
+  const tipoNuevo = req.body?.tipo != null && req.body.tipo !== '' ? String(req.body.tipo) : v.tipo;
+  if (tipoNuevo !== v.tipo && SOLO_DEL_PROPIETARIO.includes(tipoNuevo)) {
+    return res.status(403).json({ error: SOLO_PROPIETARIO_CREA });
+  }
+  if (SOLO_DEL_PROPIETARIO.includes(v.tipo) && req.body && 'propietario_id' in req.body
+      && String(req.body.propietario_id ?? '') !== String(v.propietario_id ?? '')) {
+    return res.status(403).json({ error: 'El propietario de un invitado o familiar no se cambia desde aquí: lo invitó ese propietario. Si lo invita otra persona, que esa persona le envíe su propia invitación desde su cuenta.' });
+  }
+  next();
 }));
 
 crearCrud(router, {
