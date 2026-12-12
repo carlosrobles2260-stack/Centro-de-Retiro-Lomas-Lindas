@@ -62,6 +62,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
     const p = prop.get(Number(v.propietario_id));
     return {
       id: Number(v.id),
+      propietario_id: v.propietario_id == null ? null : Number(v.propietario_id),
       nombre: v.nombre,
       cedula: ocultarDocumento(v.documento),
       propietario_nombre: p?.nombre || null,
