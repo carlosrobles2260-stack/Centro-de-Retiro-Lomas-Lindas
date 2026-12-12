@@ -66,6 +66,9 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   .sub { color: #5d6b63; font-size: 13px; margin-bottom: 8px; }
   .qrbox { width: min(240px, 68vw, 34vh); width: min(240px, 68vw, 34dvh); margin: 0 auto; }
   .qr { width: 100%; height: auto; aspect-ratio: 1; display: block; }
+  /* Lo oculto se oculta siempre (.qr ponía display:block y en el iPhone se veía
+     un recuadro vacío «Código QR dinámico» debajo del QR). */
+  [hidden] { display: none !important; }
   .qr svg { width: 100%; height: 100%; display: block; }
   /* Pase fijo del invitado: el día en grande y cómo guardarlo. */
   .dia { margin: 2px 0 8px; background: #e8f3ec; color: #1f2a24; border-radius: 12px; padding: 8px; font-size: 15px; font-weight: 800; }
