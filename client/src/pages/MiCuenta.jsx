@@ -321,7 +321,9 @@ function ResumenInvitados({ lista }) {
 // (algunos, como los de EE. UU., son solo números).
 // «hoy a las 1:30 p. m.», «ayer a las …» o «el 10 dic. a las …» (hora de RD).
 function cuandoFue(iso) {
-  const f = new Date(iso);
+  // SQLite guarda «aaaa-mm-dd hh:mm:ss» en hora universal, sin la «Z».
+  const t = String(iso || '');
+  const f = new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t) ? t.replace(' ', 'T') + 'Z' : t);
   if (Number.isNaN(f.getTime())) return '';
   const zona = { timeZone: 'America/Santo_Domingo' };
   const dia = (d) => d.toLocaleDateString('en-CA', zona);
@@ -506,7 +508,8 @@ function AutorizarInvitado() {
       ayuda: 'Todavía no pueden entrar: su enlace no muestra el código hasta que escriban su nombre, cédula y placa. Recuérdales abrirlo (botón WhatsApp), o escribe tú sus datos en «Ver».',
       items: [
         ...lista.filter((v) => !v.dentro && !pasada(v) && !sinAbrir(v) && !completo(v)).sort(porNombre),
-        ...lista.filter((v) => !v.dentro && !pasada(v) && sinAbrir(v)).sort(porDia),
+        // Invitaciones sin abrir: la más reciente primero (se distinguen por la hora).
+        ...lista.filter((v) => !v.dentro && !pasada(v) && sinAbrir(v)).sort((a, b) => String(b.creado_en || '').localeCompare(String(a.creado_en || '')) || Number(b.id) - Number(a.id)),
       ],
     },
     { clave: 'pasadas', titulo: '🕓 Días pasados', plegada: true, items: lista.filter((v) => !v.dentro && pasada(v)).sort((a, b) => porDia(b, a)) },
@@ -536,6 +539,8 @@ function AutorizarInvitado() {
               : v.abierto_en ? `👀 Abrió el enlace ${cuandoFue(v.abierto_en)}, pero no ha escrito nada` : '📭 Todavía no abre el enlace'}
           </span>
         )}
+        {/* Cuándo se envió: distingue invitaciones iguales (la más nueva va primero). */}
+        {sinAbrir(v) && v.creado_en && <span className="mc-inv-abierto">🕓 Enviada {cuandoFue(v.creado_en)}</span>}
         {/* Las etiquetas van en su propia línea, separadas del nombre. */}
         <div className="mc-inv-etiquetas">
             <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
