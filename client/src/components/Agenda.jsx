@@ -7,7 +7,7 @@ import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { TEMAS, NotaTemasOcultos } from './Temas.jsx';
 import { EnlaceVisor } from './Visor.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
-import FiltroPeriodo, { rangoRapido, textoPeriodo } from './FiltroPeriodo.jsx';
+import FiltroPeriodo, { CalendarioPeriodo, tocarDiaPeriodo, rangoRapido, textoPeriodo } from './FiltroPeriodo.jsx';
 
 export const TIPOS_ACTIVIDAD = {
   misa: { t: 'Misa', i: '⛪' },
@@ -20,7 +20,6 @@ export const TIPOS_ACTIVIDAD = {
   otra: { t: 'Otra', i: '📌' },
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
 const dos = (n) => String(n).padStart(2, '0');
 const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; };
@@ -277,33 +276,17 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
     setMes(hoy.slice(0, 7));
     setPeriodo(k === 'mes' ? null : rangoRapido(k));
   }
-  function tocarDia(c) {
-    if (eligiendo) {
-      if (!eligiendo.desde) { setEligiendo({ desde: c }); return; }
-      const [desde, hasta] = c < eligiendo.desde ? [c, eligiendo.desde] : [eligiendo.desde, c];
-      setEligiendo(null); setPeriodo({ clave: 'periodo', desde, hasta });
-      return;
-    }
-    setPeriodo(dia === c && periodo.clave === 'dia' ? null : { clave: 'dia', desde: c, hasta: c });
-  }
   const filtroActivo = eligiendo ? 'periodo'
     : periodo ? (periodo.clave === 'dia' ? null : periodo.clave)
       : (mes === hoy.slice(0, 7) ? 'mes' : null);
 
-  const [anio, m] = mes.split('-').map(Number);
+  const m = Number(mes.slice(5, 7));
   const porDia = useMemo(() => {
     const mapa = {};
     for (const a of lista || []) (mapa[a.fecha] ||= []).push(a);
     return mapa;
   }, [lista]);
 
-  const celdas = [];
-  const primero = (new Date(anio, m - 1, 1).getDay() + 6) % 7; // lunes = 0
-  const total = new Date(anio, m, 0).getDate();
-  for (let i = 0; i < primero; i++) celdas.push(null);
-  for (let d = 1; d <= total; d++) celdas.push(`${mes}-${dos(d)}`);
-
-  const mover = (n) => { const d = new Date(anio, m - 1 + n, 1); setMes(`${d.getFullYear()}-${dos(d.getMonth() + 1)}`); };
   // Lo que se lista: el mes que se ve, o el periodo filtrado.
   const base = periodo ? listaPeriodo : lista;
   const ahora = new Date();
@@ -312,7 +295,6 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
   const yaRealizada = (a) => !a.cancelada && (a.fecha < hoy || (a.fecha === hoy && (!a.hora || String(a.hora).slice(0, 5) <= horaAhora)));
   const visibles = (base || []).filter((a) => !soloRealizadas || yaRealizada(a));
   if (soloRealizadas) visibles.reverse(); // la más reciente primero
-  const marca = eligiendo ? null : periodo; // periodo pintado en el calendario
   const titulo = !periodo ? `Actividades de ${MESES[m - 1]}`
     : periodo.clave === 'hoy' ? `Hoy, ${fechaLarga(hoy)}`
       : periodo.clave === 'semana' ? `Esta semana (${textoPeriodo(periodo).replace(/^Del /, 'del ')})`
@@ -330,40 +312,9 @@ export default function Agenda({ puedeEditar = false, fotosDe, verRealizadas, ir
         <input type="checkbox" checked={soloRealizadas} onChange={(e) => setSoloRealizadas(e.target.checked)} />
         Solo las ya realizadas (la más reciente primero)
       </label>
-      <div className="ag-cal card">
-        {eligiendo && (
-          <div className="ag-eligiendo" role="status">
-            <span>{eligiendo.desde
-              ? `👆 Empieza el ${fechaLarga(eligiendo.desde)}. Ahora toca el último día. ¿Termina en otro mes? Cámbialo con ‹ ›.`
-              : '👆 Toca en el calendario el primer día del periodo.'}</span>
-            <button type="button" className="av-link" onClick={() => setEligiendo(null)}>Cancelar</button>
-          </div>
-        )}
-        <div className="ag-cab">
-          <button type="button" className="secundario ag-nav" onClick={() => mover(-1)} aria-label="Mes anterior">‹</button>
-          <strong>{MESES[m - 1]} {anio}</strong>
-          <button type="button" className="secundario ag-nav" onClick={() => mover(1)} aria-label="Mes siguiente">›</button>
-        </div>
-        <div className="ag-grid">
-          {DIAS.map((d) => <div key={d} className="ag-dsem">{d}</div>)}
-          {celdas.map((c, i) => {
-            if (!c) return <div key={`v${i}`} />;
-            const acts = (porDia[c] || []).filter((a) => !a.cancelada);
-            const extremo = (marca && (c === marca.desde || c === marca.hasta)) || eligiendo?.desde === c;
-            const dentro = marca && c > marca.desde && c < marca.hasta;
-            return (
-              <button type="button" key={c}
-                className={`ag-dia ${c === hoy ? 'hoy' : ''} ${acts.length ? 'con' : ''} ${extremo ? 'sel' : ''} ${dentro ? 'rango' : ''}`}
-                onClick={() => tocarDia(c)}
-                aria-label={`${Number(c.slice(8))}${acts.length ? `, ${acts.length} actividad(es)` : ''}`}>
-                <span>{Number(c.slice(8))}</span>
-                {acts.length > 0 && <i className="ag-puntos">{acts.slice(0, 3).map((a) => <b key={a.id} className={`t-${a.tipo}`} />)}</i>}
-              </button>
-            );
-          })}
-        </div>
-        {(mes !== hoy.slice(0, 7)) && <button type="button" className="av-link ag-hoy" onClick={() => setMes(hoy.slice(0, 7))}>Volver a hoy</button>}
-      </div>
+      <CalendarioPeriodo mes={mes} onMes={setMes} marca={periodo} eligiendo={eligiendo} onCancelar={() => setEligiendo(null)}
+        onTocarDia={(c) => tocarDiaPeriodo(c, { eligiendo, setEligiendo, periodo, setPeriodo })}
+        puntosDe={(c) => (porDia[c] || []).filter((a) => !a.cancelada).map((a) => ({ id: a.id, clase: `t-${a.tipo}` }))} />
 
       <div className="ag-lista-cab">
         <h3>{titulo}</h3>

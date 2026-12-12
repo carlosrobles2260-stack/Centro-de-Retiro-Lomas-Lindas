@@ -1119,7 +1119,6 @@ button.energia-mio-tit { display: flex; justify-content: space-between; align-it
 .ag-eligiendo span { flex: 1 1 200px; }
 .ag-cuenta { margin: -4px 0 10px; color: var(--texto-suave); font-size: 14px; }
 .ag-cuenta::first-letter { text-transform: uppercase; }
-.periodo-fechas { margin-bottom: 6px; }
 .ag-lista-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 10px; }
 .ag-lista-cab h3 { margin: 0; font-size: 18px; text-transform: none; flex: 1 1 auto; }
 .ag-lista-cab h3::first-letter { text-transform: uppercase; }

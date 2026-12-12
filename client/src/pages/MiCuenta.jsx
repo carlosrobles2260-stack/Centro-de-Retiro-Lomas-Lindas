@@ -29,7 +29,7 @@ import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limit
 import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
 import { confirmarSalida } from '../lib/salir.js';
 import TelefonoInvitado from '../components/TelefonoInvitado.jsx';
-import FiltroPeriodo, { rangoRapido, textoPeriodo, enPeriodo } from '../components/FiltroPeriodo.jsx';
+import FiltroPeriodo, { CalendarioPeriodo, tocarDiaPeriodo, rangoRapido, textoPeriodo, enPeriodo, aISO } from '../components/FiltroPeriodo.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -1167,27 +1167,46 @@ function ContenidoCategoria({ docs, vacioTexto, lineas = false }) {
   );
 }
 
-// «Actividades realizadas» con filtro: Todas, Hoy, Esta semana, Este mes o un periodo (Desde / Hasta).
+// «Actividades realizadas» con el mismo filtro y calendario de la Agenda:
+// Todas, Hoy, Esta semana, Este mes, un día tocado o un periodo marcado.
 function ActividadesRealizadas({ docs }) {
-  const [filtro, setFiltro] = useState('todas');
-  const [rango, setRango] = useState(() => { const r = rangoRapido('mes'); return { desde: r.desde, hasta: r.hasta }; });
-  const p = filtro === 'todas' ? null
-    : filtro === 'periodo' ? (rango.desde && rango.hasta ? (rango.desde <= rango.hasta ? rango : { desde: rango.hasta, hasta: rango.desde }) : null)
-      : rangoRapido(filtro);
-  const lista = (docs || []).filter((d) => enPeriodo(d.fecha, p));
+  const hoy = aISO(new Date());
+  const [mes, setMes] = useState(hoy.slice(0, 7));
+  const [periodo, setPeriodo] = useState(null);
+  const [eligiendo, setEligiendo] = useState(null);
   if (!docs || docs.length === 0) return <ContenidoCategoria docs={docs} vacioTexto="Aún no hay actividades realizadas publicadas. Las próximas están en la Agenda." />;
+  function elegir(k) {
+    if (k === 'periodo') { setEligiendo(eligiendo ? null : { desde: null }); return; }
+    setEligiendo(null);
+    setMes(hoy.slice(0, 7));
+    setPeriodo(k === 'todas' ? null : rangoRapido(k));
+  }
+  const activo = eligiendo ? 'periodo' : periodo ? (periodo.clave === 'dia' ? null : periodo.clave) : 'todas';
+  // Puntitos del calendario: una por actividad (las fotos de una misma actividad cuentan una vez).
+  const puntosDe = (c) => {
+    const vistas = new Set();
+    return docs.filter((d) => d.fecha === c).filter((d) => { const k = d.actividad_id ? `a${d.actividad_id}` : `d${d.id}`; if (vistas.has(k)) return false; vistas.add(k); return true; })
+      .map((d) => ({ id: d.id }));
+  };
+  const lista = docs.filter((d) => enPeriodo(d.fecha, periodo));
+  const titulo = !periodo ? 'Todas las actividades realizadas'
+    : periodo.clave === 'hoy' ? `Hoy, ${textoPeriodo(periodo)}`
+      : periodo.clave === 'semana' ? `Esta semana (${textoPeriodo(periodo).replace(/^Del /, 'del ')})`
+        : periodo.clave === 'mes' ? `Este mes (${textoPeriodo(periodo).replace(/^Del /, 'del ')})`
+          : textoPeriodo(periodo);
   return (
-    <>
-      <FiltroPeriodo activo={filtro} onElegir={setFiltro} conTodas />
-      {filtro === 'periodo' && (
-        <div className="fila periodo-fechas">
-          <div className="campo"><label htmlFor="real-desde">Desde</label><input id="real-desde" type="date" value={rango.desde} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} /></div>
-          <div className="campo"><label htmlFor="real-hasta">Hasta</label><input id="real-hasta" type="date" value={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} /></div>
-        </div>
-      )}
-      {p && <p className="ag-cuenta">{textoPeriodo(p)}</p>}
-      <ContenidoCategoria docs={lista} vacioTexto="No hay actividades realizadas en estas fechas. Toca «Todas» para verlas todas o elige otro periodo." />
-    </>
+    <div className="agenda">
+      <FiltroPeriodo activo={activo} onElegir={elegir} conTodas />
+      <CalendarioPeriodo mes={mes} onMes={setMes} marca={periodo} eligiendo={eligiendo} onCancelar={() => setEligiendo(null)}
+        onTocarDia={(c) => tocarDiaPeriodo(c, { eligiendo, setEligiendo, periodo, setPeriodo })} puntosDe={puntosDe} />
+      <div className="ag-lista-cab">
+        <h3>{titulo}</h3>
+        {periodo && <button type="button" className="av-link" onClick={() => setPeriodo(null)}>✕ Quitar filtro</button>}
+      </div>
+      <ContenidoCategoria docs={lista} vacioTexto={periodo?.clave === 'dia'
+        ? 'No hay fotos de actividades este día. Toca un día con puntito en el calendario o «Todas» para verlas todas.'
+        : 'No hay actividades realizadas en estas fechas. Toca «Todas» para verlas todas o «📅 Elegir periodo» para buscar en otras fechas.'} />
+    </div>
   );
 }
 
