@@ -27,6 +27,7 @@ import { dinero, fecha, Badge } from '../lib/format.jsx';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
 import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
 import { confirmarSalida } from '../lib/salir.js';
+import TelefonoInvitado from '../components/TelefonoInvitado.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 const CATEGORIA_DOC = {
@@ -417,6 +418,7 @@ function AutorizarInvitado() {
 
   const [compartido, setCompartido] = useState(null); // aviso del contacto compartido
   const [envio, setEnvio] = useState(null); // aviso de cómo terminó el envío por WhatsApp
+  const [telEditando, setTelEditando] = useState(null); // invitado cuyo WhatsApp se edita
   const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
   const [verGrupos, setVerGrupos] = useState(0); // recarga la lista de enlaces para varios
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
@@ -497,17 +499,8 @@ function AutorizarInvitado() {
     },
     { clave: 'pasadas', titulo: '🕓 Días pasados', plegada: true, items: lista.filter((v) => !v.dentro && pasada(v)).sort((a, b) => porDia(b, a)) },
   ];
-  // Agregar o cambiar el WhatsApp del invitado (vacío = quitarlo).
-  async function cambiarTelefono(v) {
-    const quien = Number(v.nombre_pendiente) === 1 ? 'este invitado' : v.nombre;
-    const t = window.prompt(`WhatsApp de ${quien} (ej.: 809-555-0123). Déjalo vacío para quitarlo.`, v.telefono || '');
-    if (t === null) return;
-    try {
-      await api.put(`/mi-cuenta/invitados/${v.id}/telefono`, { telefono: t });
-      setEnvio({ ok: true, texto: t.trim() ? `✓ WhatsApp guardado. Ya puedes llamarle o escribirle desde su tarjeta.` : '✓ WhatsApp quitado.' });
-      cargar();
-    } catch (e) { setEnvio({ ok: false, texto: e.message }); }
-  }
+  // Agregar o cambiar el WhatsApp del invitado: ventana con «Elegir de mis contactos».
+  const cambiarTelefono = (v) => setTelEditando(v);
   // Cada invitado: tarjeta con sus datos y botones.
   const pintar = (v) => (
     <div key={v.id} className="mc-inv-item">
@@ -598,6 +591,8 @@ function AutorizarInvitado() {
 
       {envio && <p className={envio.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{envio.texto}</p>}
       {viendo && <VisorCredencial codigo={viendo.codigo} titulo={viendo.titulo} alCerrar={() => { setViendo(null); cargar(); }} />}
+      {telEditando && <TelefonoInvitado invitado={telEditando} onCerrar={() => setTelEditando(null)}
+        onGuardado={(texto) => { setTelEditando(null); setEnvio({ ok: true, texto }); cargar(); }} />}
 
       <MisEnlacesGrupo version={verGrupos} alCambiar={cargar} />
 
