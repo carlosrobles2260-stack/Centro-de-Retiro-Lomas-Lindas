@@ -8,6 +8,7 @@
 // Por eso, pase lo que pase, se muestra un mensaje claro debajo del campo.
 import { useState } from 'react';
 import { numeroWhatsApp } from '../lib/telefonos.jsx';
+import { COMO_COPIAR } from './CampoTelefono.jsx';
 
 // ¿El navegador deja elegir contactos?
 export const puedeElegirContacto = () =>
@@ -66,7 +67,9 @@ export async function pedirContacto(soloTel = false) {
   const lista = Array.isArray(r) ? r : (r ? [r] : []);
   const c = lista[0];
   if (!c) {
-    return { ok: false, texto: 'No llegó ningún contacto. Otra forma que no falla: abre la app Contactos, entra a la persona, toca «Compartir» y elige «Lomas Lindas»; se llenan el nombre y el teléfono solos.',
+    // En varios Samsung con Chrome la lista vuelve vacía siempre: no se puede
+    // arreglar desde la app. El número se copia en WhatsApp y se pega.
+    return { ok: false, texto: `Tu celular no entregó el contacto (pasa en varios Samsung y no se puede arreglar desde la app). Escribe el nombre a mano y, para el teléfono, ${COMO_COPIAR}`,
       detalle: detalle(`resultado ${Array.isArray(r) ? 'lista vacía' : typeof r}`), reintentar: !soloTel };
   }
   const nombre = textos(c.name)[0] || '';

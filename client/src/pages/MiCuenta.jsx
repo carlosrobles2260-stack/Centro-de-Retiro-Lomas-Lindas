@@ -13,6 +13,7 @@ import DirectorioProveedores, { NovedadesProveedores } from '../components/Prove
 import AvisoBasura, { TarjetaBasuraInicio } from '../components/AvisoBasura.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
+import CampoTelefono from '../components/CampoTelefono.jsx';
 import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
 import InvitarWhatsApp, { mensajeInvitacion, COMO_GUARDAR } from '../components/InvitarWhatsApp.jsx';
@@ -605,7 +606,7 @@ function AutorizarInvitado() {
             <label className="mc-check-pasaporte"><input type="checkbox" checked={form.documento_tipo === 'pasaporte'} onChange={(e) => set('documento_tipo', e.target.checked ? 'pasaporte' : '')} /> 🛂 Es pasaporte (extranjero)</label></div>
         </div>
         <div className="fila">
-          <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><input id="inv-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>
+          <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><CampoTelefono id="inv-tel" value={form.telefono} onChange={(t) => set('telefono', t)} /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
         <ElegirDia valor={form.fecha_visita} onChange={(f) => set('fecha_visita', f)} />
@@ -723,7 +724,7 @@ function NucleoFamiliar() {
         </div>
         <div className="fila">
           <div className="campo"><label>Documento (opcional)</label><input value={form.documento} onChange={(e) => set('documento', e.target.value)} placeholder="Cédula / ID" /></div>
-          <div className="campo"><label htmlFor="fam-tel">Teléfono (opcional)</label><input id="fam-tel" type="tel" inputMode="tel" autoComplete="tel" value={form.telefono} onChange={(e) => set('telefono', e.target.value)} placeholder="Ej.: 809-555-0123" /></div>
+          <div className="campo"><label htmlFor="fam-tel">Teléfono (opcional)</label><CampoTelefono id="fam-tel" value={form.telefono} onChange={(t) => set('telefono', t)} /></div>
         </div>
         {error && <p className="error">{error}</p>}
         <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Guardando...' : 'Agregar familiar'}</button>

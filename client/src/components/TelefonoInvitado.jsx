@@ -5,11 +5,11 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { puedeElegirContacto, pedirContacto, AvisoContacto, nombreNavegador } from './NombreConContacto.jsx';
+import { COMO_COPIAR, puedePegar, leerNumeroCopiado } from './CampoTelefono.jsx';
 
-const COPIAR = 'en WhatsApp abre su chat, toca su nombre arriba, mantén apretado el número y toca «Copiar». Vuelve aquí y toca «📋 Pegar número».';
-const puedePegar = () => typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
-// Del texto copiado («+1 (809) 555-0123», «Juan: 809 555 0123»…) saca el número.
-const numeroDe = (texto) => (String(texto || '').match(/\+?\d[\d\s().-]{6,}\d/) || [''])[0].trim();
+// Copiar en WhatsApp y pegar: lo que funciona cuando la agenda no entrega
+// el contacto (ver CampoTelefono.jsx).
+const COPIAR = COMO_COPIAR.replace('«📋 Pegar»', '«📋 Pegar número»');
 
 export default function TelefonoInvitado({ invitado, onGuardado, onCerrar }) {
   const sinDatos = Number(invitado.nombre_pendiente) === 1;
@@ -38,14 +38,9 @@ export default function TelefonoInvitado({ invitado, onGuardado, onCerrar }) {
 
   async function pegar() {
     setAviso(null); setError(null);
-    try {
-      const n = numeroDe(await navigator.clipboard.readText());
-      if (!n) { setAviso({ ok: false, texto: `Lo que copiaste no tiene un número de teléfono. Cópialo de nuevo: ${COPIAR}` }); return; }
-      setTel(n);
-      setAviso({ ok: true, texto: '✓ Número pegado. Revisa que sea el correcto y toca «Guardar».' });
-    } catch {
-      setAviso({ ok: false, texto: 'El celular no dejó leer lo copiado. Mantén apretado el campo «Número» y toca «Pegar».' });
-    }
+    const r = await leerNumeroCopiado();
+    if (r.ok) setTel(r.numero);
+    setAviso(r.ok ? { ok: true, texto: `${r.texto.replace(/\.$/, '')} y toca «Guardar».` } : r);
   }
 
   async function guardar(valor, nombre = para) {
