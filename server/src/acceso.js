@@ -311,6 +311,33 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   };
 }
 
+// Salida marcada A MANO (12-dic-2026): el visitante se fue sin escanear y
+// seguía «dentro» (p. ej., días después). Registra su salida y la de todos sus
+// acompañantes, sin abrir la barrera. Sirve para las dos vías: Portón (tabla
+// accesos) y registro de la garita (tabla visitas).
+// → { ok, porton, garita, acompanantes } o null si no estaba dentro.
+export async function registrarSalidaManual(visitanteId, usuarioId = null) {
+  const id = Number(visitanteId);
+  const porton = await estaDentro('visitante', id);
+  const quedan = await saldoAcompanantes(id);
+  const garita = await db.all("SELECT id FROM visitas WHERE visitante_id = ? AND estado = 'dentro'", [id]);
+  if (!porton && !quedan && !garita.length) return null;
+  if (porton) {
+    await db.run(
+      `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, barrera, registrado_por, acompanantes)
+       SELECT 'visitante', id, codigo, 'salida', 'manual', ?, ? FROM visitantes WHERE id = ?`,
+      [usuarioId, quedan, id]
+    );
+  } else if (quedan) {
+    // Él ya había salido; solo quedaban sus acompañantes.
+    await db.run("INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, registrado_por) VALUES ('acompanantes', ?, 'salida', ?, ?)", [id, quedan, usuarioId]);
+  }
+  for (const v of garita) {
+    await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [new Date().toISOString(), v.id]);
+  }
+  return { ok: true, porton, garita: garita.length, acompanantes: quedan };
+}
+
 // Reglas del pase fijo de un día (lanza con un mensaje que dice qué hacer).
 function revisarPaseDia(pase, sujeto, dentro, punto) {
   const MANUAL = ' Si el propietario autoriza que entre, regístralo a mano: Visitas › «+ Registrar visita».';

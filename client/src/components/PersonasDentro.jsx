@@ -56,6 +56,16 @@ export default function PersonasDentro() {
     if (!Number.isFinite(n) || n < 1 || n > p.extra) { setAviso(`Escribe un número del 1 al ${p.extra}.`); return; }
     await marcarSalida(p.visitante_id, n);
   }
+  // Se fue sin escanear y sigue «dentro»: se registra su salida a mano.
+  async function salidaManual(p) {
+    const con = p.extra > 0 ? (p.extra === 1 ? ' y la de su acompañante' : ` y la de sus ${p.extra} acompañantes`) : '';
+    if (!window.confirm(`¿${p.nombre} ya no está dentro? Se registrará su salida${con} sin abrir la barrera. Úsalo solo si se fue sin escanear.`)) return;
+    setMarcando(p.visitante_id); setAviso(null);
+    try {
+      await api.post(`/acceso/visitante/${p.visitante_id}/salida-manual`, {});
+      cargar();
+    } catch (e) { setAviso(e.message); } finally { setMarcando(null); }
+  }
   async function marcarSalida(visitanteId, cantidad) {
     setMarcando(visitanteId); setAviso(null);
     try {
@@ -115,6 +125,12 @@ export default function PersonasDentro() {
                       {p.cedula && <span className="dentro-cedula" title="Cédula verificada en la garita">🪪 ✓</span>}
                       <span className="dentro-suave"> · entró {p.desde ? fechaHora(p.desde) : '—'}</span>
                       {ms(p.desde) > 0 && Date.now() - ms(p.desde) > UN_DIA && <span className="dentro-viejo"> ⚠ más de un día</span>}
+                      {p.visitante_id && (
+                        <button type="button" className="secundario chico" style={{ marginLeft: 6 }} disabled={marcando === p.visitante_id} onClick={() => salidaManual(p)}
+                          title="Se fue sin escanear: registra su salida sin abrir la barrera">
+                          {marcando === p.visitante_id ? 'Guardando…' : 'Marcar salida'}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -124,7 +140,7 @@ export default function PersonasDentro() {
         </div>
       )}
       {aviso && <p className="error">{aviso}</p>}
-      <p className="dentro-nota">Suma las entradas por el Portón (QR) y por Registro de visitas. Si alguien salió sin escanear, seguirá apareciendo aquí hasta que se registre su salida.</p>
+      <p className="dentro-nota">Suma las entradas por el Portón (QR) y por Registro de visitas. Si alguien se fue sin escanear, toca «Marcar salida» junto a su nombre.</p>
     </section>
   );
 }

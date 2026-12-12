@@ -102,6 +102,7 @@ seed-misa-sabado-12-2026.js
 seed-bautismo-2027.js
 seed-todos-somos-uno-2026.js
 seed-todos-somos-uno-texto.js
+seed-salida-omar-reyes.js
 seed-aprobar-resuelto-masajista.js
 "
 

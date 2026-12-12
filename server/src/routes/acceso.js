@@ -5,7 +5,7 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, registrarSalidaManual, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
 import { saldoAcompanantes, horaRD, diaRDde } from '../acompanantes.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
@@ -226,6 +226,15 @@ router.patch('/:id/confirmar-salida', requiereRol('seguridad', 'supervisor', 'je
   if (n > dentro) return res.status(400).json({ error: `Solo tiene ${dentro} acompañante${dentro === 1 ? '' : 's'} dentro: no pueden salir más.` });
   await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
   res.json({ ok: true, salen: n, quedan: dentro - n });
+}));
+
+// POST /api/acceso/visitante/:id/salida-manual
+// El visitante se fue sin escanear y sigue «dentro»: se registra su salida (y
+// la de sus acompañantes) sin abrir la barrera. Botón «Marcar salida».
+router.post('/visitante/:id/salida-manual', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const r = await registrarSalidaManual(req.params.id, req.usuario?.id ?? null);
+  if (!r) return res.status(409).json({ error: 'Esta persona ya no figura dentro. Toca «Actualizar» para ver la lista al día.' });
+  res.status(201).json(r);
 }));
 
 // POST /api/acceso/visitante/:id/salida-acompanantes  { cantidad }
