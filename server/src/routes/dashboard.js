@@ -4,7 +4,7 @@ import { ah } from '../async.js';
 import { veFinanzas, puede } from '../permisos.js';
 import { calcularNomina } from './nomina.js';
 import { personasDentro } from '../presencia.js';
-import { entraronHoy, invitadosEsperadosHoy } from '../esperados.js';
+import { personasEntraronHoy, invitadosEsperadosHoy } from '../esperados.js';
 
 const router = Router();
 
@@ -15,9 +15,9 @@ router.get('/', ah(async (req, res) => {
 
   const unico = async (sql, params = []) => (await db.get(sql, params)) || {};
 
-  // Visitas de hoy: personas distintas que entraron hoy, por las dos vías
-  // (registro de la garita y Portón con QR); nadie se cuenta dos veces.
-  const visitasHoy = (await entraronHoy(hoy)).size;
+  // Visitas de hoy: personas que entraron hoy, por las dos vías (registro de
+  // la garita y Portón con QR), con sus acompañantes; nadie se cuenta dos veces.
+  const visitasHoy = await personasEntraronHoy(hoy);
   // Personas dentro ahora (Portón + garita, con acompañantes y empleados).
   const visitasDentro = puede(req.usuario?.rol, 'visitas', 'leer') ? (await personasDentro()).total : 0;
   // Invitados esperados hoy que aún no han entrado, con acompañantes (ver esperados.js).

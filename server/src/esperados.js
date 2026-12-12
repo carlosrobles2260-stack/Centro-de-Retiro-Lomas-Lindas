@@ -21,6 +21,20 @@ export async function entraronHoy(hoy = hoyRD()) {
   return new Set(filas.map((r) => Number(r.id)));
 }
 
+// Personas que entraron hoy: cada visitante una vez, más los acompañantes que
+// la garita confirmó al entrar por el Portón (el mayor del día, por si entró
+// y salió varias veces). El registro manual de la garita no lleva acompañantes.
+export async function personasEntraronHoy(hoy = hoyRD()) {
+  const ids = await entraronHoy(hoy);
+  const acomp = await db.all(
+    `SELECT sujeto_id AS id, MAX(COALESCE(acompanantes, 0)) AS n FROM accesos
+      WHERE tipo_sujeto = 'visitante' AND direccion = 'entrada' AND ${SQL.diaRD('fecha')} = ?
+      GROUP BY sujeto_id`,
+    [hoy]
+  );
+  return ids.size + acomp.reduce((t, r) => t + (Number(r.n) || 0), 0);
+}
+
 /**
  * Devuelve { total, personas } donde total suma acompañantes y cada persona
  * trae nombre, anfitrión, propiedad, placa (o a pie), acompañantes, cédula
