@@ -5,6 +5,8 @@ import { fechaHora, Badge, edad } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
+import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
+import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
 
 const ESTADOS = [
@@ -54,6 +56,8 @@ const ACCIONES = {
 };
 
 export default function Visitas() {
+  const [params] = useSearchParams();
+  const verEsperados = params.get('ver') === 'esperados';
   // Corregir = eliminar una visita registrada por error (y registrarla de nuevo).
   // Solo el Jefe de garita y la oficina; el guardia no borra registros.
   const { usuario, puede } = useAuth();
@@ -154,6 +158,7 @@ export default function Visitas() {
         </div>
       </div>
 
+      <InvitadosEsperados enfocar={verEsperados} />
       <PersonasDentro />
 
       <div className="barra">

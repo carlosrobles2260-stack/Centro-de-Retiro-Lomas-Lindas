@@ -52,7 +52,7 @@ export default function Dashboard() {
           {d.seguridad.visitasHoy != null && <>
             <Stat etiqueta="Visitas de hoy" valor={d.seguridad.visitasHoy} />
             <Stat etiqueta="Personas dentro" valor={d.seguridad.visitasDentro} color="verde" />
-            <Stat etiqueta="Invitados esperados hoy" valor={d.seguridad.visitasPendientes} />
+            <Link to="/visitas?ver=esperados" className="stat-link"><Stat etiqueta="🎟️ Invitados esperados hoy" valor={d.seguridad.visitasPendientes} /></Link>
           </>}
           <Stat etiqueta="Incidentes abiertos" valor={d.seguridad.incidentesAbiertos} color="rojo" />
           {d.seguridad.denunciasPorResponder != null && (

@@ -7,6 +7,7 @@ import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
 import { generarPaseQr, registrarAcceso, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
 import { personasDentro } from '../presencia.js';
+import { invitadosEsperadosHoy } from '../esperados.js';
 import { normalizarDocumento, ocultarDocumento } from '../documento.js';
 import { puede } from '../permisos.js';
 
@@ -199,6 +200,13 @@ router.post('/resolver', requiereRol('seguridad', 'supervisor', 'jefe_garita', '
 router.get('/dentro', ah(async (req, res) => {
   if (!puede(req.usuario?.rol, 'visitas', 'leer')) return res.status(403).json({ error: 'No tienes permiso para esta acción' });
   res.json(await personasDentro());
+}));
+
+// GET /api/acceso/esperados -> invitados esperados hoy que aún no han entrado
+// (con anfitrión, placa o a pie y acompañantes). Mismo permiso que /dentro.
+router.get('/esperados', ah(async (req, res) => {
+  if (!puede(req.usuario?.rol, 'visitas', 'leer')) return res.status(403).json({ error: 'No tienes permiso para ver los invitados esperados. Pídele a la oficina que te dé acceso a «Visitas».' });
+  res.json(await invitadosEsperadosHoy());
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).

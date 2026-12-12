@@ -1853,3 +1853,11 @@ p.aviso-duplicado { margin-top: 6px; }
 .inv-grupo-btn strong { display: block; font-size: 1.05rem; }
 .inv-grupo-btn small { display: block; font-size: .88rem; color: #5d6b63; margin-top: 2px; }
 .inv-grupo-btn:hover, .inv-grupo-btn:active { background: #f1faf4; color: #1f7a45; }
+
+/* Invitados esperados hoy (Registro de visitas / Control de acceso) */
+.esperados-lista { list-style: none; margin: 10px 0 0; padding: 0; }
+.esperados-lista li { padding: 8px 0; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+.esperados-lista li:first-child { border-top: 0; }
+.esperados-nombre { margin-bottom: 2px; }
+.esperados-falta { color: #b45309; font-weight: 600; font-size: 13px; }
+#esperados { scroll-margin-top: 72px; }
