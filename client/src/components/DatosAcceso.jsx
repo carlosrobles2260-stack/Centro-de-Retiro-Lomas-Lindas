@@ -40,6 +40,15 @@ function BotonCopiar({ texto, etiqueta = '📋 Copiar', clase = 'secundario chic
   );
 }
 
+// Mensaje de WhatsApp con el enlace de acceso (también lo usa el envío a varios).
+export function mensajeAcceso({ nombre, enlace, email }) {
+  const primerNombre = String(nombre || '').trim().split(/\s+/)[0] || '';
+  return `Hola ${primerNombre}: este es tu enlace para entrar a la plataforma del Centro de Retiro Lomas Lindas.\n\n`
+    + `Ábrelo, crea tu contraseña y entrarás directamente:\n${enlace}\n\n`
+    + `Tu usuario es: ${email}\n`
+    + 'El enlace sirve una sola vez y vence en 7 días.';
+}
+
 // Ventana con el enlace de primer acceso de una persona.
 // La oficina lo comparte (WhatsApp, cualquier app del celular, QR o tarjeta
 // impresa) y la persona, al abrirlo, crea su contraseña y entra directamente:
@@ -62,11 +71,7 @@ export default function DatosAcceso({ nombre, email, enlace, clave, telefono, av
   }, [enlace]);
 
   const primerNombre = String(nombre || '').trim().split(/\s+/)[0] || '';
-  const mensaje =
-    `Hola ${primerNombre}: este es tu enlace para entrar a la plataforma del Centro de Retiro Lomas Lindas.\n\n` +
-    `Ábrelo, crea tu contraseña y entrarás directamente:\n${enlace}\n\n` +
-    `Tu usuario es: ${email}\n` +
-    'El enlace sirve una sola vez y vence en 7 días.';
+  const mensaje = mensajeAcceso({ nombre, enlace, email });
 
   // Instrucciones para poner el icono de la app en el celular (formato WhatsApp:
   // *negrita*). Se copian para pegarlas en el chat después del enlace.

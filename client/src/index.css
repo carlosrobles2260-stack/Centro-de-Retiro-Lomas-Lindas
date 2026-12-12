@@ -1929,3 +1929,22 @@ p.aviso-duplicado { margin-top: 6px; }
 .mc-inv-abierto { display: block; font-size: 14px; color: var(--texto-suave, #5d6b63); margin: 2px 0 4px; }
 .mc-inv-pista { margin: 6px 0 0; font-size: 14px; }
 .tel-elegir { width: 100%; margin: 4px 0 10px; }
+
+/* Propietarios › «📨 Enviar accesos a varios» */
+.barra-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.ea-modal { max-width: 720px; }
+.ea-ayuda { margin: 0 0 10px; font-size: 15px; color: var(--texto-suave); }
+.ea-buscar { margin-bottom: 8px; }
+.ea-todos { margin: 4px 0 8px; }
+.ea-lista { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
+.ea-fila { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+.ea-fila.ea-siguiente { border-color: #25D366; box-shadow: 0 0 0 2px rgba(37, 211, 102, .25); }
+.ea-check { width: 22px; height: 22px; margin-top: 2px; flex: 0 0 auto; }
+.ea-datos { flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ea-datos small { font-weight: 400; color: var(--texto-suave); }
+.ea-contacto { font-size: 14px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.ea-estado { font-size: 14px; color: var(--verde); }
+.ea-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.ea-acciones a.boton-enlace { display: inline-flex; align-items: center; text-decoration: none; border: 1px solid var(--borde); border-radius: 8px; padding: 7px 12px; font-size: 14px; color: var(--texto); background: #fff; }
+.ea-correo { margin: 0; }
+.ea-mal { font-size: 14px; color: var(--rojo); }

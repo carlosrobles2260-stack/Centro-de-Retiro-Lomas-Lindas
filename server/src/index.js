@@ -8,6 +8,7 @@ import telegramRoutes from './routes/telegram.js';
 import empleadosRoutes from './routes/empleados.js';
 import turnosRoutes from './routes/turnos.js';
 import propietariosRoutes from './routes/propietarios.js';
+import envioAccesosRoutes from './routes/envioAccesos.js';
 import visitantesRoutes from './routes/visitantes.js';
 import visitasRoutes from './routes/visitas.js';
 import incidentesRoutes from './routes/incidentes.js';
@@ -297,6 +298,8 @@ app.use('/api/elecciones', requiereAuth, (req, res, next) => (
 app.use('/api/directiva', requiereAuth, permite('directiva'), directivaRoutes);
 app.use('/api/turnos', requiereAuth, permite('turnos'), turnosRoutes);
 app.use('/api/propietarios', requiereAuth, permite('propietarios'), propietariosRoutes);
+// Enviar el acceso a varios propietarios (solo la oficina).
+app.use('/api/envio-accesos', requiereAuth, requiereRol('admin', 'administracion'), envioAccesosRoutes);
 // Empleados de propietarios: lo usa también el escáner del guardia (/acceso); sin candado de módulo.
 app.use('/api/empleados-propietario', requiereAuth, empleadosPropietarioRoutes);
 app.use('/api/mi-cuenta', requiereAuth, miCuentaRoutes);

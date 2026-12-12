@@ -7,6 +7,7 @@ import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno, rolEfectivo } from '../servicio.js';
 import { avisar } from '../alertas.js';
 import { enviarEmail } from '../notificaciones.js';
+import { enviarCorreoAcceso, CORREO_VALIDO } from '../correoAcceso.js';
 import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo, avisarAlTitular } from '../relacionTitular.js';
 import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
 
@@ -333,22 +334,10 @@ router.post('/enlace/correo', requiereAuth, requiereRol('admin', 'administracion
   const r = await usuarioDelEnlace(token);
   if (r.error) return res.status(400).json({ error: 'Este enlace ya no sirve: venció, ya se usó o se generó otro después. Cierra esta ventana y vuelve a tocar «Acceso» (en Propietarios) o «🔗 Enlace de acceso» (en Usuarios) para generar uno nuevo.' });
   const u = r.usuario;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(u.email || ''))) {
+  if (!CORREO_VALIDO.test(String(u.email || ''))) {
     return res.status(400).json({ error: 'Esta cuenta no tiene un correo válido (su usuario no es un correo). Envíale el enlace por WhatsApp con el botón verde.' });
   }
-  const enlace = enlaceDeAcceso(req, token);
-  const nombre = String(u.nombre || '').trim().split(/\s+/)[0] || '';
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const texto = `Hola ${nombre}:\n\nEste es tu enlace para entrar a la plataforma del Centro de Retiro Lomas Lindas. Ábrelo, crea tu contraseña y entrarás directamente:\n${enlace}\n\nTu usuario es: ${u.email}\nEl enlace sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.`;
-  const html = `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;color:#1f2a24">
-    <h2 style="color:#2f6e4f">Tu acceso a Lomas Lindas</h2>
-    <p>Hola <strong>${esc(nombre)}</strong>:</p>
-    <p>Este es tu enlace para entrar a la plataforma del <strong>Centro de Retiro Lomas Lindas</strong>. Toca el botón, crea tu contraseña y entrarás directamente:</p>
-    <p><a href="${esc(enlace)}" style="display:inline-block;background:#2f6e4f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Crear mi contraseña</a></p>
-    <p>Tu usuario es: <strong>${esc(u.email)}</strong></p>
-    <p style="color:#5d6b63;font-size:13px">El enlace sirve una sola vez y vence en 7 días. Si vence, pide uno nuevo en la oficina.</p>
-  </div>`;
-  const envio = await enviarEmail({ to: u.email, subject: 'Tu enlace de acceso · Lomas Lindas', text: texto, html });
+  const envio = await enviarCorreoAcceso({ nombre: u.nombre, email: u.email, enlace: enlaceDeAcceso(req, token) });
   if (envio.estado === 'enviada') return res.json({ ok: true, email: u.email });
   if (envio.estado === 'simulada') return res.status(503).json({ error: 'El servidor no tiene el correo configurado, así que no salió. Envíale el enlace por WhatsApp con el botón verde.' });
   return res.status(502).json({ error: 'El servicio de correo no aceptó el envío. Prueba otra vez en unos minutos o envíale el enlace por WhatsApp con el botón verde.' });

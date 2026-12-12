@@ -815,6 +815,13 @@ if (!(await tieneColumna('usuarios', 'debe_cambiar'))) {
 // Un mismo aviso (misma clave) no se repite para el mismo usuario.
 await db.exec('CREATE UNIQUE INDEX IF NOT EXISTS avisos_usuario_clave ON avisos (usuario_id, clave)');
 // Número de contrato (NIC) de Edesur de cada propiedad.
+// Envío del acceso a varios propietarios (routes/envioAccesos.js): la oficina
+// confirma que el correo y el WhatsApp son suyos antes de enviarle su enlace.
+for (const col of ['contacto_verificado_en', 'contacto_verificado_por', 'acceso_enviado_en', 'acceso_enviado_canales']) {
+  if (!(await tieneColumna('propietarios', col))) {
+    await db.exec(`ALTER TABLE propietarios ADD COLUMN ${col} TEXT`);
+  }
+}
 if (!(await tieneColumna('propietarios', 'nic_edesur'))) {
   await db.exec('ALTER TABLE propietarios ADD COLUMN nic_edesur TEXT');
 }

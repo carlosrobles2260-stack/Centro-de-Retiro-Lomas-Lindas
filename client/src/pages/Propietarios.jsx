@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import DatosAcceso from '../components/DatosAcceso.jsx';
+import EnvioAccesos from '../components/EnvioAccesos.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { exportarExcel } from '../lib/exportar.js';
@@ -20,7 +21,10 @@ const POR_PAGINA = 10;
 
 export default function Propietarios() {
   // Seguridad solo consulta: sin altas/edición/accesos ni datos financieros.
-  const { puede, veFinanzas } = useAuth();
+  const { puede, veFinanzas, usuario } = useAuth();
+  // Enviar el acceso a varios: solo la oficina (la ruta del servidor también lo exige).
+  const enviaAccesos = ['admin', 'administracion'].includes(usuario?.rol);
+  const [envioVarios, setEnvioVarios] = useState(false);
   const escribe = puede('propietarios', 'escribir');
   const finanzas = veFinanzas();
   const [filas, setFilas] = useState([]);
@@ -170,7 +174,10 @@ export default function Propietarios() {
           <h2>Propietarios</h2>
           <p className="descripcion">Registro de propietarios, su número de carnet y el solar o edificado asociado con fotos del frente.</p>
         </div>
-        {escribe && <button onClick={() => setModal({})}>+ Nuevo propietario</button>}
+        <div className="barra-botones">
+          {enviaAccesos && <button className="secundario" onClick={() => setEnvioVarios(true)}>📨 Enviar accesos a varios</button>}
+          {escribe && <button onClick={() => setModal({})}>+ Nuevo propietario</button>}
+        </div>
       </div>
 
       <div className="filtros">
@@ -306,6 +313,8 @@ export default function Propietarios() {
           onAbrirOtra={async (id) => { try { setModal(await api.get(`/propietarios/${id}`)); } catch (e) { alert(e.message); } }}
         />
       )}
+
+      {envioVarios && <EnvioAccesos onCerrar={() => { setEnvioVarios(false); cargar(); }} />}
 
       {acceso && (
         <DatosAcceso

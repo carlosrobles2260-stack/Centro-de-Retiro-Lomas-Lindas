@@ -242,6 +242,14 @@ router.put('/:id', ah(async (req, res) => {
   try { actuales = actual.fotos_propiedad ? JSON.parse(actual.fotos_propiedad) : []; } catch { actuales = []; }
   datos.fotos_propiedad = JSON.stringify(resolverFotos(req.body, actuales));
 
+  // Si cambian el correo o el celular, hay que volver a confirmarlos antes de
+  // enviarle su acceso (ver routes/envioAccesos.js).
+  const cambio = (c) => datos[c] !== undefined && String(datos[c] ?? '').trim() !== String(actual[c] ?? '').trim();
+  if (actual.contacto_verificado_en && ['email', 'movil', 'telefono'].some(cambio)) {
+    datos.contacto_verificado_en = null;
+    datos.contacto_verificado_por = null;
+  }
+
   const columnas = Object.keys(datos);
   if (columnas.length === 0) return res.status(400).json({ error: 'No se enviaron datos válidos' });
   const asignaciones = columnas.map((c) => `${c} = ?`).join(', ');
