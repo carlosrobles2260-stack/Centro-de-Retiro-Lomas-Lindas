@@ -4,7 +4,12 @@
 // contactos (pasa en varios Samsung con Chrome: la lista vuelve vacía).
 import { useState } from 'react';
 
-export const COMO_COPIAR = 'en WhatsApp abre su chat, toca su nombre arriba, mantén apretado el número y toca «Copiar». Vuelve aquí y toca «📋 Pegar».';
+// En pasos y diciendo en qué app: «contactos» confundía (¿la agenda del
+// teléfono o la información del contacto dentro de WhatsApp?).
+export const COMO_COPIAR = 'Copia su número así:\n'
+  + '📒 En la app «Contactos» del teléfono (la agenda, no WhatsApp): busca a la persona, mantén el dedo sobre su número y toca «Copiar».\n'
+  + '💬 O en WhatsApp: abre el chat de esa persona, toca su nombre arriba (junto a su foto), mantén el dedo sobre su número y toca «Copiar».\n'
+  + 'Luego vuelve aquí y toca «📋 Pegar».';
 export const puedePegar = () => typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
 // Del texto copiado («+1 (809) 555-0123», «Juan: 809 555 0123»…) saca el número.
 export const numeroDe = (texto) => (String(texto || '').match(/\+?\d[\d\s().-]{6,}\d/) || [''])[0].trim();
@@ -13,7 +18,7 @@ export const numeroDe = (texto) => (String(texto || '').match(/\+?\d[\d\s().-]{6
 export async function leerNumeroCopiado() {
   try {
     const n = numeroDe(await navigator.clipboard.readText());
-    if (!n) return { ok: false, texto: `Lo que copiaste no tiene un número de teléfono. Cópialo de nuevo: ${COMO_COPIAR}` };
+    if (!n) return { ok: false, texto: `Lo que copiaste no tiene un número de teléfono. ${COMO_COPIAR}` };
     return { ok: true, numero: n, texto: '✓ Número pegado. Revisa que sea el correcto.' };
   } catch {
     return { ok: false, texto: 'El celular no dejó leer lo copiado. Mantén apretado el campo del teléfono y toca «Pegar».' };

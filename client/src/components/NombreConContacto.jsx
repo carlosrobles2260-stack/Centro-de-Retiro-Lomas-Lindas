@@ -69,7 +69,7 @@ export async function pedirContacto(soloTel = false) {
   if (!c) {
     // En varios Samsung con Chrome la lista vuelve vacía siempre: no se puede
     // arreglar desde la app. El número se copia en WhatsApp y se pega.
-    return { ok: false, texto: `Tu celular no entregó el contacto (pasa en varios Samsung y no se puede arreglar desde la app). Escribe el nombre a mano y, para el teléfono, ${COMO_COPIAR}`,
+    return { ok: false, texto: `Tu celular no entregó el contacto (pasa en varios Samsung y no se puede arreglar desde la app). Escribe el nombre a mano.\n${COMO_COPIAR}`,
       detalle: detalle(`resultado ${Array.isArray(r) ? 'lista vacía' : typeof r}`), reintentar: !soloTel };
   }
   const nombre = textos(c.name)[0] || '';

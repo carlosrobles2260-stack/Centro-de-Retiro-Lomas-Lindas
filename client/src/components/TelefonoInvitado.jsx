@@ -27,7 +27,7 @@ export default function TelefonoInvitado({ invitado, onGuardado, onCerrar }) {
     if (!r.ok) {
       // En varios Samsung la agenda se cierra sin entregar a la persona (falla
       // de Chrome que la app no puede arreglar): se ofrece copiar y pegar.
-      setAviso({ ...r, texto: `Tu celular no entregó el contacto (pasa en varios Samsung y no se puede arreglar desde la app). Hazlo así: ${COPIAR}` });
+      setAviso({ ...r, texto: `Tu celular no entregó el contacto (pasa en varios Samsung y no se puede arreglar desde la app). ${COPIAR}` });
       return;
     }
     if (!r.telefono) { setAviso({ ok: false, texto: `${r.nombre || 'Ese contacto'} no tiene número de teléfono guardado: escríbelo a mano.` }); return; }
@@ -66,11 +66,11 @@ export default function TelefonoInvitado({ invitado, onGuardado, onCerrar }) {
         {disponible ? (
           <button type="button" className="secundario tel-elegir" onClick={() => elegir()}>📇 Elegir de mis contactos</button>
         ) : (
-          <p className="descripcion" style={{ fontSize: 14 }}>
+          <p className="descripcion tel-copiar-pasos" style={{ fontSize: 14 }}>
             {/Android/i.test(navigator.userAgent) && nombreNavegador() !== 'Chrome'
               ? `Desde ${nombreNavegador()} no se pueden abrir tus contactos: abre la app en Google Chrome para elegirlo de tu agenda. `
               : 'En este equipo la página no puede abrir tus contactos (solo se puede en celulares Android con Google Chrome). '}
-            Escríbelo o cópialo: {COPIAR}
+            Escríbelo a mano o cópialo. {COPIAR}
           </p>
         )}
         <AvisoContacto aviso={aviso} reintentar={() => elegir(true)} />
