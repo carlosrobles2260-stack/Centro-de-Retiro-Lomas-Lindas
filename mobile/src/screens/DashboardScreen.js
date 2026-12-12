@@ -44,7 +44,7 @@ export default function DashboardScreen() {
           <View style={styles.grid}>
             <Stat etiqueta="Visitas hoy" valor={d.seguridad.visitasHoy} />
             <Stat etiqueta="Dentro ahora" valor={d.seguridad.visitasDentro} color={colores.verde} />
-            <Stat etiqueta="Pendientes" valor={d.seguridad.visitasPendientes} color={colores.amarillo} />
+            <Stat etiqueta="Esperados hoy" valor={d.seguridad.visitasPendientes} color={colores.amarillo} />
             <Stat etiqueta="Incidentes abiertos" valor={d.seguridad.incidentesAbiertos} color={colores.rojo} />
           </View>
 
