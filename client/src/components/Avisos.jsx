@@ -7,6 +7,21 @@ import { pushSoportado, estadoPush, activarPush, desactivarPush, esIOS, esInstal
 
 const ICONO = { cuota: '🧾', actividad: '🗓️', servicio: '💡', calidad: '⭐', denuncia: '📣', seguridad: '🛡️', proveedor: '🛒', basura: '🗑️', visita: '🚪', general: '🔔' };
 
+// Texto del botón para ir a la sección del aviso (sin botón si no lleva a
+// ninguna parte útil, p. ej. la pantalla principal).
+const DESTINOS = {
+  invitados: 'Ver mis invitados', agenda: 'Ver la agenda', cuenta: 'Ver mi estado de cuenta', servicios: 'Ver servicios',
+  denuncias: 'Ver mis denuncias', proveedores: 'Ver proveedores', basura: 'Ver recogida de basura',
+  '/agenda': 'Ver la agenda', '/incidentes': 'Ver incidentes', '/proveedores': 'Ver proveedores', '/servicios': 'Ver servicios', '/turnos': 'Ver turnos',
+};
+function destino(enlace) {
+  const e = String(enlace || '').trim();
+  if (!e || e === '/' || /^\/\?vista=inicio\b/.test(e)) return null;
+  const vista = (e.match(/[?&]vista=(\w+)/) || [])[1];
+  const t = (e.startsWith('/?') ? DESTINOS[vista] : DESTINOS[e.split('?')[0]]) || 'Abrir';
+  return `${t} →`;
+}
+
 function hace(ts) {
   if (!ts) return '';
   // SQLite: «2026-12-02 12:51:07» (UTC, sin zona). PostgreSQL: ISO con zona.
@@ -99,13 +114,17 @@ export default function Avisos({ irVista }) {
     return () => document.removeEventListener('mousedown', fuera);
   }, [abierto]);
 
-  async function abrir(a) {
+  // Tocar un aviso solo lo marca como leído y la lista sigue abierta (antes
+  // se cerraba y llevaba a otra pantalla: para leer el siguiente había que
+  // abrir la campana otra vez). Para ir a su sección está el botón «Ver …».
+  function leer(a) {
+    if (a.leido) return;
+    setDatos((d) => ({ sin_leer: Math.max(0, d.sin_leer - 1), avisos: d.avisos.map((x) => (x.id === a.id ? { ...x, leido: 1 } : x)) }));
+    api.post(`/avisos/${a.id}/leido`).catch(() => {});
+  }
+  function ir(a) {
+    leer(a);
     setAbierto(false);
-    if (!a.leido) {
-      setDatos((d) => ({ sin_leer: Math.max(0, d.sin_leer - 1), avisos: d.avisos.map((x) => (x.id === a.id ? { ...x, leido: 1 } : x)) }));
-      api.post(`/avisos/${a.id}/leido`).catch(() => {});
-    }
-    if (!a.enlace) return;
     const m = a.enlace.match(/^\/\?vista=(\w+)/);
     if (m && irVista) irVista(m[1]);
     else navegar(a.enlace);
@@ -131,14 +150,19 @@ export default function Avisos({ irVista }) {
             {datos.avisos.length === 0 ? (
               <p className="av-vacio">No tienes avisos por ahora.</p>
             ) : datos.avisos.map((a) => (
-              <button type="button" key={a.id} className={`av-item ${a.leido ? '' : 'nuevo'}`} onClick={() => abrir(a)}>
+              <div key={a.id} className={`av-item ${a.leido ? '' : 'nuevo'}`} role="button" tabIndex={0}
+                aria-label={`${a.titulo}${a.leido ? '' : ' (sin leer: toca para marcarlo leído)'}`}
+                onClick={() => leer(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leer(a); } }}>
                 <span className="av-ic" aria-hidden="true">{ICONO[a.tipo] || '🔔'}</span>
                 <span className="av-txt">
                   <strong>{a.titulo}</strong>
                   {a.mensaje && <span>{a.mensaje}</span>}
                   <small>{hace(a.creado_en)}</small>
+                  {destino(a.enlace) && (
+                    <button type="button" className="av-ver" onClick={(e) => { e.stopPropagation(); ir(a); }}>{destino(a.enlace)}</button>
+                  )}
                 </span>
-              </button>
+              </div>
             ))}
           </div>
           <div className="av-pie"><ActivarNotificaciones compacto /></div>
