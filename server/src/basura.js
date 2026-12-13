@@ -51,7 +51,7 @@ export async function avisarBasuraCerca(vehiculo, previa, { lat, lng }, ms = Dat
       const metros = Math.max(10, Math.round(d / 10) * 10);
       const nuevo = await avisar(c.id, {
         tipo: 'basura', clave: `basura:${fecha}`, enlace: '/?vista=basura',
-        titulo: '🗑️ La basura va por tu calle',
+        titulo: '🚛 La basura va por tu calle',
         mensaje: `Está a unos ${metros} metros de tu casa. Saca tu funda ahora.`,
       });
       if (nuevo) n++;

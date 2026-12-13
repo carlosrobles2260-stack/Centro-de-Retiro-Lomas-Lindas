@@ -1,6 +1,7 @@
 // «La basura va por tu calle»: el residente marca su casa una vez y recibe un
 // aviso en el celular cuando la moto de la basura (con GPS) pasa cerca.
 import { useEffect, useState } from 'react';
+import IconoCamionBasura from './IconoCamionBasura.jsx';
 import { api } from '../lib/api.js';
 import { ActivarNotificaciones } from './Avisos.jsx';
 
@@ -50,7 +51,7 @@ export default function AvisoBasura() {
   if (!d) return <div className="card">{msg ? <p className="error">{msg.t}</p> : <div className="cargando">Cargando…</div>}</div>;
   return (
     <div className="card basura">
-      <h3>🗑️ La basura va por tu calle</h3>
+      <h3><IconoCamionBasura /> La basura va por tu calle</h3>
       <p className="descripcion" style={{ marginTop: 0 }}>Te avisamos en el celular cuando la moto de la basura esté a menos de <strong>{d.radio_m} metros</strong> de tu casa, para que saques tu funda a tiempo. Un aviso al día, de 6:00 a. m. a 7:00 p. m.</p>
       {d.activo ? (
         <>
@@ -91,7 +92,7 @@ export function TarjetaBasuraInicio({ alAbrir }) {
   return (
     <div className="card basura-inicio">
       <button type="button" className="basura-cerrar" aria-label="Cerrar" onClick={cerrar}>✕</button>
-      <strong>🗑️ ¿Te avisamos cuando pase la basura por tu calle?</strong>
+      <strong><IconoCamionBasura /> ¿Te avisamos cuando pase la basura por tu calle?</strong>
       <p className="descripcion" style={{ margin: '4px 0 8px' }}>Un aviso en el celular para sacar tu funda a tiempo.</p>
       <button type="button" onClick={alAbrir}>Activar el aviso</button>
     </div>

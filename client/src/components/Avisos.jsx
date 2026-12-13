@@ -1,11 +1,12 @@
 // Campanita de avisos (🔔): recordatorios de cuotas, actividades y servicios.
 // Incluye el botón para activar las notificaciones en este celular.
 import { useEffect, useRef, useState } from 'react';
+import IconoCamionBasura from './IconoCamionBasura.jsx';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { pushSoportado, estadoPush, activarPush, desactivarPush, esIOS, esInstalada } from '../lib/push.js';
 
-const ICONO = { cuota: '🧾', actividad: '🗓️', servicio: '💡', calidad: '⭐', denuncia: '📣', seguridad: '🛡️', proveedor: '🛒', basura: '🗑️', visita: '🚪', general: '🔔' };
+const ICONO = { cuota: '🧾', actividad: '🗓️', servicio: '💡', calidad: '⭐', denuncia: '📣', seguridad: '🛡️', proveedor: '🛒', basura: <IconoCamionBasura />, visita: '🚪', general: '🔔' };
 
 // Texto del botón para ir a la sección del aviso (sin botón si no lleva a
 // ninguna parte útil, p. ej. la pantalla principal).

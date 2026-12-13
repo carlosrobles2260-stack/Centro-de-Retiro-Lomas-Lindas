@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
+import IconoCamionBasura from '../components/IconoCamionBasura.jsx';
 import { useMisVisitasDia } from '../components/MisVisitasDia.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
@@ -933,7 +934,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
     { c: 'agenda', t: 'Actividades', i: '🗓️', sub: proxima ? `Próxima: ${diaCorto(proxima.fecha)}` : '' },
     { c: 'denuncias', t: 'Denuncias', i: '📣', sub: 'Con fotos y seguimiento' },
     { c: 'proveedores', t: 'Comida y servicios', i: '🍕' },
-    { c: 'basura', t: 'Aviso de la basura', i: '🗑️' },
+    { c: 'basura', t: 'Aviso de la basura', i: <IconoCamionBasura /> },
     { v: 'energia', t: 'Energía', i: '⚡' },
     { v: 'clima', t: 'Clima', i: '🌤️' },
     datos.directiva?.miembros?.length > 0 && { v: 'directiva', t: 'Junta Directiva', i: '🏛️' },
@@ -1382,7 +1383,7 @@ export default function MiCuenta() {
     { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
     { clave: 'servicios', t: 'Mis servicios', i: '💡' },
     { clave: 'proveedores', t: 'Comida y servicios (proveedores)', i: '🍕' },
-    { clave: 'basura', t: 'Aviso de la basura', i: '🗑️' },
+    { clave: 'basura', t: 'Aviso de la basura', i: <IconoCamionBasura /> },
     { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
     { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
     (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
