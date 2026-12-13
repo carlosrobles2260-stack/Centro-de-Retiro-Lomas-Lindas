@@ -125,12 +125,31 @@ function GrupoCategoria({ categoria, docs, fundamento, estatutoHref }) {
   );
 }
 
+// Guarda en este celular lo necesario para crear el pase SIN internet. Se
+// llama cada vez que el portal abre con internet (no solo en «Mi pase»): Carlos
+// llegó a la garita sin señal y el pase no salía porque en ese teléfono nunca
+// había abierto «Mi pase» con internet (13-dic-2026).
+const llavePase = (usuarioId) => `ll_pase_offline_${usuarioId || ''}`;
+function guardarPaseSinInternet(usuarioId, p, t0) {
+  // Diferencia entre la hora del servidor y la del celular (si está mal, se corrige).
+  const dif = p.ahora ? Math.round(p.ahora - (t0 + Date.now()) / 2) : 0;
+  if (p.offline) guardar(llavePase(usuarioId), { titular: p.titular, detalle: p.detalle, offline: p.offline, dif });
+  return dif;
+}
+function prepararPaseSinInternet(usuarioId) {
+  if (!usuarioId || !puedeSinInternet()) return;
+  const t0 = Date.now();
+  api.get('/acceso/mi-qr').then((p) => guardarPaseSinInternet(usuarioId, p, t0)).catch(() => {});
+}
+
+const SIN_PASE_GUARDADO = 'sin-pase-guardado';
+
 // Pase de acceso del residente: QR que cambia solo cada 30 s (una captura
 // caduca). Desde v115 el propio celular lo crea, aunque no tenga señal en el
-// portón: solo necesita abrir esta pantalla con internet una vez.
+// portón: basta con haber abierto la app con internet una vez.
 function PaseAcceso() {
   const { usuario } = useAuth();
-  const llave = `ll_pase_offline_${usuario?.id || ''}`;
+  const llave = llavePase(usuario?.id);
   const [pase, setPase] = useState(() => leerGuardado(llave));
   const [qr, setQr] = useState(null);
   const [error, setError] = useState(null);
@@ -142,13 +161,11 @@ function PaseAcceso() {
     const t0 = Date.now();
     return api.get('/acceso/mi-qr')
       .then((p) => {
-        // Diferencia entre la hora del servidor y la del celular (si está mal, se corrige).
-        const dif = p.ahora ? Math.round(p.ahora - (t0 + Date.now()) / 2) : 0;
+        const dif = guardarPaseSinInternet(usuario?.id, p, t0);
         setPase({ ...p, dif }); setError(null); setUltimoBien(Date.now());
-        if (p.offline) guardar(llave, { titular: p.titular, detalle: p.detalle, offline: p.offline, dif });
       })
-      .catch((e) => setError(e.message));
-  }, [llave]);
+      .catch((e) => setError(e.sinConexion ? SIN_PASE_GUARDADO : e.message));
+  }, [usuario?.id]);
 
   // Con internet: se actualizan los datos (cada 15 s en el modo anterior; cada
   // 5 min cuando el celular crea su propio código).
@@ -176,6 +193,16 @@ function PaseAcceso() {
     return () => { vivo = false; clearInterval(id); };
   }, [sinInternet, pase?.offline?.k, pase?.dif]);
 
+  if (!pase && error === SIN_PASE_GUARDADO) {
+    return (
+      <div className="card mc-pase-vencido">
+        <strong>📶 Este celular todavía no tiene tu pase guardado para usarlo sin internet.</strong>
+        <p>Ahora mismo: dile al guardia tu nombre y tu casa para que anote tu entrada o salida a mano.</p>
+        <p>Para la próxima: abre la app una vez con internet (datos o Wi-Fi) y el pase queda guardado. Desde entonces funciona aunque no tengas señal.</p>
+        <button type="button" onClick={cargar}>🔄 Ya tengo internet: intentar otra vez</button>
+      </div>
+    );
+  }
   if (!pase && error) return <div className="card"><p className="descripcion">No se pudo generar tu pase. {error} Abre esta pantalla una vez con internet (datos o Wi-Fi); después funciona aunque no tengas señal.</p></div>;
   if (!pase || (sinInternet && !qr)) return <div className="card"><div className="cargando">Generando pase...</div></div>;
 
@@ -1314,7 +1341,7 @@ function MiCuentaInterno() {
 
   useEffect(() => {
     const cargarDatos = () => api.get('/mi-cuenta')
-      .then((d) => { setDatos(d); setError(null); setSinRed(false); })
+      .then((d) => { setDatos(d); setError(null); setSinRed(false); prepararPaseSinInternet(usuario?.id); })
       .catch((e) => { if (e.sinConexion) setSinRed(true); else setError(e.message); });
     cargarDatos();
     // Cuando vuelve la señal, se carga lo que faltaba.
