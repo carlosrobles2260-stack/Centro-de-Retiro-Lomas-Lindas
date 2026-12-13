@@ -141,7 +141,9 @@ router.put('/:id', ah(async (req, res) => {
   // para poder responder y cerrar denuncias de antes de esta regla.
   if (req.body?.gps !== undefined) {
     const g = leerGps(req.body.gps);
-    const cambio = g && (g.lat !== Number(actual.lat) || g.lng !== Number(actual.lng));
+    // Con margen: PostgreSQL guarda lat/lng con menos decimales (REAL) y la
+    // misma ubicación vuelve un poco distinta (~1 m).
+    const cambio = g && (actual.lat == null || Math.abs(g.lat - Number(actual.lat)) > 2e-5 || Math.abs(g.lng - Number(actual.lng)) > 2e-5);
     const fuera = cambio ? distanciaFuera(await leerPerimetro(), g) : null;
     if (fuera != null) return res.status(400).json({ error: errorFuera(fuera) });
   }

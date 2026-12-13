@@ -202,7 +202,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
   // Contorno del residencial: avisa si la ubicación queda fuera (el servidor decide).
   const [perimetro, setPerimetro] = useState([]);
   useEffect(() => { api.get('/incidentes/perimetro').then((r) => setPerimetro(r.puntos || [])).catch(() => {}); }, []);
-  const gpsIgual = gps && incidente.lat != null && Number(gps.lat) === Number(incidente.lat) && Number(gps.lng) === Number(incidente.lng);
+  const gpsIgual = gps && incidente.lat != null && Math.abs(Number(gps.lat) - Number(incidente.lat)) <= 2e-5 && Math.abs(Number(gps.lng) - Number(incidente.lng)) <= 2e-5;
   const revisionGps = revisarResidencial(perimetro, gps);
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
   const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
@@ -230,7 +230,8 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     setGuardando(true);
     setError(null);
     try {
-      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null, gps };
+      // La ubicación solo se envía si cambió (así responder no la vuelve a revisar).
+      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null, ...(gpsIgual ? {} : { gps }) };
       if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
       const r = esNuevo ? await api.post('/incidentes', payload) : await api.put(`/incidentes/${incidente.id}`, payload);
       const id = esNuevo ? r?.id : incidente.id;
