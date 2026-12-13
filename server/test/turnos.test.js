@@ -151,3 +151,29 @@ test('ausencia de varios días: la app propone y el supervisor confirma', async 
   assert.equal(b.estado, 'cancelado');
   assert.match(b.motivo, /^SIN CUBRIR/);
 });
+
+test('no deja poner dos veces a la misma persona y se puede quitar un error sin dejar rastro', async () => {
+  const F = '2027-01-20';
+  const emp = (await db.run("INSERT INTO empleados (nombre, departamento, activo) VALUES ('Doble Ficticio', 'seguridad', 1)")).lastID;
+  const agregar = () => fetch(`${base}/t`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ empleado_id: emp, fecha: F, tipo: 'diurno', puesto: 'patrulla', motivo: 'Agregado desde el calendario' }) });
+  const r1 = await agregar();
+  assert.equal(r1.status, 201);
+  const { id } = await r1.json();
+  const r2 = await agregar();
+  assert.equal(r2.status, 409);
+  assert.match((await r2.json()).error, /ya está en el turno de día/);
+  // De noche sí se puede (otro turno).
+  const noche = await fetch(`${base}/t`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ empleado_id: emp, fecha: F, tipo: 'nocturno', motivo: 'x' }) });
+  assert.equal(noche.status, 201);
+  // Quitar el de día: se borra el turno y su nota de «agregado».
+  const q = await fetch(`${base}/t/${id}`, { method: 'DELETE' });
+  assert.equal(q.status, 200);
+  assert.equal((await q.json()).sin_historial, true);
+  assert.equal(await db.get('SELECT id FROM turnos WHERE id = ?', [id]), undefined);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM turnos_cambios WHERE turno_id = ?', [id])).n, 0);
+  // Los de la rotación no se quitan: se marca «No puede».
+  const auto = (await db.get("SELECT id FROM turnos WHERE origen = 'auto' LIMIT 1")).id;
+  const qa = await fetch(`${base}/t/${auto}`, { method: 'DELETE' });
+  assert.equal(qa.status, 400);
+  assert.match((await qa.json()).error, /No puede/);
+});

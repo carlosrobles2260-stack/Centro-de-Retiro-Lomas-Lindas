@@ -23,11 +23,17 @@ const masDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d
 const diaSemana = (f) => (new Date(f + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = lunes
 const esNoche = (t) => t.tipo === 'nocturno' || (t.hora_inicio || '') >= '18:00';
 const fechaLarga = (f) => { const s = new Date(f + 'T12:00:00Z').toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return s.charAt(0).toUpperCase() + s.slice(1); };
-// El apodo si lo tiene; si no, nombre y primer apellido.
-function corto(n) {
+const aliasDe = (n) => (/\(([^)]+)\)\s*$/.exec(String(n || '')) || [])[1] || null;
+// El apodo si lo tiene; si no, nombre y primer apellido. Si dos personas
+// tienen el mismo apodo (p. ej. dos «Fernando»), se agrega el apellido para
+// no confundirlas.
+function cortoBase(n, repetidos) {
   const s = String(n || '—');
-  const alias = /\(([^)]+)\)\s*$/.exec(s);
-  return alias ? alias[1] : s.split(/\s+/).slice(0, 2).join(' ');
+  const alias = aliasDe(s);
+  const dos = s.replace(/\s*\([^)]*\)\s*$/, '').split(/\s+/).slice(0, 2).join(' ');
+  if (!alias) return dos;
+  if (!repetidos?.has(alias.toLowerCase())) return alias;
+  return dos.toLowerCase().startsWith(alias.toLowerCase()) ? dos : `${alias} (${dos})`;
 }
 
 // ===== Calendario de 4 semanas =====
@@ -87,6 +93,14 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
   const todos = datos?.disponibles || [];
   const disponibles = todos.filter((d) => !d.ausente);
   const porId = Object.fromEntries(turnos.map((t) => [t.id, t]));
+  const repetidos = useMemo(() => {
+    const porAlias = {};
+    for (const n of [...turnos.map((t) => t.empleado_nombre), ...todos.map((d) => d.nombre)]) {
+      const a = aliasDe(n); if (a) (porAlias[a.toLowerCase()] ||= new Set()).add(n);
+    }
+    return new Set(Object.keys(porAlias).filter((a) => porAlias[a].size > 1));
+  }, [datos]); // eslint-disable-line react-hooks/exhaustive-deps
+  const corto = (n) => cortoBase(n, repetidos);
 
   // Propuesta para cada marcado: libre y descansado para esa tanda, primero
   // los de la misma función y los que menos turnos tienen esos días; sin
@@ -141,6 +155,10 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
     await api.post('/turnos', { empleado_id: d.id, fecha, tipo: noche ? 'nocturno' : 'diurno', puesto, motivo: `Puesto vacío (${pos}) llenado desde el calendario` });
     setLlenar(null);
   }, `✓ ${corto(d.nombre)} queda de ${pos.toLowerCase()} en el turno de ${noche ? 'noche' : 'día'}.`);
+  const quitar = (t) => {
+    if (!window.confirm(`¿Quitar a ${corto(t.empleado_nombre)} de este turno?\n\nÚsalo solo si lo pusiste por error.`)) return;
+    hacer(() => api.del(`/turnos/${t.id}`), `✓ ${corto(t.empleado_nombre)} quitado del turno.`);
+  };
   const ponerEnHueco = (t, d) => hacer(async () => { await api.put(`/turnos/${t.id}`, { empleado_id: d.id, motivo: `Cubre a ${t.empleado_nombre}` }); setLlenar(null); }, `✓ ${corto(d.nombre)} cubre el turno.`);
 
   if (error && !datos) return <p className="error">{error}</p>;
@@ -223,6 +241,9 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
                     <button type="button" className="tc-boton" disabled={ocupado} onClick={() => cambiarTanda(t)}>{noche ? '☀️ Pasar a día' : '🌙 Pasar a noche'}</button>
                     <button type="button" className="tc-boton rojo" disabled={ocupado} onClick={() => setMarcados((x) => ({ ...x, [t.id]: {} }))}>✕ No puede</button>
                   </div>
+                  {t.origen === 'manual' && (
+                    <button type="button" className="tc-quitar" disabled={ocupado} onClick={() => quitar(t)}>🗑️ Quitar (lo puse por error)</button>
+                  )}
                 </>
               )}
               {m && (

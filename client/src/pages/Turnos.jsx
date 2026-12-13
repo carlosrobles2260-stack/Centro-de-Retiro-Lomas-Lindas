@@ -18,7 +18,7 @@ const PATRONES = [
   { p: 'N,N,N,N,L,L,L,L', t: '4 noches · 4 libres' },
   { p: 'D,D,D,D,D,D,L', t: 'Días de lunes a sábado (empezar un lunes)' },
 ];
-const ACCION = { cambio: '✏️ Turno cambiado', cancelado: '🚫 Turno cancelado', agregado: '➕ Turno agregado', rotacion_nueva: '🔁 Rotación nueva', rotacion_cambiada: '🔁 Rotación cambiada', rotacion_pausada: '⏸️ Rotación pausada', ausencia: '🩹 Ausencia de varios días' };
+const ACCION = { cambio: '✏️ Turno cambiado', cancelado: '🚫 Turno cancelado', agregado: '➕ Turno agregado', rotacion_nueva: '🔁 Rotación nueva', rotacion_cambiada: '🔁 Rotación cambiada', rotacion_pausada: '⏸️ Rotación pausada', ausencia: '🩹 Ausencia de varios días', quitado: '🗑️ Quitado del turno' };
 // Puesto del turno según el cargo de la ficha del empleado (se puede cambiar).
 const puestoDe = (e) => { const p = String(e?.puesto || '').toLowerCase(); return p.includes('supervisor') ? 'supervisor' : p.includes('garita') ? 'jefe_garita' : p.includes('patrull') ? 'patrulla' : 'otro'; };
 const dos = (n) => String(n).padStart(2, '0');
