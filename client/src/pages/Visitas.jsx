@@ -285,7 +285,10 @@ export default function Visitas() {
                   {v.origen === 'porton' && Number(v.acompanantes) > 0 && (
                     <span>👥 Entró con {v.acompanantes} {Number(v.acompanantes) === 1 ? 'acompañante' : 'acompañantes'}{v.estado === 'dentro' && Number(v.acompanantes_dentro) !== Number(v.acompanantes) ? ` (siguen dentro ${v.acompanantes_dentro})` : ''}</span>
                   )}
-                  {v.origen === 'porton' && v.estado === 'finalizada' && !v.fecha_salida && (
+                  {v.invitacion_borrada && (
+                    <span>🗑️ Esta invitación ya no existe (el propietario la borró o era de prueba): no cuenta como dentro ni hace falta registrar su salida.</span>
+                  )}
+                  {v.origen === 'porton' && v.estado === 'finalizada' && !v.fecha_salida && !v.invitacion_borrada && (
                     <span>⬆️ Salida: no se escaneó (salió por la garita o volvió a entrar)</span>
                   )}
                   {(v.fecha_entrada || v.fecha_salida) && (
