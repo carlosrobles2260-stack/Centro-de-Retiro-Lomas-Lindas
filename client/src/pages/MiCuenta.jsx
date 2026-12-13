@@ -928,8 +928,8 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
   // Solo los 6 más usados; el resto está en el menú ☰ (abrirMenu).
   const accesos = [
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    // «Invitados» ya tiene su botón verde arriba: aquí va otra opción.
-    esInq ? { c: 'servicios', t: 'Mis servicios', i: '💡' } : { c: 'familia', t: 'Núcleo familiar', i: '👪' },
+    // Resaltado: aquí se invita (WhatsApp, varios o escribiendo los datos) y se ve el tablero.
+    { c: 'invitados', t: 'Invitados', i: '✉️', destacado: true, sub: 'Invita y mira quién llegó' },
     esInq ? { c: 'familia', t: 'Núcleo familiar', i: '👪' } : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'denuncias', t: 'Denuncias', i: '📣' },
     { c: 'agenda', t: 'Agenda', i: '🗓️' },
@@ -945,18 +945,14 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
       <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
       <TarjetaBasuraInicio alAbrir={() => ir('basura')} />
-      {/* Un solo acceso a «Invitados» (ahí están WhatsApp, varios, escribir los datos y el tablero). */}
-      <button type="button" className="inv-wa-grande" onClick={() => ir('invitados')}>
-        <span className="inv-wa-ic" aria-hidden="true">✉️</span>
-        <span><strong>Invitados</strong><small>Invita a alguien y mira quién está dentro, quién no ha llegado y quién salió</small></span>
-      </button>
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
         {accesos.map((a) => (
-          <button key={a.c} className="mc-acceso card" onClick={() => ir(a.c)}>
+          <button key={a.c} className={`mc-acceso card ${a.destacado ? 'mc-acceso-destacado' : ''}`} onClick={() => ir(a.c)}>
             <span className="mc-acceso-ic" aria-hidden="true">{a.i}</span>
             <span>{a.t}</span>
+            {a.sub && <small className="mc-acceso-sub">{a.sub}</small>}
           </button>
         ))}
       </div>

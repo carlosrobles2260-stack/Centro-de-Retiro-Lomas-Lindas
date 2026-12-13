@@ -2103,3 +2103,11 @@ p.aviso-duplicado { margin-top: 6px; }
 .mc-inv-form-panel { text-align: left; }
 .mc-inv-form-panel .inv-wa-tit { text-align: center; }
 .mc-inv-form-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* Sobre «Invitados» resaltado en los accesos del Inicio del portal */
+.mc-acceso.mc-acceso-destacado { background: #1f9d55; color: #fff; border: 2px solid #1f9d55; box-shadow: 0 4px 14px rgba(31, 157, 85, .35); font-size: 16px; font-weight: 800; animation: mc-latido 2.4s ease-in-out infinite; }
+.mc-acceso.mc-acceso-destacado:hover { border-color: #17804a; background: #1a8a4b; }
+.mc-acceso-destacado .mc-acceso-ic { font-size: 40px; line-height: 1; }
+.mc-acceso-sub { font-size: 12px; font-weight: 500; opacity: .95; line-height: 1.2; }
+@keyframes mc-latido { 0%, 100% { transform: scale(1); box-shadow: 0 4px 14px rgba(31, 157, 85, .35); } 50% { transform: scale(1.04); box-shadow: 0 6px 22px rgba(31, 157, 85, .55); } }
+@media (prefers-reduced-motion: reduce) { .mc-acceso.mc-acceso-destacado { animation: none; } }
