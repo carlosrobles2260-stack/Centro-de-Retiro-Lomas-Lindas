@@ -10,7 +10,7 @@ import db from './db.js';
 import { saldosRecientes } from './acompanantes.js';
 
 // Fecha → milisegundos (SQLite guarda «AAAA-MM-DD HH:MM:SS» en UTC; Postgres da Date).
-function ms(f) {
+export function ms(f) {
   if (!f) return 0;
   if (f instanceof Date) return f.getTime();
   const s = String(f).replace(' ', 'T');
@@ -196,6 +196,29 @@ async function acompanantesSueltos(dentro) {
     if (s.saldo > 0 && !dentro.has(id)) sueltos.push({ visitante_id: id, cantidad: s.saldo, desde: s.desde });
   }
   return sueltos;
+}
+
+// Para el portal del propietario: última entrada y última salida de cada
+// invitado, por el Portón (QR) o por la garita (Registro de visitas).
+// → Map visitante_id -> { entrada, salida }
+export async function invitadosMovimientos(ids) {
+  if (!ids.length) return new Map();
+  const porton = await db.all(
+    `SELECT sujeto_id AS id, direccion, MAX(fecha) AS fecha FROM accesos
+      WHERE tipo_sujeto = 'visitante' AND sujeto_id IN (${enLista(ids)}) GROUP BY sujeto_id, direccion`, ids);
+  const garita = await db.all(
+    `SELECT visitante_id AS id, MAX(fecha_entrada) AS entrada, MAX(fecha_salida) AS salida FROM visitas
+      WHERE visitante_id IN (${enLista(ids)}) AND estado IN ('dentro', 'finalizada') GROUP BY visitante_id`, ids);
+  const res = new Map();
+  const poner = (id, cual, f) => {
+    if (!f) return;
+    const x = res.get(id) || { entrada: null, salida: null };
+    if (!x[cual] || ms(f) > ms(x[cual])) x[cual] = f;
+    res.set(id, x);
+  };
+  for (const a of porton) poner(Number(a.id), a.direccion === 'salida' ? 'salida' : 'entrada', a.fecha);
+  for (const g of garita) { poner(Number(g.id), 'entrada', g.entrada); poner(Number(g.id), 'salida', g.salida); }
+  return res;
 }
 
 // Para el portal del propietario: ¿qué invitados suyos están dentro y con cuántos?

@@ -1954,3 +1954,5 @@ p.aviso-duplicado { margin-top: 6px; }
 .ea-editar label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 .ea-confirmar { flex-basis: 100%; align-items: center; }
 @media (max-width: 560px) { .ea-lista { max-height: none; overflow: visible; } }
+/* Portal: cuándo entró y salió el invitado (v186). */
+.mc-inv-movs { display: block; font-size: 14px; color: var(--texto-suave, #5d6b63); margin: 2px 0 4px; }

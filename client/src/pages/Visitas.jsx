@@ -212,7 +212,13 @@ export default function Visitas() {
         {cargando ? (
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
-          <div className="vacio">No hay visitas registradas.</div>
+          <div className="vacio">
+            {filtroEstado === 'finalizada' || filtroEstado === 'dentro'
+              ? <>No hay visitas «{filtroEstado === 'dentro' ? 'Dentro' : 'Finalizada'}» anotadas en la garita.
+                  <br />Aquí solo salen las visitas que el guardia anota a mano{filtroEstado === 'finalizada' ? ' y a las que les toca «Registrar salida»' : ''}.
+                  Quien entra o sale con el código QR del Portón queda en «Control de acceso (QR)» → «Bitácora de accesos»; quién sigue dentro está arriba, en «👥 Personas dentro ahora».</>
+              : 'No hay visitas registradas con estos filtros. Cambia el estado o el tipo, o borra la búsqueda.'}
+          </div>
         ) : (
           <div className="inc-lista">
             {filas.map((v, i) => (

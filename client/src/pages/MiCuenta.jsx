@@ -302,6 +302,8 @@ function ResumenInvitados({ lista }) {
   const adentro = lista.filter((v) => v.dentro);
   const personasDentro = adentro.reduce((s, v) => s + 1 + (Number(v.acompanantes_dentro) || 0), 0);
   const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  // Entraron y ya salieron hoy (para saber quién vino y se fue).
+  const salieron = lista.filter((v) => !v.dentro && v.ultima_salida && diaRDde(v.ultima_salida) === hoyRD()).length;
   return (
     <div className="mc-inv-resumen">
       <div>
@@ -313,6 +315,7 @@ function ResumenInvitados({ lista }) {
         <span className="mc-inv-resumen-num">{personasDentro}</span>
         <span>dentro ahora</span>
         <small>{adentro.length > 0 ? pl(adentro.length, 'invitado', 'invitados') + ' en el residencial' : 'ninguno en el residencial'}</small>
+        {salieron > 0 && <small>👋 {salieron === 1 ? '1 ya salió hoy' : `${salieron} ya salieron hoy`}</small>}
       </div>
     </div>
   );
@@ -322,10 +325,18 @@ function ResumenInvitados({ lista }) {
 // La cédula se guarda como 000-0000000-0; cualquier otro formato es pasaporte
 // (algunos, como los de EE. UU., son solo números).
 // «hoy a las 1:30 p. m.», «ayer a las …» o «el 10 dic. a las …» (hora de RD).
-function cuandoFue(iso) {
-  // SQLite guarda «aaaa-mm-dd hh:mm:ss» en hora universal, sin la «Z».
+// SQLite guarda «aaaa-mm-dd hh:mm:ss» en hora universal, sin la «Z».
+function fechaGuardada(iso) {
   const t = String(iso || '');
-  const f = new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t) ? t.replace(' ', 'T') + 'Z' : t);
+  return new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t) ? t.replace(' ', 'T') + 'Z' : t);
+}
+// Día (aaaa-mm-dd) en hora de RD de una fecha guardada; '' si no hay fecha.
+function diaRDde(iso) {
+  const f = fechaGuardada(iso);
+  return iso && !Number.isNaN(f.getTime()) ? f.toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' }) : '';
+}
+function cuandoFue(iso) {
+  const f = fechaGuardada(iso);
   if (Number.isNaN(f.getTime())) return '';
   const zona = { timeZone: 'America/Santo_Domingo' };
   const dia = (d) => d.toLocaleDateString('en-CA', zona);
@@ -493,23 +504,29 @@ function AutorizarInvitado() {
   }
 
   // Secciones para no mezclar a quien ya puede entrar con quien todavía no ha
-  // completado sus datos: dentro ahora, listos para entrar, esperando sus
-  // datos (primero los que tienen nombre, al final las invitaciones sin
-  // abrir) y, plegadas, las visitas de días pasados.
+  // completado sus datos: dentro ahora, ya salieron hoy, listos para entrar,
+  // esperando sus datos (primero los que tienen nombre, al final las
+  // invitaciones sin abrir) y, plegadas, las visitas de días pasados.
   const hoyInv = hoyRD();
   const sinAbrir = (v) => Number(v.nombre_pendiente) === 1;
   const pasada = (v) => !!v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyInv;
   const completo = (v) => !sinAbrir(v) && !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en);
   const porNombre = (a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
   const porDia = (a, b) => String(a.fecha_visita || '9999').localeCompare(String(b.fecha_visita || '9999')) || porNombre(a, b);
+  // Entró y ya salió hoy (por el Portón o por la garita).
+  const salioHoy = (v) => !v.dentro && !!v.ultima_salida && diaRDde(v.ultima_salida) === hoyInv;
   const secciones = [
     { clave: 'dentro', titulo: '🟢 Dentro ahora', items: lista.filter((v) => v.dentro).sort(porNombre) },
-    { clave: 'listos', titulo: '✅ Listos para entrar', items: lista.filter((v) => !v.dentro && !pasada(v) && completo(v)).sort(porDia) },
+    {
+      clave: 'salieron', titulo: '👋 Ya salieron hoy',
+      items: lista.filter((v) => salioHoy(v) && !pasada(v)).sort((a, b) => fechaGuardada(b.ultima_salida) - fechaGuardada(a.ultima_salida)),
+    },
+    { clave: 'listos', titulo: '✅ Listos para entrar', items: lista.filter((v) => !v.dentro && !salioHoy(v) && !pasada(v) && completo(v)).sort(porDia) },
     {
       clave: 'espera', titulo: '⏳ Esperando sus datos', clase: 'espera',
       ayuda: 'Todavía no pueden entrar: su enlace no muestra el código hasta que escriban su nombre, cédula y placa. Recuérdales abrirlo (botón WhatsApp), o escribe tú sus datos en «Ver».',
       items: [
-        ...lista.filter((v) => !v.dentro && !pasada(v) && !sinAbrir(v) && !completo(v)).sort(porNombre),
+        ...lista.filter((v) => !v.dentro && !salioHoy(v) && !pasada(v) && !sinAbrir(v) && !completo(v)).sort(porNombre),
         // Invitaciones sin abrir: la más reciente primero (se distinguen por la hora).
         ...lista.filter((v) => !v.dentro && !pasada(v) && sinAbrir(v)).sort((a, b) => String(b.creado_en || '').localeCompare(String(a.creado_en || '')) || Number(b.id) - Number(a.id)),
       ],
@@ -555,6 +572,13 @@ function AutorizarInvitado() {
             )}
             {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
         </div>
+        {/* Cuándo entró y cuándo salió (la última vez). */}
+        {v.dentro && (v.dentro_desde || v.ultima_entrada) && (
+          <span className="mc-inv-movs">🟢 Entró {cuandoFue(v.dentro_desde || v.ultima_entrada)} · sigue dentro</span>
+        )}
+        {!v.dentro && v.ultima_entrada && (
+          <span className="mc-inv-movs">🕓 Entró {cuandoFue(v.ultima_entrada)}{v.ultima_salida ? ` · 👋 Salió ${cuandoFue(v.ultima_salida)}` : ' · ya no está dentro'}</span>
+        )}
         <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
         {/* Su WhatsApp: para llamarle o escribirle (p. ej., recordarle sus datos). */}
         <div className="mc-inv-tel">

@@ -3,7 +3,7 @@ import db, { generarCodigo, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
-import { invitadosDentro } from '../presencia.js';
+import { invitadosDentro, invitadosMovimientos, ms } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { NOMBRE_PENDIENTE, normalizarNombre, normalizarParaQuien } from '../datosInvitado.js';
@@ -136,9 +136,17 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
     `SELECT DISTINCT sujeto_id FROM accesos WHERE tipo_sujeto = 'visitante' AND direccion = 'entrada' AND sujeto_id IN (${ids.map(() => '?').join(',')})`,
     ids
   )).map((r) => Number(r.sujeto_id)) : []);
+  // Cuándo entró y cuándo salió la última vez (Portón o garita).
+  const movs = await invitadosMovimientos(ids);
   res.json(invitados.map((i) => {
     const d = dentro.get(Number(i.id));
-    return { ...i, dentro: !!d, ya_entro: entraron.has(Number(i.id)), dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0 };
+    const m = movs.get(Number(i.id)) || {};
+    // Solo cuenta la salida si es posterior a su última entrada (si volvió a entrar, está dentro).
+    const salida = !d && m.salida && ms(m.salida) >= ms(m.entrada) ? m.salida : null;
+    return {
+      ...i, dentro: !!d, ya_entro: entraron.has(Number(i.id)) || !!m.entrada, dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0,
+      ultima_entrada: m.entrada || null, ultima_salida: salida,
+    };
   }));
 }));
 
