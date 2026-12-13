@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 
 // Escáner de códigos QR usando la cámara del dispositivo.
 // Llama a onDetectado(codigo) cuando lee un QR correctamente.
+// Detiene el escáner sin romper la pantalla: la librería LANZA un error (no
+// una promesa rechazada) si ya se detuvo o se está deteniendo, y ese error
+// dentro del cierre de la ventana dejaba toda la app en blanco.
+function parar(instancia) {
+  try { instancia?.stop().catch(() => {}); } catch { /* ya estaba detenido */ }
+}
+
 export default function EscanerQR({ onDetectado, onCerrar }) {
   const [error, setError] = useState(null);
   const contenedorId = useRef('qr-reader-' + Math.random().toString(36).slice(2));
@@ -21,7 +28,7 @@ export default function EscanerQR({ onDetectado, onCerrar }) {
           { fps: 10, qrbox: { width: 240, height: 240 } },
           (texto) => {
             // Detener antes de notificar para no leer el mismo QR varias veces.
-            instancia.stop().catch(() => {});
+            parar(instancia);
             onDetectado(texto.trim());
           },
           () => {} // errores por frame: se ignoran
@@ -31,9 +38,7 @@ export default function EscanerQR({ onDetectado, onCerrar }) {
 
     return () => {
       detenido = true;
-      if (scannerRef.current) {
-        scannerRef.current.stop().catch(() => {});
-      }
+      parar(scannerRef.current);
     };
   }, []); // eslint-disable-line
 

@@ -167,7 +167,7 @@ export default function Porton() {
       .catch((e) => setCamError(mensajeCamara(e)));
     return () => {
       detenido = true;
-      if (scannerRef.current) scannerRef.current.stop().catch(() => {});
+      try { scannerRef.current?.stop().catch(() => {}); } catch { /* ya estaba detenido */ }
     };
   }, [procesar]);
 
