@@ -922,9 +922,9 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
 
   // Todo el Inicio en recuadros; al tocarlo se abre esa opción.
   const recuadros = [
-    { c: 'invitados', t: 'Invitados', i: '✉️', clase: 'mc-acceso-destacado', sub: 'Invita y mira quién llegó' },
-    garita && { href: `tel:${numeroParaMarcar(garita)}`, t: 'Llamar a la garita', i: '📞', clase: 'mc-acceso-garita', sub: garita },
-    wa && { href: `https://wa.me/${wa}?text=${encodeURIComponent(textoGarita)}`, externo: true, t: 'WhatsApp a la garita', i: '💬', clase: 'mc-acceso-wa', sub: 'Escribe tu reporte' },
+    { c: 'invitados', t: 'Invitados', i: '✉️', sub: 'Invita y mira quién llegó' },
+    // La garita en un solo recuadro: al tocarlo, Llamar o WhatsApp.
+    garita && { v: 'garita', t: 'Garita', i: '🚨', sub: 'Llamar o WhatsApp' },
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
     esInq
       ? { c: 'familia', t: 'Núcleo familiar', i: '👪' }
@@ -950,7 +950,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       {r.num > 0 && <span className="mc-acceso-num" aria-label={`${r.num} nuevos`}>{r.num}</span>}
     </>
   );
-  const titulos = { energia: '⚡ Energía', clima: '🌤️ Clima', directiva: '🏛️ Junta Directiva', recordatorios: '🔔 Recordatorios', guia: '📘 Aprende a usar tu portal' };
+  const titulos = { garita: '🚨 Reportar a la garita', energia: '⚡ Energía', clima: '🌤️ Clima', directiva: '🏛️ Junta Directiva', recordatorios: '🔔 Recordatorios', guia: '📘 Aprende a usar tu portal' };
 
   return (
     <>
@@ -974,6 +974,16 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
               <h3>{titulos[ventana]}</h3>
               <button type="button" className="secundario chico" onClick={() => setVentana(null)}>Cerrar</button>
             </div>
+            {ventana === 'garita' && (
+              <>
+                <p className="descripcion">Incidentes, ruidos, personas sospechosas o cualquier novedad · {garita}</p>
+                <div className="mc-garita-btns">
+                  <a className="mc-garita-llamar" href={`tel:${numeroParaMarcar(garita)}`}>📞 Llamar</a>
+                  {wa && <a className="mc-garita-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(textoGarita)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+                </div>
+                <button type="button" className="av-link mc-garita-den" onClick={() => { setVentana(null); ir('denuncias'); }}>📣 ¿No es urgente? Haz una denuncia con fotos y seguimiento →</button>
+              </>
+            )}
             {ventana === 'energia' && <Energia residente />}
             {ventana === 'clima' && <Clima />}
             {ventana === 'directiva' && <DirectivaInicio directiva={datos.directiva} />}
