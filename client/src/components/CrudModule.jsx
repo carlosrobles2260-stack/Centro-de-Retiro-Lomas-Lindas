@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import { Telefono } from '../lib/telefonos.jsx';
 import { exportarExcel } from '../lib/exportar.js';
+import ElegirPropietario from './ElegirPropietario.jsx';
 
 // Columnas de teléfono: se muestran como enlace para llamar con un toque.
 const ES_TELEFONO = /^(telefono|movil|celular|telefono_emergencia|representante_telefono)$/;
@@ -466,6 +467,10 @@ function FormModal({ titulo, campos, valores, fuentes, cabeceraNuevo, onGuardar,
                   </div>
                 )}
               </div>
+            ) : c.type === 'select' && c.fuente === '/propietarios' ? (
+              // Cientos de propietarios: buscador en vez de lista desplegable.
+              <ElegirPropietario propietarios={fuentes[c.name] || []} valor={datos[c.name] ?? ''} requerido={c.requerido}
+                onElegir={(v) => set(c.name, v)} />
             ) : c.type === 'select' ? (
               <select
                 value={datos[c.name] ?? ''}

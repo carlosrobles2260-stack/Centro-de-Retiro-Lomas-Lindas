@@ -11,6 +11,7 @@ import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
 import { revisarResidencial, textoDistancia } from '../lib/perimetro.js';
+import ElegirPropietario from '../components/ElegirPropietario.jsx';
 
 const GRAVEDADES = ['baja', 'media', 'alta', 'critica'];
 const ESTADOS = ['abierto', 'en_proceso', 'cerrado'];
@@ -328,10 +329,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
         )}
         <div className="campo">
           <label>Propietario relacionado</label>
-          <select value={datos.propietario_id} onChange={(e) => elegirPropietario(e.target.value)}>
-            <option value="">Ninguno</option>
-            {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.propiedad ? ` · ${p.propiedad}` : ''}</option>)}
-          </select>
+          <ElegirPropietario propietarios={propietarios} valor={datos.propietario_id} onElegir={elegirPropietario} vacio="Ninguno (no tiene que ver con un propietario)" />
         </div>
         {!esDenuncia && (
           <div className="campo">

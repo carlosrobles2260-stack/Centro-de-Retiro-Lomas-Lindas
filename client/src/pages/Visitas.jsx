@@ -12,6 +12,7 @@ import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.j
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
+import ElegirPropietario from '../components/ElegirPropietario.jsx';
 
 // Día en República Dominicana de una fecha del servidor, y su nombre corto.
 const diaDe = (f) => {
@@ -553,10 +554,8 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
             </div>
             <div className="campo">
               <label>Propietario que recibe</label>
-              <select value={datos.propietario_id} onChange={(e) => setDatos((d) => ({ ...d, propietario_id: e.target.value }))}>
-                <option value="">Seleccionar...</option>
-                {[...propietarios].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
-              </select>
+              <ElegirPropietario propietarios={propietarios} valor={datos.propietario_id} vacio="Sin propietario (servicio o áreas comunes)"
+                onElegir={(v) => setDatos((d) => ({ ...d, propietario_id: v }))} />
             </div>
             <div className="campo">
               <label>Cédula o pasaporte (recomendado)</label>

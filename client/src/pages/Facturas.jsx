@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 import Paginacion from '../components/Paginacion.jsx';
+import ElegirPropietario from '../components/ElegirPropietario.jsx';
 
 export default function Facturas() {
   // Solo consulta (p. ej. la Directiva): sin crear, cobrar ni eliminar.
@@ -166,10 +167,8 @@ function ModalNuevaFactura({ propietarios, onCerrar, onGuardado }) {
         <h3>Nueva factura</h3>
         <div className="campo">
           <label>Propietario *</label>
-          <select value={datos.propietario_id} required onChange={(e) => setDatos((d) => ({ ...d, propietario_id: e.target.value }))}>
-            <option value="">Seleccionar...</option>
-            {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre} {p.propiedad ? `· ${p.propiedad}` : ''}</option>)}
-          </select>
+          <ElegirPropietario propietarios={propietarios} valor={datos.propietario_id} requerido
+            onElegir={(v) => setDatos((d) => ({ ...d, propietario_id: v }))} />
         </div>
         <div className="campo">
           <label>Concepto *</label>
