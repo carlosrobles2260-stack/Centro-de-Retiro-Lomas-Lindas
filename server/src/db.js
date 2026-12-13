@@ -665,7 +665,21 @@ CREATE TABLE IF NOT EXISTS ingresos_usuario (
   segundos   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ingresos_usuario_inicio ON ingresos_usuario (inicio);
-CREATE INDEX IF NOT EXISTS ingresos_usuario_usuario ON ingresos_usuario (usuario_id, id)
+CREATE INDEX IF NOT EXISTS ingresos_usuario_usuario ON ingresos_usuario (usuario_id, id);
+
+-- Avisos de la basura mandados a mano por la garita o la patrulla (sin GPS,
+-- pedido de Carlos el 13-dic-2026). todos = 1: «salió la basura» a todas las
+-- casas con el aviso activado. Si no, a las casas cerca del punto tocado.
+CREATE TABLE IF NOT EXISTS basura_avisos_manual (
+  id             ${T.id},
+  usuario_id     INTEGER,
+  usuario_nombre TEXT,
+  lat            ${T.num},
+  lng            ${T.num},
+  todos          INTEGER NOT NULL DEFAULT 0,
+  avisados       INTEGER NOT NULL DEFAULT 0,
+  creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+)
 `;
 
 // Crea el esquema (idempotente).

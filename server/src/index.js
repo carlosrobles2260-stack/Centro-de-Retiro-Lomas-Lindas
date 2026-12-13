@@ -19,6 +19,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import inicioRoutes from './routes/inicio.js';
 import comentariosRoutes from './routes/comentarios.js';
 import usoRoutes from './routes/uso.js';
+import basuraAvisoRoutes from './routes/basuraAviso.js';
 import { sembrarInicioDefecto } from './inicio.js';
 import reportesRoutes from './routes/reportes.js';
 import bancosRoutes from './routes/bancos.js';
@@ -294,6 +295,8 @@ app.use('/api/inicio', requiereAuth, inicioRoutes);
 app.use('/api/comentarios', requiereAuth, comentariosRoutes);
 // Informe de uso de la plataforma: solo el administrador.
 app.use('/api/uso', requiereAuth, requiereRol('admin'), usoRoutes);
+// Aviso de la basura a mano (garita, patrulla y oficina).
+app.use('/api/basura-aviso', requiereAuth, requiereRol('administracion', 'supervisor', 'jefe_garita', 'patrullero', 'seguridad'), basuraAvisoRoutes);
 app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
 app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
 app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);
