@@ -2249,6 +2249,8 @@ button.tc-celda:disabled { background: transparent; border-color: transparent; c
 .tc-tarjeta { background: #fff; border: 1px solid var(--borde, #dfe4e0); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
 .tc-tarjeta.marcada { border: 2px solid #c0392b; background: #fff6f5; }
 .tc-tarjeta.hueco { border: 2px dashed #c0392b; background: #fff6f5; }
+.tc-pos { display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 999px; background: var(--verde, #2f6b4f); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .3px; }
+.tc-tarjeta.hueco .tc-pos { background: #c0392b; }
 .tc-nombre { font-size: 18px; font-weight: 700; }
 .tc-nombre small { display: block; font-size: 12px; font-weight: 400; color: var(--texto-suave, #667); }
 .tc-motivo { font-size: 12px; color: var(--texto-suave, #667); margin-top: 4px; }

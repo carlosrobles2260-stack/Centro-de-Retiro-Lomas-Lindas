@@ -13,6 +13,9 @@ import { hoyLocal } from '../lib/format.jsx';
 const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro' };
 const ICONO_PUESTO = { jefe_garita: '🚧', patrulla: '🏍️', supervisor: '⭐', otro: '👤' };
 const ORDEN = { supervisor: 0, jefe_garita: 1, patrulla: 2, otro: 3 };
+const ORDEN_SERVICIO = ['supervisor', 'jefe_garita', 'patrulla'];
+// Cada turno (día y noche) lleva 1 jefe de garita y 2 patrulleros.
+const PATRULLEROS = 2;
 const MOTIVOS = ['🚑 Accidente', '🤒 Enfermo', '📝 Permiso', '🏖️ Vacaciones', '❓ No llegó'];
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
@@ -49,7 +52,11 @@ export function CalendarioMes({ turnos, hayRot, elegido, onElegir }) {
         const dia = activos.filter((t) => !esNoche(t)).length;
         const noche = activos.filter(esNoche).length;
         const falta = lista.some((t) => t.estado === 'cancelado')
-          || (hayRot && [false, true].some((n) => !activos.some((t) => esNoche(t) === n && t.puesto === 'jefe_garita')));
+          // Cada turno necesita 1 jefe de garita y 2 patrulleros.
+          || (hayRot && [false, true].some((n) => {
+            const tanda = activos.filter((t) => esNoche(t) === n);
+            return !tanda.some((t) => t.puesto === 'jefe_garita') || tanda.filter((t) => t.puesto === 'patrulla').length < PATRULLEROS;
+          }));
         const fuera = f < hoy || f > ultimo;
         return (
           <button type="button" key={f} disabled={fuera} onClick={() => onElegir(f)}
@@ -130,36 +137,70 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
   const cambiarPuesto = (t, puesto) => hacer(() => api.put(`/turnos/${t.id}`, { puesto, motivo: `Cambio de función: ahora ${PUESTOS[puesto]}` }));
   const cambiarTanda = (t) => hacer(() => api.put(`/turnos/${t.id}`, { tipo: esNoche(t) ? 'diurno' : 'nocturno', motivo: `Pasado al turno de ${esNoche(t) ? 'día' : 'noche'}` }));
   const agregar = (d, noche) => hacer(() => api.post('/turnos', { empleado_id: d.id, fecha, tipo: noche ? 'nocturno' : 'diurno', puesto: d.puesto_rot || 'patrulla', motivo: 'Agregado desde el calendario' }), `✓ ${corto(d.nombre)} agregado al turno de ${noche ? 'noche' : 'día'}.`);
+  const agregarEnPuesto = (d, noche, puesto, pos) => hacer(async () => {
+    await api.post('/turnos', { empleado_id: d.id, fecha, tipo: noche ? 'nocturno' : 'diurno', puesto, motivo: `Puesto vacío (${pos}) llenado desde el calendario` });
+    setLlenar(null);
+  }, `✓ ${corto(d.nombre)} queda de ${pos.toLowerCase()} en el turno de ${noche ? 'noche' : 'día'}.`);
   const ponerEnHueco = (t, d) => hacer(async () => { await api.put(`/turnos/${t.id}`, { empleado_id: d.id, motivo: `Cubre a ${t.empleado_nombre}` }); setLlenar(null); }, `✓ ${corto(d.nombre)} cubre el turno.`);
 
   if (error && !datos) return <p className="error">{error}</p>;
   if (!datos) return <div className="cargando">Cargando…</div>;
 
   const marcadosIds = Object.keys(marcados);
+  // Botones para elegir a quién poner en un puesto vacío (turno sin cubrir o
+  // puesto que falta).
+  const elegirPersona = (noche, alElegir) => (
+    <div className="tc-chips">
+      {disponibles.filter((d) => (noche ? d.puede_noche : d.puede_dia)).map((d) => (
+        <button type="button" key={d.id} className="tc-chip persona" disabled={ocupado} onClick={() => alElegir(d)}>{corto(d.nombre)}</button>
+      ))}
+      {!disponibles.some((d) => (noche ? d.puede_noche : d.puede_dia)) && <span className="tc-nota">No hay nadie libre y descansado para este turno. Pasa a alguien del otro turno o deja el puesto vacío.</span>}
+      <button type="button" className="tc-chip" onClick={() => setLlenar(null)}>Cancelar</button>
+    </div>
+  );
   const Tanda = ({ noche }) => {
-    const lista = turnos.filter((t) => t.noche === noche).sort((a, b) => (a.estado === 'cancelado') - (b.estado === 'cancelado') || (ORDEN[a.puesto] ?? 9) - (ORDEN[b.puesto] ?? 9));
+    const lista = turnos.filter((t) => t.noche === noche).sort((a, b) => (ORDEN[a.puesto] ?? 9) - (ORDEN[b.puesto] ?? 9) || (a.estado === 'cancelado') - (b.estado === 'cancelado'));
     const activos = lista.filter((t) => t.estado !== 'cancelado');
-    const sinJefe = !activos.some((t) => t.puesto === 'jefe_garita');
+    // Orden del servicio (Carlos): supervisor, jefe de garita, patrullero 1 y
+    // patrullero 2. Los puestos que faltan se muestran vacíos en su lugar.
+    const de = (p) => lista.filter((t) => t.puesto === p);
+    const filas = [];
+    de('supervisor').forEach((t) => filas.push({ t, pos: 'Supervisor', puesto: 'supervisor' }));
+    const jefes = de('jefe_garita');
+    if (jefes.length) jefes.forEach((t) => filas.push({ t, pos: 'Jefe de garita', puesto: 'jefe_garita' }));
+    else filas.push({ pos: 'Jefe de garita', puesto: 'jefe_garita' });
+    const pats = de('patrulla');
+    pats.forEach((t, i) => filas.push({ t, pos: `Patrullero ${i + 1}`, puesto: 'patrulla' }));
+    for (let i = pats.length; i < PATRULLEROS; i++) filas.push({ pos: `Patrullero ${i + 1}`, puesto: 'patrulla' });
+    lista.filter((t) => !ORDEN_SERVICIO.includes(t.puesto)).forEach((t) => filas.push({ t, pos: PUESTOS[t.puesto] || 'Otro', puesto: t.puesto }));
+    const vacios = filas.filter((f) => !f.t).length;
     return (
       <section className={`tc-tanda ${noche ? 'noche' : ''}`}>
         <h4>{noche ? '🌙 Noche' : '☀️ Día'} <small>{noche ? '6 p. m. – 7 a. m.' : '7 a. m. – 6 p. m.'}</small> <span className="tc-cuenta">{activos.length} 👤</span></h4>
-        {sinJefe && <p className="tc-alerta">⚠️ Falta el jefe de garita</p>}
-        {lista.length === 0 && <p className="tu-vacio">Nadie en este turno.</p>}
-        {lista.map((t) => {
+        {vacios > 0 && <p className="tc-alerta">⚠️ {vacios === 1 ? 'Falta 1 puesto' : `Faltan ${vacios} puestos`}. {escribe ? 'Toca «👤 Poner a alguien», o carga su rotación en «🔁 Rotaciones» para que salga solo.' : 'Avísale al supervisor.'}</p>}
+        {filas.map(({ t, pos, puesto }) => {
+          const etiqueta = <div className="tc-pos">{ICONO_PUESTO[puesto] || '👤'} {pos}</div>;
+          if (!t) {
+            const clave = `falta-${noche}-${pos}`;
+            return (
+              <div key={clave} className="tc-tarjeta hueco">
+                {etiqueta}
+                <div className="tc-nombre">⚠️ Falta</div>
+                {escribe && (llenar === clave
+                  ? elegirPersona(noche, (d) => agregarEnPuesto(d, noche, puesto, pos))
+                  : <button type="button" className="tc-boton" onClick={() => setLlenar(clave)}>👤 Poner a alguien</button>)}
+              </div>
+            );
+          }
           if (t.estado === 'cancelado') {
             return (
               <div key={t.id} className="tc-tarjeta hueco">
-                <div className="tc-nombre">⚠️ Sin cubrir <small>era de {corto(t.empleado_nombre)} · {ICONO_PUESTO[t.puesto]} {PUESTOS[t.puesto]}</small></div>
+                {etiqueta}
+                <div className="tc-nombre">⚠️ Sin cubrir <small>era de {corto(t.empleado_nombre)}</small></div>
                 {t.motivo && <div className="tc-motivo">{t.motivo}</div>}
-                {escribe && (llenar === t.id ? (
-                  <div className="tc-chips">
-                    {disponibles.filter((d) => (noche ? d.puede_noche : d.puede_dia)).map((d) => (
-                      <button type="button" key={d.id} className="tc-chip persona" disabled={ocupado} onClick={() => ponerEnHueco(t, d)}>{corto(d.nombre)}</button>
-                    ))}
-                    {!disponibles.some((d) => (noche ? d.puede_noche : d.puede_dia)) && <span className="tc-nota">No hay nadie libre y descansado para este turno.</span>}
-                    <button type="button" className="tc-chip" onClick={() => setLlenar(null)}>Cancelar</button>
-                  </div>
-                ) : <button type="button" className="tc-boton" onClick={() => setLlenar(t.id)}>👤 Poner a alguien</button>)}
+                {escribe && (llenar === t.id
+                  ? elegirPersona(noche, (d) => ponerEnHueco(t, d))
+                  : <button type="button" className="tc-boton" onClick={() => setLlenar(t.id)}>👤 Poner a alguien</button>)}
               </div>
             );
           }
@@ -168,7 +209,8 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
           const cubre = m ? cubreDe(t.id) : '';
           return (
             <div key={t.id} className={`tc-tarjeta ${m ? 'marcada' : ''}`}>
-              <div className="tc-nombre">{ICONO_PUESTO[t.puesto] || '👤'} {corto(t.empleado_nombre)} <small>{t.empleado_nombre}</small></div>
+              {etiqueta}
+              <div className="tc-nombre">{corto(t.empleado_nombre)} <small>{t.empleado_nombre}</small></div>
               {t.motivo && !m && <div className="tc-motivo">✏️ {t.motivo}</div>}
               {escribe && !m && (
                 <>
