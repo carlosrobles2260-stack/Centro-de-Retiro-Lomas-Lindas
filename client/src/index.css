@@ -1264,6 +1264,8 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .elegir-archivo:hover .ea-boton { background: #dbeee2; }
 .elegir-archivo input[type=file]:focus-visible + .ea-boton { outline: 2px solid var(--verde); outline-offset: 2px; }
 .elegir-archivo .ea-estado { color: var(--texto-suave); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.elegir-archivo .ea-opcion { position: relative; cursor: pointer; display: inline-flex; }
+.elegir-archivo .ea-opcion:hover .ea-boton { background: #dbeee2; }
 
 /* ===== Turnos automáticos ===== */
 .turnos { max-width: 820px; }
