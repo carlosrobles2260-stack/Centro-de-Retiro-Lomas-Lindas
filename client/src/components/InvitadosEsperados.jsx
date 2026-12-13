@@ -67,7 +67,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
   return (
     <section ref={caja} id="esperados" className="card dentro-card">
       <div className="dentro-cab">
-        <h3>🎟️ Invitados esperados hoy: <span className="dentro-total">{datos.total}</span></h3>
+        <h3>🎟️ Aún no llegan hoy: <span className="dentro-total">{datos.total}</span></h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
       {datos.personas.length > 0 && (
@@ -92,7 +92,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
                     {g.propiedad && <span className="dentro-suave"> · {g.propiedad}</span>}
                     <span className="dentro-desglose">{desglose(g)}</span>
                   </span>
-                  <span className="dentro-num" title="Personas esperadas">{g.total}</span>
+                  <span className="dentro-num" title="Personas que aún no llegan">{g.total}</span>
                 </summary>
                 <ul>
                   {g.conNombre.map((p) => (
