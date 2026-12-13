@@ -341,8 +341,9 @@ tbody tr:hover { background: #fafbfa; }
 }
 
 /* Controles de paginación */
-.paginacion { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0 4px; }
-.paginacion .paginacion-info { font-size: 15px; color: var(--texto-suave); }
+.paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin: 16px 0 4px; }
+.paginacion .paginacion-info { flex-basis: 100%; text-align: center; font-size: 15px; color: var(--texto-suave); }
+@media (max-width: 560px) { .paginacion { gap: 8px 6px; } .paginacion button { padding: 8px 9px; font-size: 14px; } }
 .paginacion button:disabled { opacity: 0.5; cursor: default; }
 
 td .acciones { display: flex; gap: 6px; align-items: center; }

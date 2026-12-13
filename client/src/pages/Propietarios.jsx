@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import DatosAcceso from '../components/DatosAcceso.jsx';
 import EnvioAccesos from '../components/EnvioAccesos.jsx';
+import Paginacion from '../components/Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
 import { exportarExcel } from '../lib/exportar.js';
@@ -292,17 +293,7 @@ export default function Propietarios() {
         )}
       </div>
 
-      {!cargando && paginas > 1 && (
-        <div className="paginacion">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina((p) => Math.max(1, p - 1))}>
-            ‹ Anterior
-          </button>
-          <span className="paginacion-info">Página {pagina} de {paginas}</span>
-          <button className="secundario" disabled={pagina >= paginas} onClick={() => setPagina((p) => Math.min(paginas, p + 1))}>
-            Siguiente ›
-          </button>
-        </div>
-      )}
+      {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} onCambio={setPagina} etiqueta="propietario" />}
 
       {modal && (
         <ModalPropietario
