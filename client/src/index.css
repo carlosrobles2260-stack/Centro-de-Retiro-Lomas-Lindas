@@ -2062,7 +2062,8 @@ p.aviso-duplicado { margin-top: 6px; }
 .rv-prop .rv-lista { padding: 4px 14px 10px; }
 
 /* Visitas de hoy en una sola vista: tablero de solo números + un propietario por tarjeta */
-.vh-tablero { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.vh-tablero { display: flex; gap: 6px; }
+.vh-tablero > .vh-cifra { flex: 1 1 0; }
 .vh-cifra { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 2px; background: var(--fondo, #f6f4ef); color: inherit; border: 1px solid var(--borde, #ddd6c8); border-radius: 12px; font-weight: 500; min-width: 0; }
 .vh-cifra.dentro { background: #eaf4ec; }
 .vh-cifra.espera { background: #fdf6e7; }
@@ -2082,3 +2083,11 @@ p.aviso-duplicado { margin-top: 6px; }
 .vh-registro > summary { cursor: pointer; padding: 4px 0; font-size: 16px; }
 .vh-registro[open] > summary { margin-bottom: 10px; }
 .vh-autorizadas h3 { margin: 0 0 8px; }
+.vh-modos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.vh-modo { background: var(--fondo, #f6f4ef); color: inherit; border: 1px solid var(--borde, #ddd6c8); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.vh-modo.sel { background: var(--verde, #2f6b4f); color: #fff; border-color: var(--verde, #2f6b4f); }
+.vh-fecha { display: flex; align-items: center; gap: 6px; font-size: 14px; flex-basis: 100%; }
+.vh-fecha input { flex: 1; max-width: 220px; }
+.vh-dia-tit { margin: 12px 0 6px; font-size: 15px; }
+.vh-dia:first-child .vh-dia-tit { margin-top: 4px; }
+.vh-dia { display: flex; flex-direction: column; gap: 8px; }

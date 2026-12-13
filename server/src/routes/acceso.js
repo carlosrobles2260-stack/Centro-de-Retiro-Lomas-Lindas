@@ -11,7 +11,7 @@ import { pendientesDelAnfitrion, entraronConEl, companerosDentro, registrarEntra
 import { ms as msFecha } from '../acompanantes.js';
 import { personasDentro } from '../presencia.js';
 import { saldoAcompanantes, horaRD, diaRDde } from '../acompanantes.js';
-import { invitadosEsperadosHoy } from '../esperados.js';
+import { invitadosEsperadosHoy, invitadosProximos } from '../esperados.js';
 import { normalizarDocumento, ocultarDocumento, esPasaporte } from '../documento.js';
 import { puede } from '../permisos.js';
 
@@ -341,7 +341,17 @@ router.get('/dentro', ah(async (req, res) => {
 // (con anfitrión, placa o a pie y acompañantes). Mismo permiso que /dentro.
 router.get('/esperados', ah(async (req, res) => {
   if (!puede(req.usuario?.rol, 'visitas', 'leer')) return res.status(403).json({ error: 'No tienes permiso para ver los invitados esperados. Pídele a la oficina que te dé acceso a «Visitas».' });
-  res.json(await invitadosEsperadosHoy());
+  // ?fecha=aaaa-mm-dd: los invitados de ese día (futuro: planificados;
+  // pasado: los que no vinieron). Sin fecha: hoy.
+  const fecha = String(req.query.fecha || '');
+  if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return res.status(400).json({ error: 'La fecha no es válida. Elígela en el calendario (día, mes y año).' });
+  res.json(await invitadosEsperadosHoy(fecha ? { hoy: fecha } : {}));
+}));
+
+// GET /api/acceso/proximos -> visitas planificadas desde mañana, día por día.
+router.get('/proximos', ah(async (req, res) => {
+  if (!puede(req.usuario?.rol, 'visitas', 'leer')) return res.status(403).json({ error: 'No tienes permiso para ver las visitas planificadas. Pídele a la oficina que te dé acceso a «Visitas».' });
+  res.json(await invitadosProximos());
 }));
 
 // GET /api/acceso/bitacora  -> accesos recientes (o por fecha).

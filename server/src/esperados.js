@@ -138,3 +138,23 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
     || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
   return { total, personas };
 }
+
+// Visitas planificadas para los PRÓXIMOS días (desde mañana), día por día.
+// Solo invitaciones con fecha (las que no tienen fecha valen para el día en
+// que se crearon, que ya pasó). Hasta `dias` días hacia adelante.
+export async function invitadosProximos({ hoy = hoyRD(), dias = 60 } = {}) {
+  const hasta = new Date(Date.parse(`${hoy}T12:00:00Z`) + dias * 864e5).toISOString().slice(0, 10);
+  const fechas = (await db.all(
+    `SELECT DISTINCT substr(fecha_visita, 1, 10) AS dia FROM visitantes
+      WHERE tipo = 'invitado' AND fecha_visita IS NOT NULL
+        AND substr(fecha_visita, 1, 10) > ? AND substr(fecha_visita, 1, 10) <= ?
+      ORDER BY dia`,
+    [hoy, hasta]
+  )).map((f) => f.dia).filter(Boolean);
+  const res = [];
+  for (const dia of fechas) {
+    const r = await invitadosEsperadosHoy({ hoy: dia });
+    if (r.personas.length) res.push({ fecha: dia, ...r });
+  }
+  return { desde: hoy, hasta, dias: res };
+}

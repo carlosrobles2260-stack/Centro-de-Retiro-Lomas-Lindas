@@ -7,6 +7,7 @@ import { usePedirHora } from './PedirHora.jsx';
 import YaDentro from './YaDentro.jsx';
 import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { avisarBarrera } from '../lib/barrera.js';
+import VisitasOtroDia, { hoyRD, sumarDias, conArticulo } from './VisitasOtroDia.jsx';
 
 // Visitas de hoy en UNA sola vista (13-dic-2026): una tarjeta por propietario
 // (o institución) con su total y su estado —🟢 dentro, ⏳ aún no llegan,
@@ -90,6 +91,9 @@ export default function VisitasHoy({ enfocar = false }) {
   const anota = puede('visitas', 'escribir') && ['admin', 'administracion', 'supervisor', 'jefe_garita', 'seguridad'].includes(usuario?.rol);
   const [yaDentro, setYaDentro] = useState(null);
   const escribe = puede('visitas', 'escribir');
+  // Qué día se mira: hoy (con botones), otro día (consulta) o los próximos días.
+  const [modo, setModo] = useState('hoy'); // 'hoy' | 'dia' | 'proximos'
+  const [fechaSel, setFechaSel] = useState(() => sumarDias(hoyRD(), 1));
 
   const cargar = useCallback(() => {
     Promise.all([api.get('/acceso/dentro'), api.get('/acceso/esperados'), api.get('/visitas/resumen-dia').catch(() => null)])
@@ -158,6 +162,33 @@ export default function VisitasHoy({ enfocar = false }) {
     } catch (e) { setAviso(e.message); } finally { setMarcando(null); avisarCambioVisitas(); }
   }
 
+  const selector = (
+    <div className="vh-modos">
+      <button type="button" className={`vh-modo ${modo === 'hoy' ? 'sel' : ''}`} onClick={() => setModo('hoy')}>📅 Hoy</button>
+      <button type="button" className={`vh-modo ${modo === 'dia' ? 'sel' : ''}`} onClick={() => setModo('dia')}>🗓️ Otro día</button>
+      <button type="button" className={`vh-modo ${modo === 'proximos' ? 'sel' : ''}`} onClick={() => setModo('proximos')}>🔜 Próximos días</button>
+      {modo === 'dia' && (
+        <label className="vh-fecha">Día:
+          <input type="date" value={fechaSel} onChange={(e) => { if (e.target.value) setFechaSel(e.target.value); }} />
+        </label>
+      )}
+    </div>
+  );
+  if (modo !== 'hoy') {
+    const elDia = modo === 'dia' && fechaSel === hoyRD();
+    return (
+      <section ref={caja} id="esperados" className="card dentro-card vh-card">
+        <div className="dentro-cab">
+          <h3>{modo === 'proximos' ? '📋 Próximas visitas' : `📋 Visitas ${['hoy', 'mañana', 'ayer'].includes(conArticulo(fechaSel)) ? 'de' : 'del'} ${conArticulo(fechaSel, '').trim()}`}</h3>
+        </div>
+        {selector}
+        {elDia
+          ? <p className="dentro-vacio">Ese día es hoy. <button type="button" className="enlace" onClick={() => setModo('hoy')}>Ver «Hoy»</button>, donde están los botones de entrada y salida.</p>
+          : <VisitasOtroDia modo={modo} fecha={fechaSel} />}
+      </section>
+    );
+  }
+
   if (error) return <p className="error">{error}</p>;
   if (!dentro || !esperados) return null;
 
@@ -191,6 +222,7 @@ export default function VisitasHoy({ enfocar = false }) {
         <h3>📋 Visitas de hoy</h3>
         <button type="button" className="secundario chico" onClick={cargar}>Actualizar</button>
       </div>
+      {selector}
 
       {/* Tablero: solo números. Total = dentro + sin llegar + salieron. */}
       <div className="vh-tablero">
