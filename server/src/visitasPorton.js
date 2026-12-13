@@ -57,13 +57,13 @@ export async function filasPorton({ dias = 120 } = {}) {
     ids
   )).map((v) => [Number(v.id), v]));
 
-  return pares.map(({ entrada: e, salida: s }) => {
+  // Invitación borrada (el propietario la quitó, o era de prueba): no sale en la
+  // lista ni en el resumen, igual que en «Personas dentro». Su paso por el
+  // Portón sigue guardado en la bitácora (Control de acceso).
+  return pares.filter(({ entrada: e }) => info.has(Number(e.sujeto_id))).map(({ entrada: e, salida: s }) => {
     const id = Number(e.sujeto_id);
-    const v = info.get(id) || {};
-    // Invitación borrada (el propietario la quitó, o era de prueba): ya no hay
-    // a quién darle salida ni cuenta como dentro, igual que en «Personas dentro».
-    const borrada = !info.has(id);
-    const d = borrada ? null : dentro.get(id);
+    const v = info.get(id);
+    const d = dentro.get(id);
     // Solo la última entrada abierta puede estar «dentro» (y solo si el
     // Portón es su último movimiento: si después pasó por la garita, manda ella).
     const estaDentro = !s && d?.via === 'porton' && ms(d.desde) === ms(e.fecha);
@@ -78,8 +78,7 @@ export async function filasPorton({ dias = 120 } = {}) {
       fecha_salida: s ? iso(s.fecha) : null,
       creado_en: iso(e.fecha),
       placa: e.placa || null,
-      visitante_nombre: v.nombre || (borrada ? 'Invitación borrada' : 'Visitante'),
-      invitacion_borrada: borrada,
+      visitante_nombre: v.nombre || 'Visitante',
       visitante_documento: e.documento || v.documento || null,
       visitante_tipo: v.tipo || 'invitado',
       placa_vehiculo: e.placa || v.placa_vehiculo || null,
