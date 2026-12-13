@@ -184,6 +184,10 @@ export default function Incidentes() {
 
 function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, onGuardado }) {
   const esNuevo = !incidente.id;
+  // Denuncia de un residente: lo que él reportó (tipo, urgencia, detalle,
+  // lugar, ubicación, norma) no se cambia; seguridad y la oficina solo llenan
+  // su parte (responsable, estado, nota interna, respuesta, evidencia).
+  const esDenuncia = incidente.origen === 'residente';
   const [datos, setDatos] = useState({
     tipo: incidente.tipo || tipos[0]?.nombre || '',
     involucrado: incidente.involucrado || '',
@@ -231,7 +235,8 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
     setError(null);
     try {
       // La ubicación solo se envía si cambió (así responder no la vuelve a revisar).
-      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null, ...(gpsIgual ? {} : { gps }) };
+      const payload = { ...datos, responsable_id: datos.responsable_id || null, propietario_id: datos.propietario_id || null, ...(gpsIgual || esDenuncia ? {} : { gps }) };
+      if (esDenuncia) { delete payload.tipo; delete payload.gravedad; delete payload.descripcion; delete payload.ubicacion; }
       if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
       const r = esNuevo ? await api.post('/incidentes', payload) : await api.put(`/incidentes/${incidente.id}`, payload);
       const id = esNuevo ? r?.id : incidente.id;
@@ -272,8 +277,20 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
   return (
     <div className="modal-fondo" onClick={onCerrar}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar}>
-        <h3>{esNuevo ? 'Reportar incidente' : 'Editar incidente'}</h3>
+        <h3>{esNuevo ? 'Reportar incidente' : esDenuncia ? 'Atender denuncia' : 'Editar incidente'}</h3>
 
+        {esDenuncia && (
+          <div className="den-original">
+            <b>📣 Lo que reportó el residente</b> <small>(no se puede cambiar)</small>
+            <div className="den-original-tipo">{incidente.tipo}{incidente.gravedad === 'alta' ? ' · 🚨 Urgente' : ''}</div>
+            <p>{incidente.descripcion}</p>
+            {incidente.ubicacion && <div>📍 {incidente.ubicacion}</div>}
+            {incidente.lat != null && <div><a href={enlaceComoLlegar(incidente.lat, incidente.lng)} target="_blank" rel="noreferrer">🧭 Ubicación que envió</a>{revisionGps && !revisionGps.ok ? <span className="gps-fuera"> · {revisionGps.texto}</span> : ''}</div>}
+            {incidente.norma && <div>📜 {incidente.norma}</div>}
+          </div>
+        )}
+
+        {!esDenuncia && <>
         <div className="fila">
           <div className="campo">
             <label>Tipo</label>
@@ -291,6 +308,8 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
           </div>
         </div>
 
+        </>}
+
         <div className="campo">
           <label>¿Con quién fue el incidente?</label>
           <select value={datos.involucrado} onChange={(e) => set('involucrado', e.target.value)}>
@@ -299,11 +318,13 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
           </select>
         </div>
 
+        {!esDenuncia && (
         <div className="campo">
           <label>Descripción *</label>
           <TextoDictado rows={4} value={datos.descripcion} required onChange={(v) => set('descripcion', v)}
             placeholder="Qué pasó, dónde, quiénes estaban. Puedes tocar 🎤 Dictar y hablar." />
         </div>
+        )}
         <div className="fila">
           <div className="campo">
             <label>Propietario relacionado</label>
@@ -312,16 +333,18 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
               {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.propiedad ? ` · ${p.propiedad}` : ''}</option>)}
             </select>
           </div>
+          {!esDenuncia && (
           <div className="campo">
             <label>Lugar</label>
             <input value={datos.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Dónde ocurrió" />
           </div>
+          )}
         </div>
-        <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} />
+        {!esDenuncia && <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} />
           {revisionGps && !revisionGps.ok && <p className="gps-fuera">{revisionGps.texto} {gpsIgual
             ? 'Se guardó antes de esta regla: puedes responder y cerrar sin cambiarla.'
             : 'No se podrá guardar: toca «Actualizar» con el GPS encendido, o «Quitar» y escribe el lugar.'}</p>}
-        </div>
+        </div>}
 
         <div className="fila">
           <div className="campo">

@@ -136,7 +136,12 @@ router.put('/:id', ah(async (req, res) => {
   const actual = await db.get('SELECT * FROM incidentes WHERE id = ?', [req.params.id]);
   if (!actual) return res.status(404).json({ error: 'No encontrado' });
 
-  const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
+  const { estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
+  // Denuncia de un residente: lo que él reportó (tipo, urgencia, detalle,
+  // lugar, ubicación) no lo cambia nadie; solo se llena la parte de seguridad.
+  const deResidente = actual.origen === 'residente';
+  const { tipo, descripcion, ubicacion, gravedad } = deResidente ? {} : (req.body || {});
+  if (deResidente && req.body) delete req.body.gps;
   // Una ubicación nueva tiene que estar dentro; la que ya tenía no se revisa,
   // para poder responder y cerrar denuncias de antes de esta regla.
   if (req.body?.gps !== undefined) {
@@ -156,7 +161,8 @@ router.put('/:id', ah(async (req, res) => {
   const respuesta = req.body?.respuesta === undefined || !RESPONDEN.includes(req.usuario?.rol)
     ? actual.respuesta : (String(req.body.respuesta || '').trim().slice(0, 1500) || null);
   const notaInterna = req.body?.nota_interna === undefined ? actual.nota_interna : (String(req.body.nota_interna || '').trim().slice(0, 1500) || null);
-  let foto = foto_base64 ? guardarImagenBase64(foto_base64) : actual.foto;
+  // La foto principal de una denuncia es la del residente: no se reemplaza.
+  let foto = foto_base64 && !(deResidente && actual.foto) ? guardarImagenBase64(foto_base64) : actual.foto;
   // Las fotos nuevas se agregan a las existentes (no las reemplazan).
   const nuevas = guardarVarias(fotos_base64);
   if (!foto && nuevas.length) foto = nuevas.shift();
