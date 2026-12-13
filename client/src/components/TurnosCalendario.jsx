@@ -10,9 +10,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { hoyLocal } from '../lib/format.jsx';
 
-const PUESTOS = { jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', supervisor: 'Supervisor', otro: 'Otro' };
+const PUESTOS = { supervisor: 'Supervisor', jefe_garita: 'Jefe de garita', patrulla: 'Patrulla', otro: 'Otro' };
 const ICONO_PUESTO = { jefe_garita: '🚧', patrulla: '🏍️', supervisor: '⭐', otro: '👤' };
-const ORDEN = { jefe_garita: 0, supervisor: 1, patrulla: 2, otro: 3 };
+const ORDEN = { supervisor: 0, jefe_garita: 1, patrulla: 2, otro: 3 };
 const MOTIVOS = ['🚑 Accidente', '🤒 Enfermo', '📝 Permiso', '🏖️ Vacaciones', '❓ No llegó'];
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
