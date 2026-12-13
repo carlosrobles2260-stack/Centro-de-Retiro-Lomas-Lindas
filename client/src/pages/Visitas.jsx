@@ -7,6 +7,7 @@ import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
 import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
 import ResumenDiaVisitas from '../components/ResumenDiaVisitas.jsx';
+import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
@@ -100,6 +101,7 @@ export default function Visitas() {
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
   const [recarga, setRecarga] = useState(0); // refresca el resumen del día
+  const [pedirHora, ventanaHora] = usePedirHora();
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -172,8 +174,12 @@ export default function Visitas() {
   // Visita por el Portón (QR): se fue sin escanear la salida. Se marca a mano,
   // igual que «Marcar salida» en «Personas dentro» (sin abrir la barrera).
   async function salidaPorton(v) {
-    if (!confirm(`¿Marcar la salida de ${v.visitante_nombre}${Number(v.acompanantes_dentro) > 0 ? ` y sus ${v.acompanantes_dentro} acompañantes` : ''}? Úsalo si se fue sin escanear el QR al salir.`)) return;
-    try { await api.post(`/acceso/visitante/${v.visitante_id}/salida-manual`, {}); cargar(); }
+    const hora = await pedirHora({
+      titulo: `Salida de ${v.visitante_nombre}`, que: 'salida', boton: 'Registrar salida',
+      texto: `Se registra su salida${Number(v.acompanantes_dentro) > 0 ? ` y la de sus ${v.acompanantes_dentro} acompañantes` : ''} sin abrir la barrera. Úsalo si se fue sin escanear el QR.`,
+    });
+    if (hora === undefined) return;
+    try { await api.post(`/acceso/visitante/${v.visitante_id}/salida-manual`, { hora }); cargar(); }
     catch (e) { alert(e.message); }
   }
 
@@ -182,8 +188,21 @@ export default function Visitas() {
     if (estado === 'autorizada' && !autorizado_por) {
       autorizado_por = prompt('¿Quién autoriza la visita? (propietario)') || '';
     }
-    const r = await api.patch(`/visitas/${visita.id}/estado`, { estado, autorizado_por });
-    avisarBarrera(r?.barrera);
+    // Entrada o salida: se pregunta la hora REAL (por si se anota después).
+    let hora = null;
+    if (estado === 'dentro' || estado === 'finalizada') {
+      hora = await pedirHora({
+        titulo: `${estado === 'dentro' ? 'Entrada' : 'Salida'} de ${visita.visitante_nombre}`,
+        que: estado === 'dentro' ? 'entrada' : 'salida',
+        boton: estado === 'dentro' ? 'Registrar entrada' : 'Registrar salida',
+        texto: 'Si lo anotas ahora mismo, déjala como está. Si pasó antes (p. ej., estuviste sin sistema), pon la hora real.',
+      });
+      if (hora === undefined) return;
+    }
+    try {
+      const r = await api.patch(`/visitas/${visita.id}/estado`, { estado, autorizado_por, hora });
+      avisarBarrera(r?.barrera);
+    } catch (e) { alert(e.message); }
     cargar();
   }
 
@@ -251,6 +270,8 @@ export default function Visitas() {
                     ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
                     : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>
                   {v.motivo && <span>📝 {v.motivo}</span>}
+                  {v.entro_con_nombre && <span>🚗 Entró en el carro de {v.entro_con_nombre}</span>}
+                  {v.origen === 'porton' && v.entrada_manual && !v.entro_con_nombre && <span>✍️ Entrada anotada a mano (no escaneó)</span>}
                   {v.origen === 'porton' && Number(v.acompanantes) > 0 && (
                     <span>👥 Entró con {v.acompanantes} {Number(v.acompanantes) === 1 ? 'acompañante' : 'acompañantes'}{v.estado === 'dentro' && Number(v.acompanantes_dentro) !== Number(v.acompanantes) ? ` (siguen dentro ${v.acompanantes_dentro})` : ''}</span>
                   )}
@@ -287,6 +308,7 @@ export default function Visitas() {
       {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} etiqueta="visita" onCambio={setPagina} />}
 
       {escaneando && <EscanerQR onDetectado={alEscanear} onCerrar={() => setEscaneando(false)} />}
+      {ventanaHora}
       {empleadoAcceso && (
         <ModalAccesoEmpleado
           empleado={empleadoAcceso}
@@ -412,6 +434,10 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
   const [serv, setServ] = useState({ empresa: '', persona: '', documento: '', documento_tipo: '', placa: '', motivo: '', estado: 'dentro' });
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  // Hora REAL de la entrada (si se anota después, p. ej., sin sistema).
+  // null = ahora (sigue el reloj aunque el formulario quede abierto).
+  const [horaEntrada, setHoraEntrada] = useState(null);
+  const horaParaEnviar = () => (!horaEntrada || horaEntrada === horaAhoraRD() ? null : horaRDaISO(horaEntrada));
 
   useEffect(() => {
     api.get('/visitantes').then(setVisitantes).catch(() => {});
@@ -436,12 +462,13 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
           servicio: { empresa: serv.empresa.trim(), persona: serv.persona.trim(), documento: serv.documento.trim(), documento_tipo: serv.documento_tipo, placa: serv.placa.trim(), motivo: serv.motivo.trim() },
           motivo: serv.motivo.trim(),
           estado: serv.estado,
+          hora: serv.estado === 'dentro' ? horaParaEnviar() : null,
         });
       } else {
         if (!datos.visitante_id) { setError('Selecciona el visitante.'); return; }
         if (!revDoc.vacio && revDoc.error) { setError(revDoc.error); return; }
         setGuardando(true);
-        r = await api.post('/visitas', { ...datos, propietario_id: datos.propietario_id || null });
+        r = await api.post('/visitas', { ...datos, propietario_id: datos.propietario_id || null, hora: datos.estado === 'dentro' ? horaParaEnviar() : null });
       }
       avisarBarrera(r?.barrera);
       onGuardado();
@@ -557,6 +584,19 @@ function ModalVisita({ visitantePre, onCerrar, onGuardado }) {
               <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>«Dentro» registra la entrada y abre el brazo de una vez.</p>
             </div>
           </>
+        )}
+
+        {(modo === 'servicio' ? serv.estado : datos.estado) === 'dentro' && (
+          <div className="campo">
+            <label htmlFor="vis-hora">Hora de entrada</label>
+            <div className="ph-fila">
+              <input id="vis-hora" type="time" value={horaEntrada || horaAhoraRD()} onChange={(e) => setHoraEntrada(e.target.value || null)} />
+              {horaEntrada && <button type="button" className="secundario" onClick={() => setHoraEntrada(null)}>Ahora</button>}
+            </div>
+            <p style={{ fontSize: 14, color: 'var(--texto-suave)', margin: '6px 0 0' }}>
+              {!horaEntrada || horaEntrada === horaAhoraRD() ? 'Entra ahora. Si entró antes (p. ej., estuviste sin sistema), pon la hora real: así no se abre el brazo.' : 'Se anota con esa hora y no se abre el brazo (ya entró).'}
+            </p>
+          </div>
         )}
 
         {error && <p className="error">{error}</p>}

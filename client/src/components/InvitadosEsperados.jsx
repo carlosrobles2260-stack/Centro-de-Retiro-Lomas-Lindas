@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
+import YaDentro from './YaDentro.jsx';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const personasDe = (p) => 1 + (Number(p.acompanantes) || 0);
@@ -37,6 +39,11 @@ export default function InvitadosEsperados({ enfocar = false }) {
   const [error, setError] = useState(null);
   const caja = useRef(null);
   const yaEnfoco = useRef(false);
+  // «Ya está dentro»: la garita y la oficina anotan una entrada que no quedó
+  // registrada (entró en el carro de otro invitado, o sin sistema).
+  const { usuario, puede } = useAuth();
+  const anota = puede('visitas', 'escribir') && ['admin', 'administracion', 'supervisor', 'jefe_garita', 'seguridad'].includes(usuario?.rol);
+  const [yaDentro, setYaDentro] = useState(null);
 
   const cargar = useCallback(() => {
     api.get('/acceso/esperados').then((d) => { setDatos(d); setError(null); }).catch((e) => setError(e.message));
@@ -109,6 +116,9 @@ export default function InvitadosEsperados({ enfocar = false }) {
                         {p.grupo && `${p.cedula ? ' · ' : ''}👥 ${p.grupo}`}
                         {!p.datos_completos && <span className="esperados-falta">{p.cedula || p.grupo ? ' · ' : ''}⏳ falta su cédula o vehículo</span>}
                       </div>
+                      {anota && p.via === 'invitacion' && (
+                        <button type="button" className="enlace yd-boton" onClick={() => setYaDentro(p)}>✅ Ya está dentro</button>
+                      )}
                     </li>
                   ))}
                   {g.sinNombre.length > 0 && (
@@ -127,7 +137,9 @@ export default function InvitadosEsperados({ enfocar = false }) {
       <p className="dentro-nota">
         El total cuenta también a los acompañantes. Al escanear su QR en el Portón (o registrarlo en la garita), el invitado sale de esta lista.
         {faltan > 0 && ` ${plural(faltan, 'invitado no ha', 'invitados no han')} completado sus datos: al llegar, pídele que abra su enlace y los complete, o anótalos en Registro de visitas.`}
+        {anota && ' ¿Alguien ya está dentro y sigue aquí (entró en el carro de otro invitado, o sin sistema)? Toca «✅ Ya está dentro» junto a su nombre.'}
       </p>
+      {yaDentro && <YaDentro persona={yaDentro} onCerrar={() => setYaDentro(null)} onListo={() => { setYaDentro(null); cargar(); }} />}
     </section>
   );
 }

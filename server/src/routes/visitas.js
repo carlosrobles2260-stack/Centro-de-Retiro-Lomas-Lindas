@@ -9,6 +9,7 @@ import { filtrarFilas, paginarEnMemoria } from '../buscar.js';
 import { filasPorton, ordenarVisitas, resumenDia } from '../visitasPorton.js';
 import { diaRDde } from '../acompanantes.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
+import { leerHoraReal } from '../horaReal.js';
 import { revisarEntradaManual, revisarDoble, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
 
 const router = Router();
@@ -126,6 +127,9 @@ router.post('/', ah(async (req, res) => {
   }
 
   if (!visitante_id) return res.status(400).json({ error: 'El visitante es obligatorio' });
+  // Entrada anotada después (p. ej., la garita estuvo sin sistema): hora REAL.
+  const horaEntrada = (estado ?? 'pendiente') === 'dentro' ? leerHoraReal(req.body?.hora, { que: 'entrada' }) : { ms: null };
+  if (horaEntrada.error) return res.status(400).json({ error: horaEntrada.error });
 
   // Solo se registra a quien el propietario invitó (y para hoy); la garita
   // no inventa visitas de un propietario. La visita queda a nombre de quien
@@ -170,14 +174,15 @@ router.post('/', ah(async (req, res) => {
       req.usuario?.id ?? null,
       placa,
       documento,
-      (estado ?? 'pendiente') === 'dentro' ? new Date().toISOString() : null,
+      (estado ?? 'pendiente') === 'dentro' ? new Date(horaEntrada.ms || Date.now()).toISOString() : null,
     ]
   );
   // Si la visita entra directamente (escaneo en el portón), abre el brazo y
   // avisa al propietario de que su visita llegó.
   const entroDirecto = (estado ?? 'pendiente') === 'dentro';
   if (entroDirecto) avisarIngreso(info.lastID);
-  const barrera = entroDirecto ? await abrirBarreraPara('entrada') : null;
+  const atrasada = !!horaEntrada.ms && Date.now() - horaEntrada.ms > 2 * 60 * 1000; // ya pasó: sin barrera
+  const barrera = entroDirecto && !atrasada ? await abrirBarreraPara('entrada') : null;
   const visita = await db.get(SELECT_VISITA + ' WHERE vi.id = ?', [info.lastID]);
   res.status(201).json({ ...visita, barrera });
 }));
@@ -204,6 +209,15 @@ router.patch('/:id/estado', ah(async (req, res) => {
   // Sellos de tiempo automáticos según el estado.
   let fecha_entrada = visita.fecha_entrada;
   let fecha_salida = visita.fecha_salida;
+  // Con { hora }: la hora REAL (se marca después de que pasó). Ver horaReal.js.
+  let atrasada = false; // ya pasó: no se abre la barrera
+  if (estado === 'dentro' || estado === 'finalizada') {
+    const h = leerHoraReal(req.body?.hora, { noAntesDe: estado === 'finalizada' ? visita.fecha_entrada : null, que: estado === 'dentro' ? 'entrada' : 'salida' });
+    if (h.error) return res.status(400).json({ error: h.error });
+    if (h.ms && estado === 'dentro') fecha_entrada = new Date(h.ms).toISOString();
+    if (h.ms && estado === 'finalizada') fecha_salida = new Date(h.ms).toISOString();
+    atrasada = !!h.ms && Date.now() - h.ms > 2 * 60 * 1000;
+  }
   if (estado === 'dentro' && !fecha_entrada) fecha_entrada = new Date().toISOString();
   if (estado === 'finalizada' && !fecha_salida) fecha_salida = new Date().toISOString();
 
@@ -224,7 +238,8 @@ router.patch('/:id/estado', ah(async (req, res) => {
   }
   // Abre el brazo del portón al registrar entrada (y salida según configuración).
   let barrera = null;
-  if (estado === 'dentro' && visita.estado !== 'dentro') barrera = await abrirBarreraPara('entrada');
+  if (atrasada) barrera = null;
+  else if (estado === 'dentro' && visita.estado !== 'dentro') barrera = await abrirBarreraPara('entrada');
   else if (estado === 'finalizada' && visita.estado !== 'finalizada') barrera = await abrirBarreraPara('salida');
   const actualizada = await db.get(SELECT_VISITA + ' WHERE vi.id = ?', [req.params.id]);
   res.json({ ...actualizada, barrera });

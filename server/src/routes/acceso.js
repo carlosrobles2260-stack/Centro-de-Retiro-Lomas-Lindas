@@ -5,7 +5,10 @@ import db, { SQL } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
-import { generarPaseQr, registrarAcceso, registrarSalidaManual, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
+import { generarPaseQr, registrarAcceso, registrarSalidaManual, ultimaEntrada, estadoSujeto, probarBarrera, codigoInquilino, verificarPase, normalizarPlaca, datosPaseOffline } from '../acceso.js';
+import { leerHoraReal, fechaAccesos } from '../horaReal.js';
+import { pendientesDelAnfitrion, entraronConEl, companerosDentro, registrarEntradaCon } from '../entroCon.js';
+import { ms as msFecha } from '../acompanantes.js';
 import { personasDentro } from '../presencia.js';
 import { saldoAcompanantes, horaRD, diaRDde } from '../acompanantes.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
@@ -90,6 +93,13 @@ router.post('/registrar', requiereRol('seguridad', 'supervisor', 'jefe_garita', 
     // (así dice con cuántos acompañantes volvió).
     if (r.direccion === 'entrada' && r.sujeto?.tipo === 'visitante' && !r.reingreso) {
       avisarLlegadaVisita({ visitante_id: r.sujeto.id, placa: r.placa_declarada, clave: `acceso:${r.acceso_id}:entrada` });
+    }
+    // «Entró con…»: al entrar, otros invitados del mismo propietario que aún no
+    // llegan (¿vienen en el carro?); al salir, los que entraron con él.
+    if (r.sujeto?.tipo === 'visitante' && r.confirmar_entrada) r.pendientes_anfitrion = await pendientesDelAnfitrion(r.sujeto.id);
+    if (r.sujeto?.tipo === 'visitante' && r.direccion === 'salida') {
+      r.salen_con = await entraronConEl(r.sujeto.id);
+      if (r.salen_con.length) r.confirmar_salida = true;
     }
     res.status(201).json({ ok: true, ...r });
   } catch (e) {
@@ -192,8 +202,23 @@ router.patch('/:id/confirmar-entrada', requiereRol('seguridad', 'supervisor', 'j
       reingreso: { acompanantes: cambios.acompanantes ?? (Number(a.anotados) || 0), salio_a: salio ? horaRD(salio.fecha) : null },
     });
   }
+  // Otros invitados del mismo propietario que venían en el carro: cada uno con
+  // su propia entrada y «entró con» este invitado (ver entroCon.js).
+  const tambien = [];
+  for (const t of (Array.isArray(req.body?.tambien) ? req.body.tambien : []).slice(0, 20)) {
+    try {
+      const r = await registrarEntradaCon({
+        visitanteId: Number(t?.id), conId: a.visitante_id, acompanantes: t?.acompanantes || 0,
+        fechaMs: msFecha(a.fecha) || null, usuarioId: req.usuario?.id ?? null, placa: cambios.placa ?? null, barrera: 'con_otro',
+      });
+      tambien.push(r);
+      avisarLlegadaVisita({ visitante_id: r.id, placa: cambios.placa ?? null, clave: `acceso:${r.acceso_id}:entrada` });
+    } catch (e) {
+      tambien.push({ id: Number(t?.id), error: e.message });
+    }
+  }
   const { documento: _d, ...resto } = cambios; // la respuesta no repite el documento completo
-  res.json({ ok: true, ...resto, documento_registrado: !!(documentoNuevo || a.documento) });
+  res.json({ ok: true, ...resto, documento_registrado: !!(documentoNuevo || a.documento), tambien });
 }));
 
 // Cupo de acompañantes de una entrada: lo autorizado menos los que siguen
@@ -225,16 +250,54 @@ router.patch('/:id/confirmar-salida', requiereRol('seguridad', 'supervisor', 'je
   if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: 'Cantidad no válida.' });
   if (n > dentro) return res.status(400).json({ error: `Solo tiene ${dentro} acompañante${dentro === 1 ? '' : 's'} dentro: no pueden salir más.` });
   await db.run('UPDATE accesos SET acompanantes = ? WHERE id = ?', [n, a.id]);
-  res.json({ ok: true, salen: n, quedan: dentro - n });
+  // Los que entraron en su carro y salen con él (marcados por el guardia).
+  const pedidos = new Set((Array.isArray(req.body?.tambien) ? req.body.tambien : []).map(Number));
+  const salieronCon = [];
+  if (pedidos.size) {
+    for (const c of await entraronConEl(a.sujeto_id)) {
+      if (!pedidos.has(c.id)) continue;
+      if (await registrarSalidaManual(c.id, req.usuario?.id ?? null)) salieronCon.push(c.nombre);
+    }
+  }
+  res.json({ ok: true, salen: n, quedan: dentro - n, salieron_con: salieronCon });
 }));
 
 // POST /api/acceso/visitante/:id/salida-manual
 // El visitante se fue sin escanear y sigue «dentro»: se registra su salida (y
 // la de sus acompañantes) sin abrir la barrera. Botón «Marcar salida».
+// Con { hora } (ISO): la hora REAL en que salió, si se marca después (ver horaReal.js).
 router.post('/visitante/:id/salida-manual', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
-  const r = await registrarSalidaManual(req.params.id, req.usuario?.id ?? null);
+  const h = leerHoraReal(req.body?.hora, { noAntesDe: await ultimaEntrada(req.params.id), que: 'salida' });
+  if (h.error) return res.status(400).json({ error: h.error });
+  const r = await registrarSalidaManual(req.params.id, req.usuario?.id ?? null, h.ms);
   if (!r) return res.status(409).json({ error: 'Esta persona ya no figura dentro. Toca «Actualizar» para ver la lista al día.' });
   res.status(201).json(r);
+}));
+
+// GET /api/acceso/visitante/:id/con-quien  -> para «Ya está dentro»: el
+// invitado y los invitados del mismo propietario que están dentro ahora.
+router.get('/visitante/:id/con-quien', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const v = await db.get('SELECT id, nombre, acompanantes FROM visitantes WHERE id = ?', [req.params.id]);
+  if (!v) return res.status(404).json({ error: 'No se encontró esa invitación. Toca «Actualizar».' });
+  res.json({ invitado: { id: v.id, nombre: v.nombre, acompanantes: Number(v.acompanantes) || 0 }, companeros: await companerosDentro(v.id) });
+}));
+
+// POST /api/acceso/visitante/:id/ya-dentro  { con, hora, acompanantes }
+// Está dentro pero su entrada no se registró (entró en el carro de otro
+// invitado, o la garita estuvo sin sistema). Se registra con la hora real y
+// con quién entró, sin abrir la barrera. Botón «Ya está dentro».
+router.post('/visitante/:id/ya-dentro', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const h = leerHoraReal(req.body?.hora, { que: 'entrada' });
+  if (h.error) return res.status(400).json({ error: h.error });
+  try {
+    const r = await registrarEntradaCon({
+      visitanteId: Number(req.params.id), conId: req.body?.con ? Number(req.body.con) : null,
+      acompanantes: req.body?.acompanantes || 0, fechaMs: h.ms, usuarioId: req.usuario?.id ?? null,
+    });
+    res.status(201).json({ ok: true, ...r });
+  } catch (e) {
+    res.status(409).json({ error: e.message });
+  }
 }));
 
 // POST /api/acceso/visitante/:id/salida-acompanantes  { cantidad }
@@ -287,8 +350,10 @@ router.get('/bitacora', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'a
   const params = req.query.fecha ? [req.query.fecha] : [];
   const filas = await db.all(
     `SELECT a.*, ${SQL.conAlias('u')} AS registrado_por_nombre,
-            COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre, sa.nombre) AS sujeto_nombre
+            COALESCE(sp.nombre, sv.nombre, se.nombre, si.nombre, sa.nombre) AS sujeto_nombre,
+            vc.nombre AS entro_con_nombre
        FROM accesos a
+       LEFT JOIN visitantes vc ON vc.id = a.entro_con
        LEFT JOIN usuarios u ON u.id = a.registrado_por
        LEFT JOIN propietarios sp ON a.tipo_sujeto = 'propietario' AND sp.id = a.sujeto_id
        LEFT JOIN visitantes sv ON a.tipo_sujeto = 'visitante' AND sv.id = a.sujeto_id

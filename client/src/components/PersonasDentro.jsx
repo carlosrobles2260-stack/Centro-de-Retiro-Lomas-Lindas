@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
+import { usePedirHora } from './PedirHora.jsx';
 
 const UN_DIA = 24 * 60 * 60 * 1000;
 const ICONO = { invitado: '🎟️', familiar: '👪', servicio: '🛠️', empleado: '🧹' };
@@ -45,6 +46,7 @@ export default function PersonasDentro() {
 
   // Acompañantes que se quedaron cuando el invitado salió: «Ya salieron».
   const [marcando, setMarcando] = useState(null);
+  const [pedirHora, ventanaHora] = usePedirHora();
   const [aviso, setAviso] = useState(null);
   async function yaSalieron(p) {
     if (!window.confirm(`¿Ya salieron ${p.cantidad === 1 ? 'el acompañante' : `los ${p.cantidad} acompañantes`} de ${p.nombre}?`)) return;
@@ -61,10 +63,15 @@ export default function PersonasDentro() {
   // Se fue sin escanear y sigue «dentro»: se registra su salida a mano.
   async function salidaManual(p) {
     const con = p.extra > 0 ? (p.extra === 1 ? ' y la de su acompañante' : ` y la de sus ${p.extra} acompañantes`) : '';
-    if (!window.confirm(`¿${p.nombre} ya no está dentro? Se registrará su salida${con} sin abrir la barrera. Úsalo solo si se fue sin escanear.`)) return;
+    // Se pregunta la hora REAL: si se marca después, no queda con la hora de ahora.
+    const hora = await pedirHora({
+      titulo: `Salida de ${p.nombre}`, que: 'salida', boton: 'Marcar salida',
+      texto: `Se registrará su salida${con} sin abrir la barrera. Úsalo si se fue sin escanear.`,
+    });
+    if (hora === undefined) return;
     setMarcando(p.visitante_id); setAviso(null);
     try {
-      await api.post(`/acceso/visitante/${p.visitante_id}/salida-manual`, {});
+      await api.post(`/acceso/visitante/${p.visitante_id}/salida-manual`, { hora });
       cargar();
     } catch (e) { setAviso(e.message); } finally { setMarcando(null); }
   }
@@ -157,7 +164,8 @@ export default function PersonasDentro() {
         </div>
       )}
       {aviso && <p className="error">{aviso}</p>}
-      <p className="dentro-nota">Suma las entradas por el Portón (QR) y por Registro de visitas. Si alguien se fue sin escanear, toca «Marcar salida» junto a su nombre.</p>
+      <p className="dentro-nota">Suma las entradas por el Portón (QR) y por Registro de visitas. Si alguien se fue sin escanear, toca «Marcar salida» junto a su nombre y pon la hora en que salió.</p>
+      {ventanaHora}
     </section>
   );
 }

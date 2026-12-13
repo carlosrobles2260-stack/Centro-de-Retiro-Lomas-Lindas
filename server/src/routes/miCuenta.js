@@ -138,6 +138,13 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   )).map((r) => Number(r.sujeto_id)) : []);
   // Cuándo entró y cuándo salió la última vez (Portón o garita).
   const movs = await invitadosMovimientos(ids);
+  // «Entró con…»: en el carro de qué invitado llegó (su última entrada).
+  const conQuien = new Map(ids.length ? (await db.all(
+    `SELECT a.sujeto_id AS id, v.nombre FROM accesos a JOIN visitantes v ON v.id = a.entro_con
+      WHERE a.tipo_sujeto = 'visitante' AND a.direccion = 'entrada' AND a.sujeto_id IN (${ids.map(() => '?').join(',')})
+        AND a.id = (SELECT MAX(b.id) FROM accesos b WHERE b.tipo_sujeto = 'visitante' AND b.direccion = 'entrada' AND b.sujeto_id = a.sujeto_id)`,
+    ids
+  )).map((r) => [Number(r.id), r.nombre]) : []);
   res.json(invitados.map((i) => {
     const d = dentro.get(Number(i.id));
     const m = movs.get(Number(i.id)) || {};
@@ -145,7 +152,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
     const salida = !d && m.salida && ms(m.salida) >= ms(m.entrada) ? m.salida : null;
     return {
       ...i, dentro: !!d, ya_entro: entraron.has(Number(i.id)) || !!m.entrada, dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0,
-      ultima_entrada: m.entrada || null, ultima_salida: salida,
+      ultima_entrada: m.entrada || null, ultima_salida: salida, entro_con: conQuien.get(Number(i.id)) || null,
     };
   }));
 }));

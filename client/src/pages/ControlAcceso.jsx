@@ -16,6 +16,9 @@ const MODOS = [
 const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'Visitante', empleado: 'Empleado', acompanantes: 'Acompañantes de' };
 
 // Configuración del acceso por QR y la barrera del portón + bitácora de accesos.
+// Cómo se registró el movimiento (columna «Barrera»).
+const BARRERA = { manual: 'Marcado a mano (sin abrir)', con_otro: 'En el carro de otro invitado' };
+
 export default function ControlAcceso() {
   const { usuario } = useAuth();
   const esOficina = ['admin', 'administracion'].includes(usuario?.rol);
@@ -210,11 +213,11 @@ export default function ControlAcceso() {
             <tbody>
               {bitacora.map((a) => (
                 <tr key={a.id}>
-                  <td><strong>{a.sujeto_nombre || '—'}</strong>{a.acompanantes > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{a.acompanantes}</span>}{a.placa && <span className="dentro-placa">🚗 {a.placa}</span>}{a.documento && <span className="dentro-placa" title={Number(a.documento_verificado) ? 'Cédula verificada' : 'Cédula sin verificar'}>🪪 {a.documento}{Number(a.documento_verificado) ? ' ✓' : ''}</span>}</td>
+                  <td><strong>{a.sujeto_nombre || '—'}</strong>{a.acompanantes > 0 && <span className="badge azul" style={{ marginLeft: 6 }}>+{a.acompanantes}</span>}{a.placa && <span className="dentro-placa">🚗 {a.placa}</span>}{a.documento && <span className="dentro-placa" title={Number(a.documento_verificado) ? 'Cédula verificada' : 'Cédula sin verificar'}>🪪 {a.documento}{Number(a.documento_verificado) ? ' ✓' : ''}</span>}{a.entro_con_nombre && <div className="dentro-suave">🚗 Entró con {a.entro_con_nombre}</div>}</td>
                   <td>{fechaHora(a.fecha)}</td>
                   <td>{TIPO[a.tipo_sujeto] || a.tipo_sujeto}</td>
                   <td><span className={`badge ${a.direccion === 'entrada' ? 'verde' : 'gris'}`}>{a.direccion}</span></td>
-                  <td>{a.barrera || '—'}</td>
+                  <td>{BARRERA[a.barrera] || a.barrera || '—'}</td>
                   <td>{a.registrado_por_nombre || '—'}</td>
                 </tr>
               ))}

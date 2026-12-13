@@ -913,6 +913,11 @@ if (!(await tieneColumna('accesos', 'documento'))) {
 if (!(await tieneColumna('accesos', 'documento_verificado'))) {
   await db.exec('ALTER TABLE accesos ADD COLUMN documento_verificado INTEGER NOT NULL DEFAULT 0');
 }
+// Entró en el carro de otro invitado (13-dic-2026): id del visitante con quien
+// entró (ver «Ya está dentro» y «¿Vienen otros invitados?» en el Portón).
+if (!(await tieneColumna('accesos', 'entro_con'))) {
+  await db.exec('ALTER TABLE accesos ADD COLUMN entro_con INTEGER');
+}
 if (!(await tieneColumna('visitas', 'documento'))) {
   await db.exec('ALTER TABLE visitas ADD COLUMN documento TEXT');
 }

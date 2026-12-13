@@ -25,7 +25,8 @@ async function request(metodo, ruta, cuerpo) {
     });
   } catch {
     // Sin señal: el navegador no llegó al servidor (no es que la sesión venciera).
-    const err = new Error('Sin internet. Revisa los datos o el Wi-Fi del celular e inténtalo de nuevo.');
+    // Sin sistema en la garita, nadie queda sin anotar: papel y luego la hora real.
+    const err = new Error('Sin internet. Revisa los datos o el Wi-Fi del celular e inténtalo de nuevo. Si sigue sin conexión, anota en papel el nombre, la hora y la placa de cada entrada y salida, y regístralas al volver poniendo la hora real.');
     err.sinConexion = true;
     throw err;
   }
@@ -45,7 +46,11 @@ async function request(metodo, ruta, cuerpo) {
     window.dispatchEvent(new CustomEvent('fuera-de-turno', { detail: datos.fuera_de_turno || {} }));
   }
   if (!res.ok) {
-    const err = new Error(datos?.error || 'Error en la solicitud');
+    // El servidor no responde (se está actualizando o se cayó): decir qué hacer.
+    const caido = !datos?.error && res.status >= 500;
+    const err = new Error(datos?.error || (caido
+      ? 'El sistema no responde ahora (puede estar actualizándose). Espera un minuto y vuelve a intentarlo. Si sigue igual, anota en papel el nombre, la hora y la placa, regístralo al volver con la hora real y avisa a la oficina.'
+      : 'Error en la solicitud'));
     err.datos = datos; // detalle del servidor (p. ej. un código para ofrecer una solución)
     throw err;
   }

@@ -612,12 +612,12 @@ function AutorizarInvitado() {
         </div>
         {/* Cuándo entró y cuándo salió (la última vez). */}
         {v.dentro && (v.dentro_desde || v.ultima_entrada) && (
-          <span className="mc-inv-movs">🟢 Entró {cuandoFue(v.dentro_desde || v.ultima_entrada)}{Number(v.acompanantes_dentro) > 0
+          <span className="mc-inv-movs">🟢 Entró {cuandoFue(v.dentro_desde || v.ultima_entrada)}{v.entro_con ? ` en el carro de ${v.entro_con}` : ''}{Number(v.acompanantes_dentro) > 0
             ? ` · dentro con ${v.acompanantes_dentro} ${Number(v.acompanantes_dentro) === 1 ? 'acompañante' : 'acompañantes'} (${1 + Number(v.acompanantes_dentro)} personas)`
             : ' · sigue dentro (solo)'}</span>
         )}
         {!v.dentro && v.ultima_entrada && (
-          <span className="mc-inv-movs">🕓 Entró {cuandoFue(v.ultima_entrada)}{v.ultima_salida ? ` · 👋 Salió ${cuandoFue(v.ultima_salida)}` : ' · ya no está dentro'}</span>
+          <span className="mc-inv-movs">🕓 Entró {cuandoFue(v.ultima_entrada)}{v.entro_con ? ` en el carro de ${v.entro_con}` : ''}{v.ultima_salida ? ` · 👋 Salió ${cuandoFue(v.ultima_salida)}` : ' · ya no está dentro'}</span>
         )}
         <span className="mc-inv-sub">{v.documento ? `${iconoDocumento(v.documento)} ${v.documento} · ` : ''}{v.placa_vehiculo ? `🚗 ${v.placa_vehiculo} · ` : ''}{v.codigo}</span>
         {/* Su WhatsApp: para llamarle o escribirle (p. ej., recordarle sus datos). */}

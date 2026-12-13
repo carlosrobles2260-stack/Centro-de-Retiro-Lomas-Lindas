@@ -12,6 +12,7 @@
 import db from './db.js';
 import { ms, diaRDde } from './acompanantes.js';
 import { visitantesDentro } from './presencia.js';
+import { nombresDe } from './entroCon.js';
 
 const enLista = (ids) => ids.map(() => '?').join(', ');
 // Fecha con su zona (ISO con «Z»): SQLite la guarda sin zona y la pantalla la
@@ -22,7 +23,7 @@ const iso = (f) => (f ? new Date(ms(f)).toISOString() : null);
 export async function filasPorton({ dias = 120 } = {}) {
   const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
   const movs = await db.all(
-    `SELECT id, sujeto_id, direccion, fecha, acompanantes, placa, documento
+    `SELECT id, sujeto_id, direccion, fecha, acompanantes, placa, documento, entro_con, barrera
        FROM accesos
       WHERE tipo_sujeto = 'visitante' AND fecha >= ?
       ORDER BY sujeto_id, fecha, id`,
@@ -48,6 +49,7 @@ export async function filasPorton({ dias = 120 } = {}) {
   // ¿Sigue dentro? La misma regla que el portal y «Personas dentro».
   const ids = [...new Set(pares.map((p) => Number(p.entrada.sujeto_id)))];
   const dentro = await visitantesDentro(ids);
+  const conQuien = await nombresDe(pares.map((p) => p.entrada.entro_con));
   const info = new Map((await db.all(
     `SELECT v.id, v.nombre, v.documento, v.tipo, v.placa_vehiculo, v.propietario_id, p.nombre AS propietario_nombre, p.propiedad
        FROM visitantes v LEFT JOIN propietarios p ON p.id = v.propietario_id
@@ -82,6 +84,10 @@ export async function filasPorton({ dias = 120 } = {}) {
       acompanantes: Number(e.acompanantes) || 0,
       acompanantes_dentro: estaDentro ? Number(d.acompanantes) || 0 : 0,
       registrado_por_nombre: null,
+      entro_con: e.entro_con ? Number(e.entro_con) : null,
+      entro_con_nombre: e.entro_con ? conQuien.get(Number(e.entro_con)) || null : null,
+      // Entrada anotada a mano (no escaneó): «Ya está dentro» o sin sistema.
+      entrada_manual: e.barrera === 'manual',
     };
   });
 }
@@ -112,7 +118,7 @@ export function resumenDia(filas, dia) {
   }
   const persona = (f, extra = {}) => ({
     visitante_id: Number(f.visitante_id), nombre: f.visitante_nombre, tipo: f.visitante_tipo,
-    propietario: f.propietario_nombre, propiedad: f.propiedad, origen: f.origen, ...extra,
+    propietario: f.propietario_nombre, propiedad: f.propiedad, origen: f.origen, entro_con: f.entro_con_nombre || null, ...extra,
   });
   const salieron = [];
   const siguen = [];

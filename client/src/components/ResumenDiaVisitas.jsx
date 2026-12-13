@@ -80,7 +80,7 @@ export default function ResumenDiaVisitas({ recarga, onVer }) {
             <li key={p.visitante_id}>
               <strong>{p.nombre}</strong> <span className="rv-via">{via(p)}</span>
               <span>{casa(p)}</span>
-              <span>⬇️ Entró {hora(p.entrada)}{p.acompanantes_dentro > 0 ? ` · con ${pl(p.acompanantes_dentro, 'acompañante', 'acompañantes')}` : ''}</span>
+              <span>⬇️ Entró {hora(p.entrada)}{p.entro_con ? ` en el carro de ${p.entro_con}` : ''}{p.acompanantes_dentro > 0 ? ` · con ${pl(p.acompanantes_dentro, 'acompañante', 'acompañantes')}` : ''}</span>
             </li>
           ))}
           {r.salieron_lista.length > 0 && <li className="rv-sub">👋 Ya salieron ({r.salieron_lista.length})</li>}

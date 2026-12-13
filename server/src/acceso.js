@@ -9,7 +9,8 @@ import db, { hoyRD, SQL } from './db.js';
 import { generarQrDataUrl } from './credencial.js';
 import { datosOffline, tokenDia, leerOffline, leerDia, fechaLarga } from './paseOffline.js';
 import { ocultarDocumento } from './documento.js';
-import { saldoAcompanantes, horaRD } from './acompanantes.js';
+import { saldoAcompanantes, horaRD, ms as msFecha } from './acompanantes.js';
+import { fechaAccesos } from './horaReal.js';
 
 // Secreto propio del subsistema de acceso (independiente del login).
 const SECRET = process.env.ACCESO_SECRET || 'acceso-' + (process.env.JWT_SECRET || 'cambia-este-secreto-en-produccion');
@@ -345,26 +346,37 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 // acompañantes, sin abrir la barrera. Sirve para las dos vías: Portón (tabla
 // accesos) y registro de la garita (tabla visitas).
 // → { ok, porton, garita, acompanantes } o null si no estaba dentro.
-export async function registrarSalidaManual(visitanteId, usuarioId = null) {
+// `fechaMs` (opcional): hora REAL en que salió (ver horaReal.js); sin ella, ahora.
+export async function registrarSalidaManual(visitanteId, usuarioId = null, fechaMs = null) {
   const id = Number(visitanteId);
   const porton = await estaDentro('visitante', id);
   const quedan = await saldoAcompanantes(id);
   const garita = await db.all("SELECT id FROM visitas WHERE visitante_id = ? AND estado = 'dentro'", [id]);
   if (!porton && !quedan && !garita.length) return null;
+  const t = fechaMs || Date.now();
   if (porton) {
     await db.run(
-      `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, barrera, registrado_por, acompanantes)
-       SELECT 'visitante', id, codigo, 'salida', 'manual', ?, ? FROM visitantes WHERE id = ?`,
-      [usuarioId, quedan, id]
+      `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, barrera, registrado_por, acompanantes, fecha)
+       SELECT 'visitante', id, codigo, 'salida', 'manual', ?, ?, ? FROM visitantes WHERE id = ?`,
+      [usuarioId, quedan, fechaAccesos(t), id]
     );
   } else if (quedan) {
     // Él ya había salido; solo quedaban sus acompañantes.
-    await db.run("INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, registrado_por) VALUES ('acompanantes', ?, 'salida', ?, ?)", [id, quedan, usuarioId]);
+    await db.run("INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, registrado_por, fecha) VALUES ('acompanantes', ?, 'salida', ?, ?, ?)", [id, quedan, usuarioId, fechaAccesos(t)]);
   }
   for (const v of garita) {
-    await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [new Date().toISOString(), v.id]);
+    await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [new Date(t).toISOString(), v.id]);
   }
   return { ok: true, porton, garita: garita.length, acompanantes: quedan };
+}
+
+// Última entrada de un visitante (Portón o garita): la salida no puede ser antes.
+export async function ultimaEntrada(visitanteId) {
+  const id = Number(visitanteId);
+  const a = await db.get("SELECT fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'entrada' ORDER BY fecha DESC, id DESC LIMIT 1", [id]);
+  const v = await db.get("SELECT fecha_entrada FROM visitas WHERE visitante_id = ? AND estado = 'dentro' ORDER BY id DESC LIMIT 1", [id]);
+  const fechas = [a?.fecha, v?.fecha_entrada].filter(Boolean);
+  return fechas.length ? fechas.reduce((x, y) => (msFecha(y) > msFecha(x) ? y : x)) : null;
 }
 
 // Reglas del pase fijo de un día (lanza con un mensaje que dice qué hacer).
