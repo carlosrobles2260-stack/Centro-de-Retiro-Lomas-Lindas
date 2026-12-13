@@ -16,3 +16,14 @@ export function revisarDocumento(entrada, { pasaporte = false } = {}) {
   if (pas.length < 5 || pas.length > 15) return { error: 'El pasaporte tiene entre 5 y 15 letras o números.' };
   return { tipo: 'pasaporte', valor: pas };
 }
+
+// Cédula o pasaporte obligatorio de los trabajadores de los propietarios y de
+// sus dependientes de 18 años o más (regla de la Directiva, 13-dic-2026: nadie
+// entra sin documento). Igual que server/src/documentoTrabajador.js.
+export const MAYORIA_EDAD = 18;
+
+// ¿Hay un documento anotado? Al menos 5 letras o números: no vale «-», «no» ni «0».
+export function tieneDocumento(v) {
+  const t = String(v ?? '').replace(/[^0-9a-z]/gi, '');
+  return t.length >= 5 && !/^0+$/.test(t);
+}

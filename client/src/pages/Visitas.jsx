@@ -11,7 +11,7 @@ import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
-import { revisarDocumento } from '../lib/documento.js';
+import { revisarDocumento, MAYORIA_EDAD, tieneDocumento } from '../lib/documento.js';
 import ElegirPropietario from '../components/ElegirPropietario.jsx';
 
 // Día en República Dominicana de una fecha del servidor, y su nombre corto.
@@ -407,6 +407,9 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
             {empleado.propiedad ? ` · ${empleado.propiedad}` : ''}
             {empleado.carnet ? ` · Carné ${empleado.carnet}` : ''}
           </div>
+          {!tieneDocumento(empleado.documento) && (
+            <p className="esperados-falta" style={{ margin: '8px 0 0' }}>⚠ No tiene cédula ni pasaporte registrado. Pídeselo y avisa a la oficina para que lo complete en «Empleados de propietarios».</p>
+          )}
         </div>
 
         {resultado ? (
@@ -429,7 +432,10 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
                       <span><strong>{d.nombre}</strong>
                         <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>
                           {[d.parentesco, edad(d.fecha_nacimiento) != null ? `${edad(d.fecha_nacimiento)} años` : null].filter(Boolean).join(' · ')}
-                        </span></span>
+                        </span>
+                        {!d.con_documento && (edad(d.fecha_nacimiento) == null || edad(d.fecha_nacimiento) >= MAYORIA_EDAD) && (
+                          <span className="esperados-falta" style={{ display: 'block', fontSize: 13 }}>⚠ Adulto sin cédula registrada: pídesela y avisa a la oficina</span>
+                        )}</span>
                     </label>
                   ))}
                 </div>

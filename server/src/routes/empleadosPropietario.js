@@ -6,6 +6,7 @@ import { abrirBarreraPara } from '../acceso.js';
 import { guardarImagenBase64 } from '../fotos.js';
 import { requiereRol } from '../auth.js';
 import { permite, puede } from '../permisos.js';
+import { revisarTrabajador, revisarDependiente, tieneDocumento } from '../documentoTrabajador.js';
 
 // Solo el personal del portón y la oficina usan el escáner de empleados.
 // (Antes bastaba con tener sesión: un propietario podía registrar un acceso
@@ -34,11 +35,14 @@ async function sugerirTipo(empleadoId) {
 // ===== Resolver una credencial de empleado por su código (para el escáner) =====
 // (Debe ir antes del CRUD para no chocar con GET /:id.)
 // Dependientes activos del empleado (hijos u otros que pueden entrar con él).
+// `con_documento` avisa al guardia si un adulto no tiene cédula registrada
+// (sin mandarle el número).
 export async function dependientesDe(empleadoId) {
-  return db.all(
-    'SELECT id, nombre, parentesco, fecha_nacimiento, foto FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre',
+  const filas = await db.all(
+    'SELECT id, nombre, parentesco, fecha_nacimiento, foto, documento FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre',
     [empleadoId]
   );
+  return filas.map(({ documento, ...d }) => ({ ...d, con_documento: tieneDocumento(documento) }));
 }
 
 router.get('/codigo/:codigo', PORTON, ah(async (req, res) => {
@@ -74,6 +78,8 @@ router.post('/:id/dependientes', editaEmpleados, ah(async (req, res) => {
   const { d, error } = datosDependiente(req.body);
   if (error) return res.status(400).json({ error });
   if (!d.nombre || !String(d.nombre).trim()) return res.status(400).json({ error: 'El nombre del dependiente es obligatorio.' });
+  const falta = revisarDependiente(d);
+  if (falta) return res.status(400).json({ error: falta });
   const cols = ['empleado_id', ...Object.keys(d)];
   const info = await db.run(
     `INSERT INTO dependientes_empleado (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
@@ -87,6 +93,10 @@ router.put('/dependientes/:did', editaEmpleados, ah(async (req, res) => {
   if (error) return res.status(400).json({ error });
   const cols = Object.keys(d);
   if (!cols.length) return res.status(400).json({ error: 'No se enviaron datos.' });
+  const actual = await db.get('SELECT * FROM dependientes_empleado WHERE id = ?', [req.params.did]);
+  if (!actual) return res.status(404).json({ error: 'Dependiente no encontrado' });
+  const falta = revisarDependiente(d, actual);
+  if (falta) return res.status(400).json({ error: falta });
   const info = await db.run(`UPDATE dependientes_empleado SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
     [...Object.values(d), req.params.did]);
   if (!info.changes) return res.status(404).json({ error: 'Dependiente no encontrado' });
@@ -156,6 +166,17 @@ router.use((req, res, next) => {
   req.body.foto = ruta;
   next();
 });
+
+// Cédula o pasaporte obligatorio del trabajador (ver documentoTrabajador.js).
+router.post('/', (req, res, next) => {
+  const falta = revisarTrabajador(req.body);
+  return falta ? res.status(400).json({ error: falta }) : next();
+});
+router.put('/:id', ah(async (req, res, next) => {
+  const actual = await db.get('SELECT documento FROM empleados_propietario WHERE id = ?', [req.params.id]);
+  const falta = actual && revisarTrabajador(req.body, actual);
+  return falta ? res.status(400).json({ error: falta }) : next();
+}));
 
 // Núcleo familiar (dependientes activos) de todos los trabajadores, para el
 // Excel de la lista. Va antes del CRUD para que no lo tome como «/:id».

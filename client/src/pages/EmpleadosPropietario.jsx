@@ -5,6 +5,7 @@ import { fechaHora, edad } from '../lib/format.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import CrudModule from '../components/CrudModule.jsx';
 import { EnlaceVisor } from '../components/Visor.jsx';
+import { MAYORIA_EDAD, tieneDocumento } from '../lib/documento.js';
 
 const PUESTOS = [
   { valor: 'domestica', label: 'Empleada doméstica' },
@@ -15,6 +16,8 @@ const PUESTOS = [
   { valor: 'otro', label: 'Otro' },
 ];
 const etiquetaPuesto = (v) => PUESTOS.find((p) => p.valor === v)?.label || v || '—';
+
+const FaltaDocumento = () => <span className="badge amarillo" title="Sin cédula ni pasaporte: complétalo con «Editar»">⚠ falta documento</span>;
 
 const PARENTESCOS = ['Hijo', 'Hija', 'Cónyuge', 'Nieto', 'Nieta', 'Sobrino', 'Sobrina', 'Otro'];
 
@@ -61,7 +64,7 @@ export default function EmpleadosPropietario() {
     <CrudModule
       accionesExtra={[{ texto: 'Dependientes', onClick: (f) => setConDependientes(f) }]}
       titulo="Empleados de propietarios"
-      descripcion="Trabajadores particulares de cada propietario (empleada doméstica, encargado, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso."
+      descripcion="Trabajadores particulares de cada propietario (empleada doméstica, encargado, jardinero, cuidador, motorista). Cada uno recibe una credencial de acceso. La cédula o el pasaporte es obligatorio para el trabajador y para sus dependientes de 18 años o más: si sale «⚠ falta documento», pídeselo al propietario y complétalo con «Editar»."
       endpoint="/empleados-propietario"
       columnasExcel={[
         { key: 'nombre', label: 'Nombre', ancho: 30 },
@@ -83,7 +86,7 @@ export default function EmpleadosPropietario() {
             {f.foto
               ? <img src={f.foto} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: '50%', flex: 'none' }} />
               : <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--verde-muy-claro)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>👷</span>}
-            <span>{f.nombre}</span>
+            <span>{f.nombre}{!tieneDocumento(f.documento) && <> <FaltaDocumento /></>}</span>
           </span>
         ) },
         { key: 'carnet', label: 'Carné' },
@@ -102,7 +105,7 @@ export default function EmpleadosPropietario() {
         { name: 'nombre', label: 'Nombre completo', requerido: true },
         { name: 'puesto', label: 'Puesto', type: 'select', opciones: PUESTOS },
         { name: 'carnet', label: 'Número de carné' },
-        { name: 'documento', label: 'Documento de identidad' },
+        { name: 'documento', label: 'Cédula o pasaporte (obligatorio: sin documento no puede trabajar en el residencial)', requerido: true },
         { name: 'telefono', label: 'Teléfono' },
         { name: 'foto', label: 'Foto del empleado (se ve en el portón al escanear su QR)', type: 'file', accept: 'image/*', imagen: true },
       ]}
@@ -121,6 +124,7 @@ function ModalDependientes({ empleado, onCerrar }) {
   const [claveArchivo, setClaveArchivo] = useState(0); // para vaciar el campo de foto tras agregar
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const adulto = edad(nuevo.fecha_nacimiento) != null && edad(nuevo.fecha_nacimiento) >= MAYORIA_EDAD;
   const cargar = () => api.get(`/empleados-propietario/${empleado.id}/dependientes`).then(setLista).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []); // eslint-disable-line
 
@@ -157,6 +161,9 @@ function ModalDependientes({ empleado, onCerrar }) {
                   <div style={{ fontSize: 14, color: 'var(--texto-suave)' }}>
                     {[d.parentesco, edad(d.fecha_nacimiento) != null ? `${edad(d.fecha_nacimiento)} años` : null, d.documento].filter(Boolean).join(' · ')}
                   </div>
+                  {!tieneDocumento(d.documento) && (edad(d.fecha_nacimiento) == null || edad(d.fecha_nacimiento) >= MAYORIA_EDAD) && (
+                    <div style={{ fontSize: 13, marginTop: 4 }}><FaltaDocumento /> {edad(d.fecha_nacimiento) == null ? 'Falta su fecha de nacimiento; si es mayor de edad, también su cédula o pasaporte.' : 'Es mayor de edad: necesita cédula o pasaporte para entrar.'}</div>
+                  )}
                 </div>
                 <button type="button" className="secundario chico" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => quitar(d)}>Quitar</button>
               </div>
@@ -172,11 +179,11 @@ function ModalDependientes({ empleado, onCerrar }) {
             <select value={nuevo.parentesco} onChange={(e) => setNuevo({ ...nuevo, parentesco: e.target.value })}>
               {PARENTESCOS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select></div>
-          <div className="campo"><label>Fecha de nacimiento</label>
-            <input type="date" value={nuevo.fecha_nacimiento} onChange={(e) => setNuevo({ ...nuevo, fecha_nacimiento: e.target.value })} /></div>
+          <div className="campo"><label>Fecha de nacimiento *</label>
+            <input type="date" value={nuevo.fecha_nacimiento} required onChange={(e) => setNuevo({ ...nuevo, fecha_nacimiento: e.target.value })} /></div>
         </div>
-        <div className="campo"><label>Documento (opcional)</label>
-          <input value={nuevo.documento} onChange={(e) => setNuevo({ ...nuevo, documento: e.target.value })} /></div>
+        <div className="campo"><label>Cédula o pasaporte {adulto ? '* (tiene 18 años o más)' : '(obligatorio desde los 18 años)'}</label>
+          <input value={nuevo.documento} required={adulto} onChange={(e) => setNuevo({ ...nuevo, documento: e.target.value })} /></div>
         <div className="campo"><label>Foto (para que el guardia lo reconozca)</label>
           <ElegirArchivo inputKey={claveArchivo} texto="📷 Tomar o elegir foto" onChange={(e) => e.target.files?.[0] && archivoAImagenBase64(e.target.files[0], 900).then(setFoto)} />
           {foto && <img src={foto} alt="Vista previa" style={{ marginTop: 8, width: 90, height: 90, objectFit: 'cover', borderRadius: 12 }} />}
