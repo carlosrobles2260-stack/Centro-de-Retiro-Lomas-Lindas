@@ -2097,3 +2097,9 @@ p.aviso-duplicado { margin-top: 6px; }
 .mc-vd-detalle { padding: 0 6px 6px; }
 .mc-vd-detalle .mc-inv-item { border: 0; box-shadow: none; margin: 0; }
 .mc-visitas-dia .vh-tablero { margin-bottom: 6px; }
+.mc-vd-cab { margin: 0 0 14px; padding: 14px; }
+.mc-vd-tit { font-size: 1.1rem; font-weight: 800; margin: 0 0 8px; }
+.mc-vd-tit span { font-weight: 600; color: var(--texto-suave, #5d6b63); }
+.mc-inv-form-panel { text-align: left; }
+.mc-inv-form-panel .inv-wa-tit { text-align: center; }
+.mc-inv-form-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

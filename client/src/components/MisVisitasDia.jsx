@@ -35,7 +35,9 @@ const cuando = (iso) => {
 const sinAbrir = (v) => Number(v.nombre_pendiente) === 1;
 const completo = (v) => !sinAbrir(v) && !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en);
 
-export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) {
+// Devuelve { cabecera, cuerpo }: la cabecera (días + números) va al inicio de
+// «Invitados»; el cuerpo (la lista) va más abajo, en «Invitados autorizados».
+export function useMisVisitasDia({ lista, pintar: pintarCompleto, todas }) {
   const hoy = hoyRD();
   // Una línea corta por invitado (nombre y estado); al tocarla, el detalle con sus botones.
   const pintar = (v, dia = null) => {
@@ -64,6 +66,7 @@ export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) 
   const [fechaSel, setFechaSel] = useState(() => sumarDias(hoy, 1));
   const [filtro, setFiltro] = useState('');
   const elegido = useRef(false);
+  const refLista = useRef(null);
 
   // La primera vez: «Hoy» si tiene invitados hoy; si no, los próximos días; si no, todas.
   const deHoy = lista.filter((v) => v.dentro || vinoEl(v, hoy) || diaDe(v) === hoy);
@@ -89,12 +92,6 @@ export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) 
       )}
     </div>
   );
-  const elegir = (f) => setFiltro((x) => (x === f ? '' : f));
-  const cifra = (num, et, clase = '', f = null) => (
-    <button type="button" className={`vh-cifra ${clase} ${f && filtro === f ? 'sel' : ''}`} onClick={() => (f ? elegir(f) : setFiltro(''))}>
-      <span className="vh-num">{num}</span><span className="vh-et">{et}</span>
-    </button>
-  );
   const seccion = (clave, titulo, items, ayuda = null, dia = null) => items.length > 0 && (!filtro || filtro === clave) && (
     <section key={clave} className="mc-vd-seccion">
       <h4 className="mc-inv-seccion">{titulo} ({items.length})</h4>
@@ -104,9 +101,23 @@ export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) 
   );
   const porNombre = (a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
 
-  let cuerpo;
+  const irALista = () => setTimeout(() => refLista.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  const elegirYIr = (f) => { setFiltro((x) => (x === f ? '' : f)); irALista(); };
+  const cifraIr = (num, et, clase = '', f = null) => (
+    <button type="button" className={`vh-cifra ${clase} ${f && filtro === f ? 'sel' : ''}`} onClick={() => (f ? elegirYIr(f) : (setFiltro(''), irALista()))}>
+      <span className="vh-num">{num}</span><span className="vh-et">{et}</span>
+    </button>
+  );
+
+  // tablero (arriba, siempre, con 0 si no hay) + cuerpo (la lista, más abajo)
+  let tablero = null;
+  let extra = null;
+  let cuerpo = null;
   if (m === 'todas') {
-    cuerpo = todas;
+    const ac = lista.reduce((t, v) => t + acomp(v), 0);
+    const dentro = lista.filter((v) => v.dentro).length;
+    tablero = <>{cifraIr(lista.length, '👥 Invitados')}{cifraIr(lista.length + ac, '🧑‍🤝‍🧑 Personas')}{cifraIr(dentro, '🟢 Dentro', 'dentro')}</>;
+    cuerpo = lista.length ? todas : null;
   } else if (m === 'hoy') {
     const dentro = lista.filter((v) => v.dentro).sort(porNombre);
     const salieron = lista.filter((v) => !v.dentro && vinoEl(v, hoy)).sort(porNombre);
@@ -115,22 +126,21 @@ export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) 
     const acompEspera = sinLlegar.reduce((t, v) => t + acomp(v), 0);
     const deAntes = dentro.filter((v) => diaRDde(v.dentro_desde || v.ultima_entrada) !== hoy).length;
     const total = dentro.length + salieron.length + sinLlegar.length;
-    cuerpo = total === 0 ? (
-      <p className="dentro-vacio">Hoy no tienes invitados.{proximos.length > 0
-        ? <> Tienes {plural(proximos.length, 'invitado', 'invitados')} para los próximos días: <button type="button" className="enlace" onClick={() => cambiar('proximos')}>verlos</button>.</>
-        : ' Para invitar a alguien, usa los botones de arriba.'}</p>
-    ) : (
+    tablero = <>
+      {cifraIr(total, '👥 Invitados')}
+      {cifraIr(dentro.length, '🟢 Dentro', 'dentro', 'dentro')}
+      {cifraIr(sinLlegar.length, '⏳ Sin llegar', 'espera', 'espera')}
+      {cifraIr(salieron.length, '👋 Salieron', 'salio', 'salieron')}
+    </>;
+    extra = <>
+      {(acompDentro > 0 || acompEspera > 0) && (
+        <p className="vh-extra">{[acompDentro > 0 && `+${acompDentro} acompañantes dentro`, acompEspera > 0 && `+${acompEspera} acompañantes por llegar`].filter(Boolean).join(' · ')}</p>
+      )}
+      {total === 0 && proximos.length > 0 && <p className="vh-extra">Tienes {plural(proximos.length, 'invitado', 'invitados')} para los próximos días: <button type="button" className="enlace" onClick={() => cambiar('proximos')}>verlos</button>.</p>}
+      {deAntes > 0 && <p className="mc-inv-hoy-antes">⚠️ {plural(deAntes, 'invitado aparece', 'invitados aparecen')} dentro desde otro día: casi siempre se fueron sin escanear al salir. Si ya no están, avisa a la garita para que marque su salida.</p>}
+    </>;
+    cuerpo = total === 0 ? null : (
       <>
-        <div className="vh-tablero">
-          {cifra(total, '👥 Invitados')}
-          {cifra(dentro.length, '🟢 Dentro', 'dentro', 'dentro')}
-          {cifra(sinLlegar.length, '⏳ Sin llegar', 'espera', 'espera')}
-          {cifra(salieron.length, '👋 Salieron', 'salio', 'salieron')}
-        </div>
-        {(acompDentro > 0 || acompEspera > 0) && (
-          <p className="vh-extra">{[acompDentro > 0 && `+${acompDentro} acompañantes dentro`, acompEspera > 0 && `+${acompEspera} acompañantes por llegar`].filter(Boolean).join(' · ')}</p>
-        )}
-        {deAntes > 0 && <p className="mc-inv-hoy-antes">⚠️ {plural(deAntes, 'invitado aparece', 'invitados aparecen')} dentro desde otro día: casi siempre se fueron sin escanear al salir. Si ya no están, avisa a la garita para que marque su salida.</p>}
         {seccion('dentro', '🟢 Dentro ahora', dentro)}
         {seccion('espera', '⏳ Aún no llegan', sinLlegar)}
         {seccion('salieron', '👋 Ya salieron hoy', salieron)}
@@ -143,68 +153,58 @@ export default function MisVisitasDia({ lista, pintar: pintarCompleto, todas }) 
       porDia.get(diaDe(v)).push(v);
     }
     const personas = proximos.reduce((t, v) => t + 1 + acomp(v), 0);
-    cuerpo = proximos.length === 0
-      ? <p className="dentro-vacio">No tienes invitados para los próximos días. Al invitar a alguien, elige su día y aparecerá aquí.</p>
-      : (
-        <>
-          <div className="vh-tablero">
-            {cifra(porDia.size, '📅 Días')}
-            {cifra(proximos.length, '⏳ Invitados', 'espera')}
-            {cifra(personas, '👥 Personas')}
-          </div>
-          {personas > proximos.length && <p className="vh-extra">Personas = invitados + {plural(personas - proximos.length, 'acompañante', 'acompañantes')}</p>}
-          {[...porDia.entries()].map(([dia, items]) => (
-            <section key={dia}>
-              <h4 className="vh-dia-tit">📅 {mayus(nombreDia(dia))} <span className="dentro-suave">· {plural(items.length, 'invitado', 'invitados')}</span></h4>
-              {items.map((v) => pintar(v))}
-            </section>
-          ))}
-        </>
-      );
+    tablero = <>{cifraIr(porDia.size, '📅 Días')}{cifraIr(proximos.length, '⏳ Invitados', 'espera')}{cifraIr(personas, '👥 Personas')}</>;
+    extra = proximos.length === 0
+      ? <p className="vh-extra">No tienes invitados para los próximos días. Al invitar a alguien, elige su día y aparecerá aquí.</p>
+      : personas > proximos.length && <p className="vh-extra">Personas = invitados + {plural(personas - proximos.length, 'acompañante', 'acompañantes')}</p>;
+    cuerpo = proximos.length === 0 ? null : [...porDia.entries()].map(([dia, items]) => (
+      <section key={dia}>
+        <h4 className="vh-dia-tit">📅 {mayus(nombreDia(dia))} <span className="dentro-suave">· {plural(items.length, 'invitado', 'invitados')}</span></h4>
+        {items.map((v) => pintar(v))}
+      </section>
+    ));
   } else {
     const dia = fechaSel;
     if (dia === hoy) {
-      cuerpo = <p className="dentro-vacio">Ese día es hoy: <button type="button" className="enlace" onClick={() => cambiar('hoy')}>ver «Hoy»</button>.</p>;
+      extra = <p className="vh-extra">Ese día es hoy: <button type="button" className="enlace" onClick={() => cambiar('hoy')}>ver «Hoy»</button>.</p>;
     } else if (dia > hoy) {
       const items = lista.filter((v) => diaDe(v) === dia).sort(porNombre);
       const personas = items.reduce((t, v) => t + 1 + acomp(v), 0);
-      cuerpo = items.length === 0
-        ? <p className="dentro-vacio">No tienes invitados para {conArticulo(dia)}. Elige otro día o mira «Próximos».</p>
-        : (
-          <>
-            <div className="vh-tablero">
-              {cifra(items.length, '⏳ Invitados', 'espera')}
-              {cifra(personas, '👥 Personas')}
-            </div>
-            {items.map((v) => pintar(v))}
-          </>
-        );
+      tablero = <>{cifraIr(items.length, '⏳ Invitados', 'espera')}{cifraIr(personas, '👥 Personas')}</>;
+      if (!items.length) extra = <p className="vh-extra">No tienes invitados para {conArticulo(dia)}. Elige otro día o mira «Próximos».</p>;
+      cuerpo = items.length ? items.map((v) => pintar(v)) : null;
     } else {
       const items = lista.filter((v) => diaDe(v) === dia || vinoEl(v, dia));
       const vinieron = items.filter((v) => vinoEl(v, dia)).sort(porNombre);
       const noVinieron = items.filter((v) => !vinoEl(v, dia)).sort(porNombre);
-      cuerpo = items.length === 0
-        ? <p className="dentro-vacio">No tuviste invitados {conArticulo(dia)}. Elige otro día en el calendario.</p>
-        : (
-          <>
-            <div className="vh-tablero">
-              {cifra(items.length, '👥 Invitados')}
-              {cifra(vinieron.length, '✅ Vinieron', 'dentro', 'vino')}
-              {cifra(noVinieron.length, '❌ No vinieron', 'salio', 'novino')}
-            </div>
-            {seccion('vino', '✅ Vinieron', vinieron, null, dia)}
-            {seccion('novino', '❌ No vinieron', noVinieron, 'Estaban invitados ese día y no entraron.', dia)}
-          </>
-        );
+      tablero = <>
+        {cifraIr(items.length, '👥 Invitados')}
+        {cifraIr(vinieron.length, '✅ Vinieron', 'dentro', 'vino')}
+        {cifraIr(noVinieron.length, '❌ No vinieron', 'salio', 'novino')}
+      </>;
+      if (!items.length) extra = <p className="vh-extra">No tuviste invitados {conArticulo(dia)}. Elige otro día en el calendario.</p>;
+      cuerpo = items.length ? <>
+        {seccion('vino', '✅ Vinieron', vinieron, null, dia)}
+        {seccion('novino', '❌ No vinieron', noVinieron, 'Estaban invitados ese día y no entraron.', dia)}
+      </> : null;
     }
   }
 
-  return (
-    <div className="mc-visitas-dia">
+  const titulo = m === 'hoy' ? 'Hoy' : m === 'proximos' ? 'Próximos días' : m === 'todas' ? 'Todas mis invitaciones'
+    : mayus(conArticulo(fechaSel, '').trim());
+  const cabecera = (
+    <div className="card mc-vd-cab">
+      <p className="mc-vd-tit">📊 Mis invitados · <span>{titulo}</span></p>
       {selector}
-      {m === 'dia' && <h4 className="vh-dia-tit">📋 Invitados {['hoy', 'mañana', 'ayer'].includes(conArticulo(fechaSel)) ? 'de' : 'del'} {conArticulo(fechaSel, '').trim()}</h4>}
+      {tablero && <div className="vh-tablero">{tablero}</div>}
+      {extra}
+    </div>
+  );
+  const cuerpoFinal = cuerpo && (
+    <div className="mc-visitas-dia" ref={refLista}>
       {filtro && <p className="rv-nota">Mostrando solo un grupo. <button type="button" className="enlace" onClick={() => setFiltro('')}>Ver todos</button></p>}
       {cuerpo}
     </div>
   );
+  return { cabecera, cuerpo: cuerpoFinal };
 }

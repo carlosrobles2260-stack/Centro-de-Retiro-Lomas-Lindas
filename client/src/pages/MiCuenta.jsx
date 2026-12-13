@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
-import MisVisitasDia from '../components/MisVisitasDia.jsx';
+import { useMisVisitasDia } from '../components/MisVisitasDia.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
@@ -476,6 +476,7 @@ function AutorizarInvitado() {
   const [pista, setPista] = useState(null); // { id, texto }: cómo buscar en WhatsApp a quién se mandó
   const [viendo, setViendo] = useState(null); // { codigo, titulo } de la credencial abierta en el portal
   const [verGrupos, setVerGrupos] = useState(0); // recarga la lista de enlaces para varios
+  const [formAbierto, setFormAbierto] = useState(false); // cuadro «Escribir yo sus datos»
   const cargar = () => api.get('/mi-cuenta/invitados').then(setLista).catch(() => {});
   useEffect(() => {
     cargar();
@@ -485,6 +486,7 @@ function AutorizarInvitado() {
       const tel = c.telefonos.find((t) => numeroWhatsApp(t)) || c.telefonos[0] || '';
       if (!c.nombre && !tel) { setCompartido({ ok: false, texto: 'Llegó el contacto compartido, pero sin nombre ni teléfono: escríbelos a mano.' }); return; }
       setForm((f) => ({ ...f, nombre: c.nombre || f.nombre, telefono: tel ? formatoTelefono(tel) : f.telefono }));
+      setFormAbierto(true);
       setCompartido(tel
         ? { ok: true, texto: `✓ Se trajo ${c.nombre ? 'el nombre y ' : ''}el teléfono del contacto compartido. Completa lo demás y genera la credencial.` }
         : { ok: false, texto: 'Se trajo el nombre, pero el contacto no tiene teléfono: escríbelo a mano.' });
@@ -502,6 +504,7 @@ function AutorizarInvitado() {
       const r = await api.post('/mi-cuenta/invitados', form);
       setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono, fecha: r.fecha_visita || form.fecha_visita });
       setForm({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
+      setFormAbierto(false);
       cargar();
     } catch (err) { setError(err.message); }
     finally { setEnviando(false); }
@@ -656,12 +659,40 @@ function AutorizarInvitado() {
     </div>
   );
 
+  // Días + tablero de números (al inicio, con 0 si no hay) y la lista (abajo).
+  const vistaDia = useMisVisitasDia({ lista, pintar, todas: <>
+    <ResumenInvitados lista={lista} />
+    {secciones.map((sec) => sec.items.length > 0 && (
+      sec.plegada ? (
+        <details key={sec.clave} className="mc-inv-seccion-plegada">
+          <summary className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</summary>
+          {sec.items.map(pintar)}
+        </details>
+      ) : (
+        <section key={sec.clave}>
+          <h4 className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</h4>
+          {sec.ayuda && <p className="mc-inv-seccion-ayuda">{sec.ayuda}</p>}
+          {sec.items.map(pintar)}
+        </section>
+      )
+    ))}
+  </> });
+
   return (
     <div className="card mc-inv">
+      {vistaDia.cabecera}
       <p className="descripcion">Autoriza a tus invitados: crea su credencial y compártela. La presentan en el portón para entrar.</p>
       <InvitarWhatsApp alCrear={cargar} />
       <InvitarGrupo alCrear={() => { cargar(); setVerGrupos((n) => n + 1); }} />
-      <p className="mc-inv-o">O escribe tú los datos del invitado:</p>
+      {/* Invitación individual escribiendo tú sus datos: en un cuadro, como los otros dos. */}
+      {!formAbierto ? (
+        <button type="button" className="inv-grupo-btn" onClick={() => setFormAbierto(true)}>
+          <span aria-hidden="true">✍️</span>
+          <span><strong>Escribir yo los datos del invitado</strong><small>Si ya tienes su nombre, cédula o placa: le creas la credencial al momento</small></span>
+        </button>
+      ) : (
+      <div className="card inv-wa-panel mc-inv-form-panel">
+      <p className="inv-wa-tit">✍️ Escribir los datos del invitado</p>
       {compartido && <p className={compartido.ok ? 'tel-contacto-ok' : 'tel-contacto-aviso'} role="status">{compartido.texto}</p>}
       <form className="mc-inv-form" onSubmit={crear}>
         <div className="fila">
@@ -681,8 +712,13 @@ function AutorizarInvitado() {
           <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="primario" style={{ marginTop: 10 }} disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
+        <div className="mc-inv-form-acc">
+          <button className="primario" disabled={enviando}>{enviando ? 'Generando...' : 'Generar credencial'}</button>
+          <button type="button" className="secundario" onClick={() => { setFormAbierto(false); setError(null); }}>Cancelar</button>
+        </div>
       </form>
+      </div>
+      )}
 
       {nuevo && (
         <div className="mc-inv-ok">
@@ -708,24 +744,8 @@ function AutorizarInvitado() {
 
       {lista.length > 0 && (
         <div className="mc-inv-lista">
-          <h3>Invitados autorizados</h3>
-          <MisVisitasDia lista={lista} pintar={pintar} todas={<>
-          <ResumenInvitados lista={lista} />
-          {secciones.map((sec) => sec.items.length > 0 && (
-            sec.plegada ? (
-              <details key={sec.clave} className="mc-inv-seccion-plegada">
-                <summary className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</summary>
-                {sec.items.map(pintar)}
-              </details>
-            ) : (
-              <section key={sec.clave}>
-                <h4 className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</h4>
-                {sec.ayuda && <p className="mc-inv-seccion-ayuda">{sec.ayuda}</p>}
-                {sec.items.map(pintar)}
-              </section>
-            )
-          ))}
-          </>} />
+          {vistaDia.cuerpo && <h3>Invitados autorizados</h3>}
+          {vistaDia.cuerpo}
         </div>
       )}
     </div>
