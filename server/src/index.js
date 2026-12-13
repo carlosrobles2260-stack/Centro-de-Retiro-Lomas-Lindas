@@ -16,6 +16,8 @@ import rondasRoutes from './routes/rondas.js';
 import facturasRoutes from './routes/facturas.js';
 import gastosRoutes from './routes/gastos.js';
 import dashboardRoutes from './routes/dashboard.js';
+import inicioRoutes from './routes/inicio.js';
+import { sembrarInicioDefecto } from './inicio.js';
 import reportesRoutes from './routes/reportes.js';
 import bancosRoutes from './routes/bancos.js';
 import notificacionesRoutes from './routes/notificaciones.js';
@@ -282,6 +284,7 @@ app.use('/api/telegram', telegramRoutes);
 // aplica los permisos dinámicos (GET=leer, otros=escribir) por módulo y rol.
 app.use('/api/permisos', requiereAuth, permisosRoutes);
 app.use('/api/dashboard', requiereAuth, permite('panel'), dashboardRoutes);
+app.use('/api/inicio', requiereAuth, inicioRoutes);
 app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
 app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
 app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);
@@ -360,6 +363,8 @@ app.use((err, req, res, next) => {
 
 // Carga/siembra los permisos dinámicos antes de aceptar peticiones.
 await inicializarPermisos();
+// Inicio por defecto de cada rol (configuracion inicio_defecto_<rol>), sin pisar cambios.
+await sembrarInicioDefecto();
 
 app.listen(PORT, () => {
   console.log(`✅ API del ERP Lomas Lindas escuchando en http://localhost:${PORT}`);

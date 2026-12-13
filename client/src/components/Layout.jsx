@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import InstalarApp from './InstalarApp.jsx';
 import Avisos from './Avisos.jsx';
 import { VERSION } from '../lib/version.js';
 import { confirmarSalida } from '../lib/salir.js';
-import { MENU } from '../lib/menu.js';
+import { InicioProvider, useInicio } from '../lib/inicio.jsx';
 
 // true en celulares (misma medida que el CSS de la barra verde superior).
 function useEsMovil() {
@@ -24,12 +24,15 @@ function useEsMovil() {
 const ROLES = { admin: 'Administrador', seguridad: 'Seguridad', supervisor: 'Supervisor de seguridad', patrullero: 'Patrullero', jefe_garita: 'Jefe de garita', administracion: 'Administración', presidente: 'Presidencia', directiva: 'Directiva' };
 
 
-// Al ingresar, todos los grupos del menú arrancan plegados (recogidos). El
-// usuario abre el que necesite; esa elección dura mientras no recargue la página.
-const TODOS_LOS_GRUPOS = MENU.map((s) => s.grupo);
-
+// El menú ☰ es «todos los programas»: sale del catálogo que da el servidor
+// (ya filtrado por permisos) y cada opción se puede anclar al Inicio.
 export default function Layout() {
+  return <InicioProvider><LayoutInterno /></InicioProvider>;
+}
+
+function LayoutInterno() {
   const { usuario, logout } = useAuth();
+  const ini = useInicio();
   // Subtítulo del encabezado según el rol (como «Portal del propietario»):
   // [prefijo que se oculta en celulares pequeños, nombre corto].
   const PORTALES = {
@@ -46,14 +49,14 @@ export default function Layout() {
   const subtitulo = portal ? portal[0] + portal[1] : 'Centro de Retiro · ERP';
   const [menuAbierto, setMenuAbierto] = useState(false);
   const esMovil = useEsMovil();
-  const [colapsados, setColapsados] = useState(() => new Set(TODOS_LOS_GRUPOS));
+  // Al ingresar, todos los grupos del menú arrancan plegados (recogidos).
+  const [abiertos, setAbiertos] = useState(() => new Set());
   const ruta = useLocation().pathname;
   const navegar = useNavigate();
-  const puedeVer = (roles) => usuario.rol === 'admin' || roles.includes(usuario.rol);
   const cerrarMenu = () => setMenuAbierto(false);
 
   const alternarGrupo = (grupo) => {
-    setColapsados((prev) => {
+    setAbiertos((prev) => {
       const siguiente = new Set(prev);
       if (siguiente.has(grupo)) siguiente.delete(grupo);
       else siguiente.add(grupo);
@@ -91,32 +94,53 @@ export default function Layout() {
           </div>
         </div>
         <nav>
-          {MENU.map((seccion) => {
-            const visibles = seccion.items.filter((i) => puedeVer(i.roles));
+          <NavLink to="/" end onClick={cerrarMenu} className={({ isActive }) => (isActive ? 'activo' : '')}>
+            <span className="menu-ic" aria-hidden="true">🏠</span>Inicio
+          </NavLink>
+          {!ini.cargado && (ini.errorCarga ? (
+            <div className="menu-error">
+              No se pudo cargar el menú ({ini.errorCarga}). Revisa tu internet y toca «Reintentar».
+              <button type="button" onClick={ini.cargar}>Reintentar</button>
+            </div>
+          ) : <div className="menu-error">Cargando el menú…</div>)}
+          {ini.grupos.map((g) => {
+            const visibles = ini.catalogo.filter((m) => m.grupo === g.grupo);
             if (visibles.length === 0) return null;
-            const colapsado = colapsados.has(seccion.grupo);
+            const colapsado = !abiertos.has(g.grupo);
             return (
-              <div key={seccion.grupo} className={`seccion ${colapsado ? 'colapsada' : ''}`}>
+              <div key={g.grupo} className={`seccion ${colapsado ? 'colapsada' : ''}`}>
                 <button
                   type="button"
                   className="grupo"
-                  onClick={() => alternarGrupo(seccion.grupo)}
+                  onClick={() => alternarGrupo(g.grupo)}
                   aria-expanded={!colapsado}
                 >
-                  <span><span className="menu-ic" aria-hidden="true">{seccion.i}</span>{seccion.grupo}</span>
+                  <span><span className="menu-ic" aria-hidden="true">{g.i}</span>{g.grupo}</span>
                   <span className="chevron" aria-hidden="true">▾</span>
                 </button>
-                {!colapsado && visibles.map((i) => (
-                  <NavLink
-                    key={i.a}
-                    to={i.a}
-                    end={i.a === '/'}
-                    onClick={cerrarMenu}
-                    className={({ isActive }) => (isActive ? 'activo' : '')}
-                  >
-                    <span className="menu-ic" aria-hidden="true">{i.i}</span>{i.texto}
-                  </NavLink>
-                ))}
+                {!colapsado && visibles.map((m) => {
+                  const anclado = ini.anclado(m.clave);
+                  const texto = <><span className="menu-ic" aria-hidden="true">{m.i}</span>{m.t}</>;
+                  return (
+                    <div key={m.clave} className="menu-fila">
+                      {m.a ? (
+                        <NavLink to={m.a} onClick={cerrarMenu} className={({ isActive }) => (isActive ? 'activo' : '')}>{texto}</NavLink>
+                      ) : (
+                        // Las que abren una ventanita (Energía, Clima…) se abren en el Inicio.
+                        <Link to={`/?ver=${m.clave}`} onClick={cerrarMenu}>{texto}</Link>
+                      )}
+                      <button
+                        type="button"
+                        className={`menu-anclar ${anclado ? 'anclado' : ''}`}
+                        onClick={() => (anclado ? ini.quitar(m.clave) : ini.anclar(m.clave))}
+                        aria-label={anclado ? `Quitar «${m.t}» del inicio` : `Anclar «${m.t}» al inicio`}
+                        title={anclado ? 'Quitar del inicio' : 'Anclar al inicio'}
+                      >
+                        {anclado ? '📌 Quitar' : '📌 Anclar'}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

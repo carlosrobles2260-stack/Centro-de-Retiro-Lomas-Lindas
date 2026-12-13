@@ -682,6 +682,9 @@ for (const [col, tipo] of [['lat', 'REAL'], ['lng', 'REAL'], ['precision_m', 'RE
 for (const [col, tipo] of [['casa_lat', T.num], ['casa_lng', T.num], ['aviso_basura', 'INTEGER DEFAULT 0']]) {
   if (!(await tieneColumna('usuarios', col))) await db.exec(`ALTER TABLE usuarios ADD COLUMN ${col} ${tipo}`);
 }
+// Inicio personalizable del personal: recuadros anclados en orden, en JSON
+// ([{clave, tamano}]). NULL = nunca lo personalizó (usa el de su rol).
+if (!(await tieneColumna('usuarios', 'inicio_recuadros'))) await db.exec('ALTER TABLE usuarios ADD COLUMN inicio_recuadros TEXT');
 // Enlace privado con el que un proveedor publica novedades (sin clave).
 if (!(await tieneColumna('proveedores_servicio', 'token_publicar'))) await db.exec('ALTER TABLE proveedores_servicio ADD COLUMN token_publicar TEXT');
 if (!(await tieneColumna('incidentes', 'videos'))) await db.exec('ALTER TABLE incidentes ADD COLUMN videos TEXT');

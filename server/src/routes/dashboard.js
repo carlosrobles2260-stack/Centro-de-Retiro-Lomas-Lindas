@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import db, { SQL, hoyRD } from '../db.js';
+import db, { hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { veFinanzas, puede } from '../permisos.js';
 import { calcularNomina } from './nomina.js';
-import { personasDentro } from '../presencia.js';
-import { personasEntraronHoy, invitadosEsperadosHoy } from '../esperados.js';
+import { personasEntraronHoy } from '../esperados.js';
+import { consultas, RESPONDEN_DENUNCIAS } from '../contadores.js';
 
 const router = Router();
 
@@ -13,32 +13,25 @@ router.get('/', ah(async (req, res) => {
   const hoy = hoyRD();
   const mes = hoy.slice(0, 7); // YYYY-MM
 
-  const unico = async (sql, params = []) => (await db.get(sql, params)) || {};
-
-  // Visitas de hoy: personas que entraron hoy, por las dos vías (registro de
-  // la garita y Portón con QR), con sus acompañantes; nadie se cuenta dos veces.
-  const visitasHoy = await personasEntraronHoy(hoy);
-  // Personas dentro ahora (Portón + garita, con acompañantes y empleados).
-  const visitasDentro = puede(req.usuario?.rol, 'visitas', 'leer') ? (await personasDentro()).total : 0;
-  // Invitados esperados hoy que aún no han entrado, con acompañantes (ver esperados.js).
-  const visitasPendientes = (await invitadosEsperadosHoy({ hoy, detalle: false })).total;
-
-  const incidentesAbiertos = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE estado != 'cerrado'")).n;
-  const denunciasPorResponder = (await unico("SELECT COUNT(*) AS n FROM incidentes WHERE origen = 'residente' AND (respuesta IS NULL OR respuesta = '') AND estado <> 'cerrado'")).n;
-  const rondasHoy = (await unico(`SELECT COUNT(*) AS n FROM rondas WHERE ${SQL.diaRD('fecha_hora')} = ?`, [hoy])).n;
-
-  const propietarios = (await unico('SELECT COUNT(*) AS n FROM propietarios WHERE activo = 1')).n;
-  const empleados = (await unico('SELECT COUNT(*) AS n FROM empleados WHERE activo = 1')).n;
-
-  const porCobrar = (await unico(
-    "SELECT COALESCE(SUM(monto), 0) AS total FROM facturas WHERE estado IN ('pendiente','vencida')"
-  )).total;
-  const ingresosMes = (await unico(
-    `SELECT COALESCE(SUM(monto), 0) AS total FROM pagos WHERE ${SQL.anioMes('fecha')} = ?`, [mes]
-  )).total;
-  const gastosMes = (await unico(
-    `SELECT COALESCE(SUM(monto), 0) AS total FROM gastos WHERE ${SQL.anioMes('fecha')} = ?`, [mes]
-  )).total;
+  // Las mismas consultas que usan los recuadros del Inicio (contadores.js).
+  const [visitasHoy, visitasDentro, visitasPendientes, incidentesAbiertos, denunciasPorResponder, rondasHoy,
+    propietarios, empleados, porCobrar, ingresosMes, gastosMes] = await Promise.all([
+    // Visitas de hoy: personas que entraron hoy, por las dos vías (registro de
+    // la garita y Portón con QR), con sus acompañantes; nadie se cuenta dos veces.
+    personasEntraronHoy(hoy),
+    // Personas dentro ahora (Portón + garita, con acompañantes y empleados).
+    puede(req.usuario?.rol, 'visitas', 'leer') ? consultas.visitasDentro() : 0,
+    // Invitados esperados hoy que aún no han entrado, con acompañantes (ver esperados.js).
+    consultas.visitasPendientes(hoy),
+    consultas.incidentesAbiertos(),
+    consultas.denunciasPorResponder(),
+    consultas.rondasHoy(hoy),
+    consultas.propietarios(),
+    consultas.empleados(),
+    consultas.porCobrar(),
+    consultas.ingresosMes(mes),
+    consultas.gastosMes(mes),
+  ]);
 
   const visitasRecientes = await db.all(
     `SELECT vi.id, vi.estado, vi.creado_en, v.nombre AS visitante_nombre, p.nombre AS propietario_nombre
@@ -64,7 +57,7 @@ router.get('/', ah(async (req, res) => {
         : { visitasHoy: null, visitasDentro: null, visitasPendientes: null }),
       incidentesAbiertos: num(incidentesAbiertos),
       // Solo para quien responde a los residentes.
-      denunciasPorResponder: ['admin', 'administracion', 'supervisor', 'jefe_garita'].includes(req.usuario?.rol) ? num(denunciasPorResponder) : null,
+      denunciasPorResponder: RESPONDEN_DENUNCIAS.includes(req.usuario?.rol) ? num(denunciasPorResponder) : null,
       rondasHoy: num(rondasHoy),
     },
     general: { propietarios: num(propietarios), empleados: num(empleados) },
