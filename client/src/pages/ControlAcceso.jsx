@@ -2,8 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../lib/auth.jsx';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
-import PersonasDentro from '../components/PersonasDentro.jsx';
-import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
+import VisitasHoy from '../components/VisitasHoy.jsx';
 
 const ABRIR_SALIDA = [
   { valor: '1', label: 'Sí, abre también al salir' },
@@ -195,8 +194,7 @@ export default function ControlAcceso() {
         </div>
       </form>
 
-      <InvitadosEsperados />
-      <PersonasDentro />
+      <VisitasHoy />
 
       <div className="barra">
         <h3 style={{ margin: 0 }}>Bitácora de accesos</h3>

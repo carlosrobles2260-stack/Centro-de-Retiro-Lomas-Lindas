@@ -129,7 +129,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
         grupo: v.grupo_id ? grupo.get(Number(v.grupo_id)) || null : null,
       };
     }),
-    ...pendientes.map((v) => ({ ...base(v), via: 'garita', acompanantes: 0, a_pie: false, datos_completos: true, grupo: null })),
+    ...pendientes.map((v) => ({ ...base(v), visita_id: Number(v.visita_id), via: 'garita', acompanantes: 0, a_pie: false, datos_completos: true, grupo: null })),
   ];
   // Por anfitrión (los «sin propietario» al final) y luego por nombre.
   personas.sort((a, b) =>

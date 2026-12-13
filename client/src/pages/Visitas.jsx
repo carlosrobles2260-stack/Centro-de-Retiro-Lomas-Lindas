@@ -4,9 +4,8 @@ import { useAuth } from '../lib/auth.jsx';
 import { fechaHora, Badge, edad } from '../lib/format.jsx';
 import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
-import PersonasDentro from '../components/PersonasDentro.jsx';
-import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
-import ResumenDiaVisitas from '../components/ResumenDiaVisitas.jsx';
+import VisitasHoy from '../components/VisitasHoy.jsx';
+import { avisarBarrera } from '../lib/barrera.js';
 import GruposOficina from '../components/GruposOficina.jsx';
 import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
@@ -57,12 +56,6 @@ const EMPRESAS_COMUNES = [
 
 // Aviso del resultado de la barrera del portón. Solo molesta al usuario si pasó
 // algo que deba saber; si no hay relé configurado no muestra nada.
-function avisarBarrera(barrera) {
-  if (!barrera || barrera === 'no_configurada' || barrera === 'omitida') return;
-  if (barrera === 'abierta') return; // éxito silencioso (lo normal)
-  alert('⚠️ No se pudo abrir el brazo del portón automáticamente. Ábrelo de forma manual y revisa la configuración del relé en "Control de acceso (QR)".');
-}
-
 // Acciones disponibles según el estado actual de la visita.
 const ACCIONES = {
   pendiente: [
@@ -102,7 +95,8 @@ export default function Visitas() {
   const [pagina, setPagina] = useState(1);
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
-  const [recarga, setRecarga] = useState(0); // refresca el resumen del día
+  const [registroAbierto, setRegistroAbierto] = useState(false);
+  const [autorizadas, setAutorizadas] = useState([]);
   const [pedirHora, ventanaHora] = usePedirHora();
 
   // `silencioso`: recarga de fondo (sin «Cargando…» ni parpadeo).
@@ -122,14 +116,21 @@ export default function Visitas() {
     setPaginas(Array.isArray(r) ? 1 : (r.paginas || 1));
     setTotal(Array.isArray(r) ? lista.length : (r.total || 0));
     setCargando(false);
-    setRecarga((n) => n + 1);
   }, [filtroEstado, filtroTipo, buscar, pagina]);
+  // Las autorizadas que aún no entran se ven aunque el registro esté cerrado.
+  const cargarAutorizadas = useCallback(() => {
+    api.get('/visitas?estado=autorizada&limite=30')
+      .then((r) => setAutorizadas(Array.isArray(r) ? r : (r.datos || [])))
+      .catch(() => {});
+  }, []);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  // La lista grande solo se pide cuando se abre el registro.
+  useEffect(() => { if (registroAbierto) cargar(); }, [cargar, registroAbierto]);
+  useEffect(() => { cargarAutorizadas(); }, [cargarAutorizadas]);
   // La lista también se pone al día sola: cada 30 s, al volver a la pantalla y
   // cuando se registra una salida o entrada arriba («Personas dentro», «Aún no
   // llegan») o en otro equipo. Así no queda «dentro» alguien que ya salió.
-  useRecargaVisitas(() => cargar(true));
+  useRecargaVisitas(() => { cargarAutorizadas(); if (registroAbierto) cargar(true); });
   // Secciones: cada día, agrupado por propietario (así viene del servidor).
   const claveDe = (v) => `${diaDe(v.creado_en)}|${v.propietario_nombre || v.institucion || ''}`;
   const seccion = (i) => {
@@ -223,6 +224,57 @@ export default function Visitas() {
     avisarCambioVisitas();
   }
 
+  const tarjeta = (v) => (
+    <article className="card inc-card">
+      <div className="inc-cab">
+        <span className="inc-tipo">{v.visitante_nombre}</span>
+        <span className="inc-badges">
+          {v.origen === 'porton' && <span className="badge azul" title="Entró con su código QR en el Portón">📲 Portón (QR)</span>}
+          <Badge estado={v.estado} />
+        </span>
+      </div>
+      <div className="inc-suave">
+        {TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}
+        {v.placa_vehiculo && <> · 🚗 {v.placa_vehiculo}</>}
+      </div>
+      <div className="inc-meta">
+        {v.institucion && !v.propietario_nombre
+          ? <span>🏛️ {v.institucion} (invitación de grupo de la oficina)</span>
+          : <span>🏠 {v.propietario_nombre
+            ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
+            : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>}
+        {v.motivo && <span>📝 {v.motivo}</span>}
+        {v.entro_con_nombre && <span>🚗 Entró en el carro de {v.entro_con_nombre}</span>}
+        {v.origen === 'porton' && v.entrada_manual && !v.entro_con_nombre && <span>✍️ Entrada anotada a mano (no escaneó)</span>}
+        {v.origen === 'porton' && Number(v.acompanantes) > 0 && (
+          <span>👥 Entró con {v.acompanantes} {Number(v.acompanantes) === 1 ? 'acompañante' : 'acompañantes'}{v.estado === 'dentro' && Number(v.acompanantes_dentro) !== Number(v.acompanantes) ? ` (siguen dentro ${v.acompanantes_dentro})` : ''}</span>
+        )}
+        {v.origen === 'porton' && v.estado === 'finalizada' && !v.fecha_salida && (
+          <span>⬆️ Salida: no se escaneó (salió por la garita o volvió a entrar)</span>
+        )}
+        {(v.fecha_entrada || v.fecha_salida) && (
+          <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
+        )}
+      </div>
+      {v.origen === 'porton' ? (escribe && v.estado === 'dentro' && (
+        <div className="inc-acc">
+          <button onClick={() => salidaPorton(v)}>Registrar salida</button>
+        </div>
+      )) : ((escribe && (ACCIONES[v.estado] || []).length > 0) || eliminable(v)) && (
+        <div className="inc-acc">
+          {escribe && (ACCIONES[v.estado] || []).map((a) => (
+            <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
+              {a.texto}
+            </button>
+          ))}
+          {eliminable(v) && (
+            <button className="secundario" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => eliminarVisita(v)} title="Eliminar una visita registrada por error">Eliminar</button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+
   return (
     <div>
       <div className="barra">
@@ -237,10 +289,20 @@ export default function Visitas() {
       </div>
 
       {puedeEliminar && <GruposOficina />}
-      <InvitadosEsperados enfocar={verEsperados} />
-      <PersonasDentro />
-      <ResumenDiaVisitas recarga={recarga} onVer={(estado) => { setFiltroEstado(estado); setBuscar(''); }} />
+      <VisitasHoy enfocar={verEsperados} />
 
+      {/* Autorizadas en la garita que aún no entran: a la vista, con su botón. */}
+      {autorizadas.length > 0 && (
+        <section className="card vh-autorizadas">
+          <h3>✅ Autorizadas, aún no entran ({autorizadas.length})</h3>
+          <div className="inc-lista">{autorizadas.map((v) => <Fragment key={v.id}>{tarjeta(v)}</Fragment>)}</div>
+        </section>
+      )}
+
+      {/* El registro completo: para buscar y ver días anteriores. Cerrado por defecto. */}
+      <details className="card vh-registro" open={registroAbierto} onToggle={(e) => setRegistroAbierto(e.currentTarget.open)}>
+        <summary><strong>📚 Registro completo</strong> <span className="dentro-suave">· buscar y ver días anteriores</span></summary>
+      {registroAbierto && <>
       <div className="barra">
         <div className="filtros">
           <input placeholder="Buscar visitante o propietario..." value={buscar} onChange={(e) => setBuscar(e.target.value)} />
@@ -271,54 +333,7 @@ export default function Visitas() {
             {filas.map((v, i) => (
               <Fragment key={v.id}>
               {seccion(i) && <div className="crud-grupo-tit">{seccion(i)}</div>}
-              <article className="card inc-card">
-                <div className="inc-cab">
-                  <span className="inc-tipo">{v.visitante_nombre}</span>
-                  <span className="inc-badges">
-                    {v.origen === 'porton' && <span className="badge azul" title="Entró con su código QR en el Portón">📲 Portón (QR)</span>}
-                    <Badge estado={v.estado} />
-                  </span>
-                </div>
-                <div className="inc-suave">
-                  {TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}
-                  {v.placa_vehiculo && <> · 🚗 {v.placa_vehiculo}</>}
-                </div>
-                <div className="inc-meta">
-                  {v.institucion && !v.propietario_nombre
-                    ? <span>🏛️ {v.institucion} (invitación de grupo de la oficina)</span>
-                    : <span>🏠 {v.propietario_nombre
-                      ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
-                      : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>}
-                  {v.motivo && <span>📝 {v.motivo}</span>}
-                  {v.entro_con_nombre && <span>🚗 Entró en el carro de {v.entro_con_nombre}</span>}
-                  {v.origen === 'porton' && v.entrada_manual && !v.entro_con_nombre && <span>✍️ Entrada anotada a mano (no escaneó)</span>}
-                  {v.origen === 'porton' && Number(v.acompanantes) > 0 && (
-                    <span>👥 Entró con {v.acompanantes} {Number(v.acompanantes) === 1 ? 'acompañante' : 'acompañantes'}{v.estado === 'dentro' && Number(v.acompanantes_dentro) !== Number(v.acompanantes) ? ` (siguen dentro ${v.acompanantes_dentro})` : ''}</span>
-                  )}
-                  {v.origen === 'porton' && v.estado === 'finalizada' && !v.fecha_salida && (
-                    <span>⬆️ Salida: no se escaneó (salió por la garita o volvió a entrar)</span>
-                  )}
-                  {(v.fecha_entrada || v.fecha_salida) && (
-                    <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
-                  )}
-                </div>
-                {v.origen === 'porton' ? (escribe && v.estado === 'dentro' && (
-                  <div className="inc-acc">
-                    <button onClick={() => salidaPorton(v)}>Registrar salida</button>
-                  </div>
-                )) : ((escribe && (ACCIONES[v.estado] || []).length > 0) || eliminable(v)) && (
-                  <div className="inc-acc">
-                    {escribe && (ACCIONES[v.estado] || []).map((a) => (
-                      <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
-                        {a.texto}
-                      </button>
-                    ))}
-                    {eliminable(v) && (
-                      <button className="secundario" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => eliminarVisita(v)} title="Eliminar una visita registrada por error">Eliminar</button>
-                    )}
-                  </div>
-                )}
-              </article>
+              {tarjeta(v)}
               </Fragment>
             ))}
           </div>
@@ -326,6 +341,8 @@ export default function Visitas() {
       </div>
 
       {!cargando && <Paginacion pagina={pagina} paginas={paginas} total={total} etiqueta="visita" onCambio={setPagina} />}
+      </>}
+      </details>
 
       {escaneando && <EscanerQR onDetectado={alEscanear} onCerrar={() => setEscaneando(false)} />}
       {ventanaHora}
