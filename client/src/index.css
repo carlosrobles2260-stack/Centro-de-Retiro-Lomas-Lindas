@@ -2091,3 +2091,9 @@ p.aviso-duplicado { margin-top: 6px; }
 .vh-dia-tit { margin: 12px 0 6px; font-size: 15px; }
 .vh-dia:first-child .vh-dia-tit { margin-top: 4px; }
 .vh-dia { display: flex; flex-direction: column; gap: 8px; }
+.mc-vd-seccion { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.mc-visitas-dia section { display: flex; flex-direction: column; gap: 6px; }
+.mc-vd-fila > summary .dentro-prop strong { font-size: 16px; }
+.mc-vd-detalle { padding: 0 6px 6px; }
+.mc-vd-detalle .mc-inv-item { border: 0; box-shadow: none; margin: 0; }
+.mc-visitas-dia .vh-tablero { margin-bottom: 6px; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
+import MisVisitasDia from '../components/MisVisitasDia.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
 import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
@@ -708,6 +709,7 @@ function AutorizarInvitado() {
       {lista.length > 0 && (
         <div className="mc-inv-lista">
           <h3>Invitados autorizados</h3>
+          <MisVisitasDia lista={lista} pintar={pintar} todas={<>
           <ResumenInvitados lista={lista} />
           {secciones.map((sec) => sec.items.length > 0 && (
             sec.plegada ? (
@@ -723,6 +725,7 @@ function AutorizarInvitado() {
               </section>
             )
           ))}
+          </>} />
         </div>
       )}
     </div>

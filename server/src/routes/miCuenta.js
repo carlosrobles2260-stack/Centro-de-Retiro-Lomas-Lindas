@@ -129,6 +129,24 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
         AND a.id = (SELECT MAX(b.id) FROM accesos b WHERE b.tipo_sujeto = 'visitante' AND b.direccion = 'entrada' AND b.sujeto_id = a.sujeto_id)`,
     ids
   )).map((r) => [Number(r.id), r.nombre]) : []);
+  // Días (hora de RD) en que entró cada invitado: para «Otro día» (¿vino ese día?).
+  const diasEntrada = new Map();
+  if (ids.length) {
+    const marcas = ids.map(() => '?').join(',');
+    const filas = await db.all(
+      `SELECT sujeto_id AS id, fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND direccion = 'entrada' AND sujeto_id IN (${marcas})
+       UNION ALL
+       SELECT visitante_id AS id, fecha_entrada AS fecha FROM visitas WHERE fecha_entrada IS NOT NULL AND estado IN ('dentro', 'finalizada') AND visitante_id IN (${marcas})`,
+      [...ids, ...ids]
+    );
+    for (const f of filas) {
+      const t = ms(f.fecha);
+      if (!t) continue;
+      const dia = new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+      if (!diasEntrada.has(Number(f.id))) diasEntrada.set(Number(f.id), new Set());
+      diasEntrada.get(Number(f.id)).add(dia);
+    }
+  }
   res.json(invitados.map((i) => {
     const d = dentro.get(Number(i.id));
     const m = movs.get(Number(i.id)) || {};
@@ -137,6 +155,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
     return {
       ...i, dentro: !!d, ya_entro: entraron.has(Number(i.id)) || !!m.entrada, dentro_desde: d?.desde || null, acompanantes_dentro: d ? d.acompanantes : 0,
       ultima_entrada: m.entrada || null, ultima_salida: salida, entro_con: conQuien.get(Number(i.id)) || null,
+      dias_entrada: [...(diasEntrada.get(Number(i.id)) || [])].sort(),
     };
   }));
 }));
