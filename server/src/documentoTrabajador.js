@@ -58,3 +58,43 @@ export function revisarDependiente(cuerpo, actual = null) {
   }
   return null;
 }
+
+// ---- Bloqueo en la garita (aprobado por Carlos el 13-dic-2026) ----
+// Una semana de aviso para que la oficina complete los registros viejos:
+// hasta el día anterior la garita solo ve un aviso; desde BLOQUEO_DESDE no se
+// registra la ENTRADA de un trabajador ni de un dependiente adulto sin
+// documento (la salida siempre se permite). Si la persona trae su cédula, la
+// garita la anota en el momento (Visitas › «📷 Escanear QR») y entra.
+export const BLOQUEO_DESDE = '2026-12-20';
+const BLOQUEO_TEXTO = 'el sábado 20 de diciembre';
+// (Las pruebas cambian la fecha con BLOQUEO_DOCUMENTO_DESDE.)
+export const bloqueoActivo = (hoy = hoyRD()) => hoy >= (process.env.BLOQUEO_DOCUMENTO_DESDE || BLOQUEO_DESDE);
+
+// Dependiente que necesita documento y no lo tiene (adulto, o sin fecha de nacimiento).
+export function adultoSinDocumento(d, hoy = hoyRD()) {
+  if (tieneDocumento(d?.documento)) return false;
+  const edad = edadEn(d?.fecha_nacimiento, hoy);
+  return edad == null || edad >= MAYORIA_EDAD;
+}
+
+const COMO_ANOTAR = 'Si trae su cédula o pasaporte, escanéalo en Visitas › «📷 Escanear QR», anota el documento y registra la entrada ahí.';
+
+// Aviso para la garita mientras no se activa el bloqueo (o null).
+export function avisoDocumento(nombres, hoy = hoyRD()) {
+  if (!nombres.length || bloqueoActivo(hoy)) return null;
+  const quien = nombres.join(', ');
+  const verbo = nombres.length === 1 ? 'no tiene' : 'no tienen';
+  return `⚠ ${quien} ${verbo} cédula ni pasaporte registrado. Desde ${BLOQUEO_TEXTO} no podrá${nombres.length === 1 ? '' : 'n'} entrar sin documento. ${COMO_ANOTAR}`;
+}
+
+// Mensaje del bloqueo (ya activo) para un trabajador.
+// `como`: qué hacer si trae el documento (cambia entre el Portón y Visitas).
+export function bloqueoTrabajador(nombre, como = COMO_ANOTAR) {
+  return `${nombre} no puede entrar: no tiene cédula ni pasaporte registrado (regla de la Directiva: nadie entra sin documento). ${como} Si no lo trae, no puede pasar: avísale a su propietario.`;
+}
+
+// Mensaje del bloqueo para dependientes adultos que vienen con el trabajador.
+export function bloqueoDependientes(nombres, trabajador) {
+  const varios = nombres.length > 1;
+  return `${nombres.join(', ')} ${varios ? 'son mayores de edad y no tienen' : 'es mayor de edad y no tiene'} cédula ni pasaporte registrado: no ${varios ? 'pueden' : 'puede'} entrar. Si ${varios ? 'traen' : 'trae'} el documento, anótalo abajo; si no, desmárca${varios ? 'los' : 'lo'} para registrar la entrada de ${trabajador}.`;
+}

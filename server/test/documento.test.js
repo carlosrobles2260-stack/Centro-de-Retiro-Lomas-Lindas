@@ -41,9 +41,10 @@ const haceAnios = (anios) => {
 before(async () => {
   await inicializarPermisos();
   casa = (await db.run('INSERT INTO propietarios (nombre, propiedad) VALUES (?, ?)', ['Casa Ficticia', 'Casa 999'])).lastID;
+  const oficina = (await db.run("INSERT INTO usuarios (nombre, email, password, rol) VALUES ('Oficina Ficticia', 'oficina@prueba.test', 'x', 'administracion')")).lastID;
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => { req.usuario = { id: 1, rol: 'administracion' }; next(); });
+  app.use((req, _res, next) => { req.usuario = { id: oficina, rol: 'administracion' }; next(); });
   app.use('/emp', rutas);
   app.use((err, _req, res, _next) => res.status(500).json({ error: err.message }));
   await new Promise((ok) => { servidor = app.listen(0, ok); });
@@ -99,5 +100,50 @@ test('dependientes: el adulto necesita documento; el menor no; sin fecha se pide
   // El guardia recibe si tiene documento, no el número.
   const { dependientesDe } = await import('../src/routes/empleadosPropietario.js');
   const deps = await dependientesDe(emp);
-  assert.ok(deps.every((d) => d.documento === undefined && typeof d.con_documento === 'boolean'));
+  assert.ok(deps.every((d) => d.documento === undefined && typeof d.sin_documento === 'boolean'));
+});
+
+test('garita: antes de la fecha solo avisa; después no entra sin documento (la salida sí)', async () => {
+  const sinDoc = (await db.run("INSERT INTO empleados_propietario (propietario_id, nombre, codigo, activo) VALUES (?, 'Sin Cedula', 'SINCED1', 1)", [casa])).lastID;
+  // Antes de la fecha: entra y la ficha avisa.
+  process.env.BLOQUEO_DOCUMENTO_DESDE = '2999-01-01';
+  const ficha = await pedir('GET', '/emp/codigo/SINCED1');
+  assert.equal(ficha.datos.sin_documento, true);
+  assert.equal(ficha.datos.documento, undefined);
+  { const r = await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'entrada' }); assert.equal(r.estado, 201, JSON.stringify(r.datos)); }
+  assert.equal((await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'salida' })).estado, 201);
+  // Desde la fecha: no entra; salir siempre puede.
+  process.env.BLOQUEO_DOCUMENTO_DESDE = '2000-01-01';
+  const bloqueado = await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'entrada' });
+  assert.equal(bloqueado.estado, 403);
+  assert.match(bloqueado.datos.error, /no puede entrar.*anótalo arriba/);
+  assert.equal((await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'salida' })).estado, 201);
+  // La garita anota la cédula: valida el formato, no pisa una ya anotada, y entonces entra.
+  assert.equal((await pedir('POST', `/emp/${sinDoc}/documento`, { documento: '123' })).estado, 400);
+  assert.equal((await pedir('POST', `/emp/${sinDoc}/documento`, { documento: '00100000003' })).estado, 200);
+  assert.equal((await pedir('POST', `/emp/${sinDoc}/documento`, { documento: '00100000004' })).estado, 409);
+  assert.equal((await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'entrada' })).estado, 201);
+  // Dependiente adulto sin documento: no entra con él; un menor sí.
+  const adulto = (await db.run("INSERT INTO dependientes_empleado (empleado_id, nombre, fecha_nacimiento, activo) VALUES (?, 'Hijo Adulto', ?, 1)", [sinDoc, haceAnios(25)])).lastID;
+  const menor = (await db.run("INSERT INTO dependientes_empleado (empleado_id, nombre, fecha_nacimiento, activo) VALUES (?, 'Hija Chiquita', ?, 1)", [sinDoc, haceAnios(8)])).lastID;
+  await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'salida' });
+  const conAdulto = await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'entrada', acompanantes: [adulto, menor] });
+  assert.equal(conAdulto.estado, 403);
+  assert.match(conAdulto.datos.error, /Hijo Adulto.*mayor de edad/);
+  assert.equal((await pedir('POST', '/emp/acceso', { codigo: 'SINCED1', tipo: 'entrada', acompanantes: [menor] })).estado, 201);
+  delete process.env.BLOQUEO_DOCUMENTO_DESDE;
+});
+
+test('Portón: antes de la fecha avisa; después no abre a un trabajador sin documento', async () => {
+  const { generarPase, registrarAcceso } = await import('../src/acceso.js');
+  await db.run("INSERT INTO empleados_propietario (propietario_id, nombre, codigo, activo) VALUES (?, 'Porton Sin Cedula', 'PORSC1', 1)", [casa]);
+  process.env.BLOQUEO_DOCUMENTO_DESDE = '2999-01-01';
+  const entra = await registrarAcceso((await generarPase('empleado', 'PORSC1')).token);
+  assert.equal(entra.direccion, 'entrada');
+  assert.match(entra.aviso_documento, /Porton Sin Cedula.*20 de diciembre/);
+  const sale = await registrarAcceso((await generarPase('empleado', 'PORSC1')).token);
+  assert.equal(sale.direccion, 'salida');
+  process.env.BLOQUEO_DOCUMENTO_DESDE = '2000-01-01';
+  await assert.rejects(registrarAcceso((await generarPase('empleado', 'PORSC1')).token), (e) => e.code === 'documento' && /no puede entrar/.test(e.message));
+  delete process.env.BLOQUEO_DOCUMENTO_DESDE;
 });

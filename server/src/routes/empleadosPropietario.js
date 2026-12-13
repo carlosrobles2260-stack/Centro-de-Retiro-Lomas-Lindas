@@ -6,7 +6,8 @@ import { abrirBarreraPara } from '../acceso.js';
 import { guardarImagenBase64 } from '../fotos.js';
 import { requiereRol } from '../auth.js';
 import { permite, puede } from '../permisos.js';
-import { revisarTrabajador, revisarDependiente, tieneDocumento } from '../documentoTrabajador.js';
+import { revisarTrabajador, revisarDependiente, tieneDocumento, adultoSinDocumento, bloqueoActivo, BLOQUEO_DESDE, bloqueoTrabajador, bloqueoDependientes } from '../documentoTrabajador.js';
+import { normalizarDocumento } from '../documento.js';
 
 // Solo el personal del portón y la oficina usan el escáner de empleados.
 // (Antes bastaba con tener sesión: un propietario podía registrar un acceso
@@ -35,21 +36,39 @@ async function sugerirTipo(empleadoId) {
 // ===== Resolver una credencial de empleado por su código (para el escáner) =====
 // (Debe ir antes del CRUD para no chocar con GET /:id.)
 // Dependientes activos del empleado (hijos u otros que pueden entrar con él).
-// `con_documento` avisa al guardia si un adulto no tiene cédula registrada
+// `sin_documento` avisa al guardia si es un adulto sin cédula registrada
 // (sin mandarle el número).
 export async function dependientesDe(empleadoId) {
   const filas = await db.all(
     'SELECT id, nombre, parentesco, fecha_nacimiento, foto, documento FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre',
     [empleadoId]
   );
-  return filas.map(({ documento, ...d }) => ({ ...d, con_documento: tieneDocumento(documento) }));
+  return filas.map(({ documento, ...d }) => ({ ...d, sin_documento: adultoSinDocumento({ documento, fecha_nacimiento: d.fecha_nacimiento }) }));
 }
 
 router.get('/codigo/:codigo', PORTON, ah(async (req, res) => {
   const e = await db.get(SELECT_EMP + ' WHERE e.codigo = ?', [req.params.codigo]);
   if (!e) return res.status(404).json({ error: 'Credencial de empleado no encontrada' });
-  res.json({ ...e, sugerido: await sugerirTipo(e.id), dependientes: await dependientesDe(e.id) });
+  const { documento, ...resto } = e;
+  res.json({ ...resto, sin_documento: !tieneDocumento(documento), bloqueo_documento: bloqueoActivo(), bloqueo_desde: BLOQUEO_DESDE,
+    sugerido: await sugerirTipo(e.id), dependientes: await dependientesDe(e.id) });
 }));
+
+// La garita anota en el momento la cédula o el pasaporte que trae el
+// trabajador (o su dependiente) cuando su ficha no lo tiene. Solo completa lo
+// que falta: un documento ya anotado lo cambia la oficina.
+async function anotarDocumento(req, res, tabla, id) {
+  const fila = await db.get(`SELECT id, documento FROM ${tabla} WHERE id = ?`, [id]);
+  if (!fila) return res.status(404).json({ error: 'No se encontró la ficha. Cierra y vuelve a escanear la credencial.' });
+  if (tieneDocumento(fila.documento)) return res.status(409).json({ error: 'Ya tiene un documento anotado. Si está mal, pide a la oficina que lo corrija en «Empleados de propietarios».' });
+  const r = normalizarDocumento(req.body?.documento, { pasaporte: !!req.body?.pasaporte });
+  if (r.error) return res.status(400).json({ error: r.error });
+  if (!r.valor) return res.status(400).json({ error: 'Escribe la cédula o el pasaporte tal como sale en el documento.' });
+  await db.run(`UPDATE ${tabla} SET documento = ? WHERE id = ?`, [r.valor, id]);
+  res.json({ ok: true, aviso: r.verificador_ok ? null : 'El último dígito de la cédula no cuadra: revisa que esté bien copiada. Si está bien, avisa a la oficina.' });
+}
+router.post('/:id/documento', PORTON, ah((req, res) => anotarDocumento(req, res, 'empleados_propietario', req.params.id)));
+router.post('/dependientes/:did/documento', PORTON, ah((req, res) => anotarDocumento(req, res, 'dependientes_empleado', req.params.did)));
 
 // ===== Dependientes del empleado =====
 // Los consulta el personal del portón y la oficina; los edita quien puede
@@ -119,12 +138,21 @@ router.post('/acceso', PORTON, ah(async (req, res) => {
   if (!e.activo) return res.status(403).json({ error: 'Este empleado está inactivo' });
 
   const mov = tipo === 'salida' ? 'salida' : 'entrada';
+  // Sin cédula ni pasaporte no se entra desde la fecha del bloqueo (la salida, siempre).
+  if (mov === 'entrada' && bloqueoActivo() && !tieneDocumento(e.documento)) {
+    return res.status(403).json({ error: bloqueoTrabajador(e.nombre, 'Si trae su cédula o pasaporte, anótalo arriba y vuelve a tocar «Entrada».') });
+  }
   // Dependientes que lo acompañan: solo los suyos y activos; se guardan los nombres.
   let conQuien = null;
   if (Array.isArray(acompanantes) && acompanantes.length) {
     const suyos = await dependientesDe(e.id);
     const ids = new Set(acompanantes.map(Number));
-    const nombres = suyos.filter((d) => ids.has(d.id)).map((d) => d.nombre);
+    const vienen = suyos.filter((d) => ids.has(d.id));
+    const sinDoc = vienen.filter((d) => d.sin_documento).map((d) => d.nombre);
+    if (mov === 'entrada' && bloqueoActivo() && sinDoc.length) {
+      return res.status(403).json({ error: bloqueoDependientes(sinDoc, e.nombre) });
+    }
+    const nombres = vienen.map((d) => d.nombre);
     if (nombres.length) conQuien = nombres.join(', ');
   }
   await db.run(

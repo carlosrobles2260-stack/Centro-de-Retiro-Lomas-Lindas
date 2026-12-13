@@ -104,7 +104,7 @@ router.post('/registrar', requiereRol('seguridad', 'supervisor', 'jefe_garita', 
     res.status(201).json({ ok: true, ...r });
   } catch (e) {
     // Nota: un pase inválido NO devuelve 401 (eso lo reserva la sesión del operador).
-    const estado = e.code === 'pase' ? 400 : e.code === 'reuso' ? 409 : (e.code === 'inactivo' || e.code === 'tipo') ? 403 : 404;
+    const estado = e.code === 'pase' ? 400 : e.code === 'reuso' ? 409 : (e.code === 'inactivo' || e.code === 'tipo' || e.code === 'documento') ? 403 : 404;
     res.status(estado).json({ error: e.message, code: e.code || 'error' });
   }
 }));

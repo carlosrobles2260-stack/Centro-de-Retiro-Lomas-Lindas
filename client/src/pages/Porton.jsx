@@ -125,6 +125,9 @@ export default function Porton() {
         extra: [r.sujeto?.propiedad, cedulaSalida].filter(Boolean).join(' · '),
         foto: r.sujeto?.foto || null,
         dependientes: r.sujeto?.dependientes || [],
+        bloqueoDoc: !!r.bloqueo_documento,
+        // Trabajador (o dependiente adulto) sin cédula: aviso antes de la fecha del bloqueo.
+        avisoDoc: r.aviso_documento || null,
         // Invitado que entra: el guardia confirma acompañantes y placa.
         confirmar: r.confirmar_entrada ? { id: r.acceso_id, max, declarada: r.placa_declarada || null, documento: r.documento_registrado || null, reingreso: r.reingreso || null, pendientes: r.pendientes_anfitrion || [] } : null,
         salida: r.confirmar_salida ? { id: r.acceso_id, max: Number(r.acompanantes_dentro) || 0, documento: r.documento_registrado || null, conEl: r.salen_con || [] } : null,
@@ -369,9 +372,11 @@ export default function Porton() {
               )}
               {resultado.dependientes?.length > 0 && (
                 <div style={{ fontSize: 16, marginTop: 10, opacity: 0.95 }}>
-                  Puede entrar con: {resultado.dependientes.map((d) => d.nombre + (d.parentesco ? ` (${d.parentesco})` : '')).join(', ')}
+                  Puede entrar con: {resultado.dependientes.map((d) => d.nombre + (d.parentesco ? ` (${d.parentesco})` : '')
+                    + (d.sin_documento ? (resultado.bloqueoDoc ? ' — ⛔ no puede entrar: adulto sin cédula' : ' — ⚠ sin cédula') : '')).join(', ')}
                 </div>
               )}
+              {resultado.avisoDoc && <div className="porton-placa-aviso" style={{ marginTop: 10 }}>{resultado.avisoDoc}</div>}
             </div>
           </div>
         )}

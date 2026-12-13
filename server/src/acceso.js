@@ -9,6 +9,7 @@ import db, { hoyRD, SQL } from './db.js';
 import { generarQrDataUrl } from './credencial.js';
 import { datosOffline, tokenDia, leerOffline, leerDia, fechaLarga } from './paseOffline.js';
 import { ocultarDocumento } from './documento.js';
+import { tieneDocumento, adultoSinDocumento, bloqueoActivo, avisoDocumento, bloqueoTrabajador } from './documentoTrabajador.js';
 import { saldoAcompanantes, horaRD, ms as msFecha } from './acompanantes.js';
 import { fechaAccesos } from './horaReal.js';
 
@@ -269,6 +270,12 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     }
   }
 
+  // Trabajador del propietario sin cédula ni pasaporte: desde la fecha del
+  // bloqueo no entra (antes de abrir la barrera). Ver documentoTrabajador.js.
+  if (pase.tipo === 'empleado' && direccion === 'entrada' && bloqueoActivo() && !tieneDocumento(sujeto.documento)) {
+    const e = new Error(bloqueoTrabajador(sujeto.nombre)); e.code = 'documento'; throw e;
+  }
+
   // Brazo a abrir: el que indique el escáner (su carril) o, por defecto, la dirección.
   const puntoFinal = punto || direccion;
   // La barrera abre en entrada; en salida solo si está configurado.
@@ -322,9 +329,14 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
   }
 
   // Empleado del propietario: también sus dependientes (pueden entrar con él).
+  // A los adultos sin documento se les marca (no entran desde la fecha del bloqueo).
   const dependientes = pase.tipo === 'empleado'
-    ? await db.all('SELECT nombre, parentesco, foto FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [sujeto.id])
+    ? (await db.all('SELECT nombre, parentesco, foto, fecha_nacimiento, documento FROM dependientes_empleado WHERE empleado_id = ? AND activo = 1 ORDER BY nombre', [sujeto.id]))
+      .map(({ documento, fecha_nacimiento, ...d }) => ({ ...d, sin_documento: adultoSinDocumento({ documento, fecha_nacimiento }) }))
     : [];
+  const avisoDoc = pase.tipo === 'empleado' && direccion === 'entrada'
+    ? avisoDocumento([...(tieneDocumento(sujeto.documento) ? [] : [sujeto.nombre]), ...dependientes.filter((d) => d.sin_documento).map((d) => d.nombre)])
+    : null;
   return {
     acceso_id: ins.lastID, direccion, barrera,
     acompanantes_autorizados: entraVisitante ? cupo : 0,
@@ -337,6 +349,8 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
     placa_declarada: placaDeclarada,
     // Solo los últimos dígitos: el encargado la compara con el documento físico.
     documento_registrado: ocultarDocumento(entraVisitante ? documento : saleVisitante ? sujeto.documento : null),
+    aviso_documento: avisoDoc,
+    bloqueo_documento: bloqueoActivo(),
     sujeto: { tipo: pase.tipo, id: sujeto.id, nombre: sujeto.nombre, propiedad: sujeto.propiedad || null, foto: sujeto.foto || null, dependientes },
   };
 }

@@ -11,7 +11,7 @@ import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
-import { revisarDocumento, MAYORIA_EDAD, tieneDocumento } from '../lib/documento.js';
+import { revisarDocumento } from '../lib/documento.js';
 import ElegirPropietario from '../components/ElegirPropietario.jsx';
 
 // Día en República Dominicana de una fecha del servidor, y su nombre corto.
@@ -364,6 +364,42 @@ export default function Visitas() {
   );
 }
 
+// Trabajador o dependiente adulto sin cédula ni pasaporte: la garita lo anota
+// en el momento si lo trae. Desde la fecha del bloqueo, sin documento no entra.
+function AnotarDocumento({ ruta, quien, bloqueo, chico = false, onListo }) {
+  const [texto, setTexto] = useState('');
+  const [pasaporte, setPasaporte] = useState(false);
+  const [estado, setEstado] = useState(null); // null | 'guardando' | { error } | { aviso }
+  const rev = revisarDocumento(texto, { pasaporte });
+  async function guardar() {
+    if (rev.vacio || rev.error) { setEstado({ error: rev.error || 'Escribe la cédula o el pasaporte tal como sale en el documento.' }); return; }
+    setEstado('guardando');
+    try {
+      const r = await api.post(ruta, { documento: texto, pasaporte });
+      if (r.aviso) window.alert(r.aviso);
+      onListo();
+    } catch (e) { setEstado({ error: e.message }); }
+  }
+  return (
+    <div className="anotar-doc" style={chico ? { marginLeft: 34 } : undefined}>
+      <p className="esperados-falta" style={{ margin: '8px 0 6px' }}>
+        {bloqueo
+          ? `⛔ ${quien} no tiene cédula ni pasaporte registrado: sin documento no puede entrar. Si lo trae, anótalo aquí.`
+          : `⚠ ${quien} no tiene cédula ni pasaporte registrado. Desde el sábado 20 de diciembre no podrá entrar sin documento. Si lo trae, anótalo aquí.`}
+      </p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input value={texto} onChange={(e) => { setTexto(e.target.value); setEstado(null); }} placeholder={pasaporte ? 'Pasaporte' : '000-0000000-0'}
+          autoComplete="off" maxLength={20} style={{ flex: '1 1 160px', minWidth: 0 }} aria-label={`Cédula o pasaporte de ${quien}`} />
+        <button type="button" className="chico" disabled={estado === 'guardando' || !texto.trim()} onClick={guardar}>
+          {estado === 'guardando' ? 'Guardando…' : 'Guardar documento'}
+        </button>
+      </div>
+      <label className="mc-check-pasaporte"><input type="checkbox" checked={pasaporte} onChange={(e) => setPasaporte(e.target.checked)} /> Es pasaporte</label>
+      {(estado?.error || (!rev.vacio && (rev.error || rev.aviso))) && <p className="esperados-falta" style={{ margin: '4px 0 0', fontSize: 13 }}>{estado?.error || rev.error || rev.aviso}</p>}
+    </div>
+  );
+}
+
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
 
 // Registro de entrada/salida de un empleado del propietario escaneado.
@@ -375,6 +411,10 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
   const [resultado, setResultado] = useState(null);
   const [barrera, setBarrera] = useState(null);
   const [error, setError] = useState(null);
+  // Cédula que la garita anota en el momento (trabajador o dependiente adulto sin documento).
+  const [faltaEmp, setFaltaEmp] = useState(!!empleado.sin_documento);
+  const [anotados, setAnotados] = useState([]); // ids de dependientes ya completados
+  const faltaDep = (d) => d.sin_documento && !anotados.includes(d.id);
 
   async function registrar(tipo) {
     setGuardando(tipo);
@@ -407,8 +447,9 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
             {empleado.propiedad ? ` · ${empleado.propiedad}` : ''}
             {empleado.carnet ? ` · Carné ${empleado.carnet}` : ''}
           </div>
-          {!tieneDocumento(empleado.documento) && (
-            <p className="esperados-falta" style={{ margin: '8px 0 0' }}>⚠ No tiene cédula ni pasaporte registrado. Pídeselo y avisa a la oficina para que lo complete en «Empleados de propietarios».</p>
+          {faltaEmp && (
+            <AnotarDocumento ruta={`/empleados-propietario/${empleado.id}/documento`} quien={empleado.nombre}
+              bloqueo={empleado.bloqueo_documento} onListo={() => setFaltaEmp(false)} />
           )}
         </div>
 
@@ -425,18 +466,21 @@ function ModalAccesoEmpleado({ empleado, onCerrar }) {
                 <p className="descripcion" style={{ margin: '0 0 8px' }}>¿Viene acompañado? Marca a sus dependientes:</p>
                 <div style={{ display: 'grid', gap: 8 }}>
                   {deps.map((d) => (
-                    <label key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, cursor: 'pointer', borderColor: acompanan.includes(d.id) ? 'var(--verde)' : undefined }}>
+                    <div key={d.id}>
+                    <label className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, cursor: 'pointer', borderColor: acompanan.includes(d.id) ? 'var(--verde)' : undefined }}>
                       <input type="checkbox" checked={acompanan.includes(d.id)} onChange={() => marcar(d.id)} style={{ width: 22, height: 22 }} />
                       {d.foto ? <img src={d.foto} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: '50%' }} />
                         : <span style={{ fontSize: 26 }}>🧒</span>}
                       <span><strong>{d.nombre}</strong>
                         <span style={{ display: 'block', fontSize: 14, color: 'var(--texto-suave)' }}>
                           {[d.parentesco, edad(d.fecha_nacimiento) != null ? `${edad(d.fecha_nacimiento)} años` : null].filter(Boolean).join(' · ')}
-                        </span>
-                        {!d.con_documento && (edad(d.fecha_nacimiento) == null || edad(d.fecha_nacimiento) >= MAYORIA_EDAD) && (
-                          <span className="esperados-falta" style={{ display: 'block', fontSize: 13 }}>⚠ Adulto sin cédula registrada: pídesela y avisa a la oficina</span>
-                        )}</span>
+                        </span></span>
                     </label>
+                    {faltaDep(d) && (
+                      <AnotarDocumento ruta={`/empleados-propietario/dependientes/${d.id}/documento`} quien={d.nombre} chico
+                        bloqueo={empleado.bloqueo_documento} onListo={() => setAnotados((l) => [...l, d.id])} />
+                    )}
+                    </div>
                   ))}
                 </div>
               </div>
