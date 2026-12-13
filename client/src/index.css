@@ -2218,3 +2218,49 @@ span.vh-tel { margin-left: 8px; vertical-align: middle; }
 /* Turnos: botón «Sustituir a alguien» (v228) */
 button.tu-sustituir { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 8px 0 12px; padding: 12px 16px; font-size: 17px; font-weight: 700; text-align: left; }
 button.tu-sustituir small { font-size: 13px; font-weight: 400; opacity: .9; }
+
+/* Turnos: botones de arriba y calendario por día (v228) */
+.tu-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.tu-acciones button.tu-sustituir { margin: 0; font-size: 15px; }
+@media (max-width: 420px) { .tu-acciones { grid-template-columns: 1fr; } }
+.tu-aus-lista { margin: 8px 0; }
+.tu-aus-fila { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borde, #e2e6e3); }
+.tu-aus-fila small { color: var(--texto-suave, #667); }
+.tc-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
+.tc-cab { text-align: center; font-size: 12px; font-weight: 700; color: var(--texto-suave, #667); }
+button.tc-celda { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 52px; background: #fff; color: var(--texto, #222); border: 1px solid var(--borde, #dfe4e0); border-radius: 10px; font-weight: 400; }
+button.tc-celda b { font-size: 17px; }
+button.tc-celda small { font-size: 10px; white-space: nowrap; }
+button.tc-celda i { position: absolute; top: 1px; right: 3px; font-style: normal; font-size: 11px; color: #c0392b; }
+button.tc-celda.hoy { border-color: var(--verde, #2e6b4a); border-width: 2px; }
+button.tc-celda.falta { background: #fff1ef; }
+button.tc-celda.sel { background: var(--verde, #2e6b4a); color: #fff; }
+button.tc-celda.sel i { color: #ffd2cc; }
+button.tc-celda:disabled { background: transparent; border-color: transparent; color: #bbb; }
+.tc-dia { scroll-margin-top: 70px; }
+.tc-fecha { margin: 6px 0 8px; }
+.tc-tanda { background: #fffbe8; border: 1px solid #f0e2a6; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+.tc-tanda.noche { background: #eef1fb; border-color: #cdd5f0; }
+.tc-tanda.libres { background: #f3f6f4; border-color: var(--borde, #dfe4e0); }
+.tc-tanda h4 { margin: 0 0 8px; font-size: 17px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tc-tanda h4 small { font-weight: 400; font-size: 13px; color: var(--texto-suave, #667); }
+.tc-cuenta { margin-left: auto; font-size: 14px; }
+.tc-alerta { margin: 0 0 8px; color: #b03a2e; font-weight: 700; }
+.tc-tarjeta { background: #fff; border: 1px solid var(--borde, #dfe4e0); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.tc-tarjeta.marcada { border: 2px solid #c0392b; background: #fff6f5; }
+.tc-tarjeta.hueco { border: 2px dashed #c0392b; background: #fff6f5; }
+.tc-nombre { font-size: 18px; font-weight: 700; }
+.tc-nombre small { display: block; font-size: 12px; font-weight: 400; color: var(--texto-suave, #667); }
+.tc-motivo { font-size: 12px; color: var(--texto-suave, #667); margin-top: 4px; }
+.tc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+button.tc-chip { padding: 7px 9px; font-size: 13px; font-weight: 600; background: #fff; color: var(--texto, #222); border: 1px solid var(--borde, #cfd6d1); border-radius: 999px; }
+button.tc-chip.sel { background: var(--verde, #2e6b4a); color: #fff; border-color: var(--verde, #2e6b4a); }
+button.tc-chip:disabled.sel { opacity: 1; }
+.tc-acciones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+button.tc-boton { flex: 1; min-width: 120px; padding: 10px; font-size: 15px; font-weight: 700; background: #fff; color: var(--texto, #222); border: 1px solid var(--borde, #cfd6d1); border-radius: 10px; }
+button.tc-boton.rojo { color: #b03a2e; border-color: #e5b3ad; }
+button.tc-boton.verde { background: var(--verde, #2e6b4a); color: #fff; border-color: var(--verde, #2e6b4a); }
+button.tc-boton.grande { width: 100%; margin-bottom: 10px; font-size: 17px; }
+.tc-marcado p { margin: 10px 0 0; font-weight: 700; }
+.tc-nota { font-weight: 400; font-size: 13px; color: var(--texto-suave, #667); }
+.tc-tarjeta.ausente { background: #f6eeee; border-style: dashed; }

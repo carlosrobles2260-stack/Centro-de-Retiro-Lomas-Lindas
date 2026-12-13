@@ -3,6 +3,7 @@
 // la razón (queda en el historial) y la rotación sigue sola.
 import { useEffect, useMemo, useState } from 'react';
 import TextoDictado from '../components/TextoDictado.jsx';
+import { CalendarioMes, DiaTurnos } from '../components/TurnosCalendario.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { hoyLocal, nombreConAlias, fechaHora } from '../lib/format.jsx';
@@ -17,7 +18,7 @@ const PATRONES = [
   { p: 'N,N,N,N,L,L,L,L', t: '4 noches · 4 libres' },
   { p: 'D,D,D,D,D,D,L', t: 'Días de lunes a sábado (empezar un lunes)' },
 ];
-const ACCION = { cambio: '✏️ Turno cambiado', cancelado: '🚫 Turno cancelado', agregado: '➕ Turno agregado', rotacion_nueva: '🔁 Rotación nueva', rotacion_cambiada: '🔁 Rotación cambiada', rotacion_pausada: '⏸️ Rotación pausada' };
+const ACCION = { cambio: '✏️ Turno cambiado', cancelado: '🚫 Turno cancelado', agregado: '➕ Turno agregado', rotacion_nueva: '🔁 Rotación nueva', rotacion_cambiada: '🔁 Rotación cambiada', rotacion_pausada: '⏸️ Rotación pausada', ausencia: '🩹 Ausencia de varios días' };
 // Puesto del turno según el cargo de la ficha del empleado (se puede cambiar).
 const puestoDe = (e) => { const p = String(e?.puesto || '').toLowerCase(); return p.includes('supervisor') ? 'supervisor' : p.includes('garita') ? 'jefe_garita' : p.includes('patrull') ? 'patrulla' : 'otro'; };
 const dos = (n) => String(n).padStart(2, '0');
@@ -234,6 +235,83 @@ function ModalSustituir({ turnos, rotaciones, empleados, alCerrar, alGuardar }) 
   );
 }
 
+// Ausencia de varios días: la app propone quién cubre cada turno (libre y
+// descansado) y el supervisor confirma o cambia (decisión de Carlos, 13-dic-2026).
+function ModalAusencia({ empleados, alCerrar, alGuardar }) {
+  const [f, setF] = useState(() => ({ empleado_id: '', desde: hoyLocal(), hasta: masDias(hoyLocal(), 6), motivo: '' }));
+  const [prop, setProp] = useState(null); // propuesta del servidor
+  const [asig, setAsig] = useState({});
+  const [error, setError] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const pon = (k, v) => { setF((x) => ({ ...x, [k]: v })); setProp(null); };
+  const seguridad = empleados.filter((e) => e.departamento === 'seguridad');
+
+  async function verTurnos() {
+    setError(null); setOcupado(true);
+    try {
+      const r = await api.get(`/turnos/ausencia?empleado_id=${f.empleado_id}&desde=${f.desde}&hasta=${f.hasta}`);
+      setProp(r);
+      setAsig(Object.fromEntries(r.turnos.map((t) => [t.id, t.propuesto_id ? String(t.propuesto_id) : ''])));
+    } catch (err) { setError(err.message); } finally { setOcupado(false); }
+  }
+  async function guardar(e) {
+    e.preventDefault();
+    if (!prop) return verTurnos();
+    setError(null); setOcupado(true);
+    try {
+      await api.post('/turnos/ausencia', { ...f, asignaciones: Object.fromEntries(Object.entries(asig).map(([k, v]) => [k, v ? Number(v) : null])) });
+      alGuardar();
+    } catch (err) { setError(err.message); } finally { setOcupado(false); }
+  }
+  const sinCubrir = prop ? prop.turnos.filter((t) => !asig[t.id]).length : 0;
+  return (
+    <div className="modal-fondo" onClick={alCerrar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h3>🩹 Ausente varios días</h3>
+        <p className="descripcion" style={{ marginTop: 0 }}>Para un accidente, enfermedad o licencia. La app propone quién cubre cada turno (alguien libre y descansado); tú lo confirmas o lo cambias. Al volver, la persona sigue con su rotación de siempre.</p>
+        <div className="campo"><label>¿Quién no puede trabajar? *</label>
+          <select value={f.empleado_id} onChange={(e) => pon('empleado_id', e.target.value)} required>
+            <option value="">Seleccionar…</option>
+            {seguridad.map((e) => <option key={e.id} value={e.id}>{nombreConAlias(e)}</option>)}
+          </select>
+        </div>
+        <div className="fila">
+          <div className="campo"><label>Desde *</label><input type="date" value={f.desde} min={hoyLocal()} onChange={(e) => pon('desde', e.target.value)} required /></div>
+          <div className="campo"><label>Hasta *</label><input type="date" value={f.hasta} min={f.desde} max={masDias(hoyLocal(), 27)} onChange={(e) => pon('hasta', e.target.value)} required /></div>
+        </div>
+        <div className="campo"><label>Razón *</label>
+          <TextoDictado rows={2} value={f.motivo} onChange={(v) => setF((x) => ({ ...x, motivo: v }))} required placeholder="Ej.: tuvo un accidente" />
+        </div>
+        {prop && (prop.turnos.length === 0
+          ? <p className="tu-regla">{prop.empleado} no tiene turnos en esos días: no hay nada que cubrir.</p>
+          : (
+            <div className="tu-aus-lista">
+              <p className="descripcion" style={{ margin: '0 0 6px' }}>Turnos de <b>{prop.empleado}</b> y quién los cubre (✓ = propuesto por la app):</p>
+              {prop.turnos.map((t) => (
+                <div key={t.id} className="tu-aus-fila">
+                  <span>{fechaLarga(t.fecha).replace(/^(\w+),/, '$1')}<br /><small>{t.tipo === 'nocturno' ? '🌙 Noche' : '☀️ Día'} · {PUESTOS[t.puesto] || '—'}</small></span>
+                  <select value={asig[t.id] || ''} onChange={(e) => setAsig((a) => ({ ...a, [t.id]: e.target.value }))}>
+                    <option value="">⚠ Dejar sin cubrir</option>
+                    {t.opciones.map((o) => <option key={o.id} value={o.id}>{o.id === t.propuesto_id ? '✓ ' : ''}{o.nombre}{o.puesto_rot ? ` (${PUESTOS[o.puesto_rot] || o.puesto_rot})` : ''}</option>)}
+                  </select>
+                </div>
+              ))}
+              {prop.turnos.some((t) => t.opciones.length === 0) && <p className="aviso-limite">Algún turno no tiene a nadie libre y descansado. Déjalo sin cubrir (sale en rojo en el calendario) y, si alguien acepta doblar, agrégalo con «＋ Agregar a este turno».</p>}
+              {sinCubrir > 0 && <p className="aviso-limite">{sinCubrir === 1 ? 'Queda 1 turno sin cubrir' : `Quedan ${sinCubrir} turnos sin cubrir`}: saldrán en rojo en el calendario.</p>}
+            </div>
+          ))}
+        {error && <p className="error">{error}</p>}
+        <div className="pie-modal">
+          <button type="button" className="secundario" onClick={alCerrar}>Cerrar</button>
+          {!prop
+            ? <button type="button" disabled={ocupado || !f.empleado_id} onClick={verTurnos}>{ocupado ? 'Buscando…' : 'Ver sus turnos →'}</button>
+            : prop.turnos.length > 0 && <button type="submit" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>}
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function Turnos() {
   const { puede } = useAuth();
   const escribe = puede('turnos', 'escribir');
@@ -248,6 +326,8 @@ export default function Turnos() {
   const [semana, setSemana] = useState(0); // 0 = esta semana … 3
   const [modalTurno, setModalTurno] = useState(null);
   const [modalRot, setModalRot] = useState(null);
+  const [ausencia, setAusencia] = useState(false);
+  const [diaElegido, setDiaElegido] = useState(() => hoyLocal());
   const [sustituir, setSustituir] = useState(() => {
     const si = new URLSearchParams(window.location.search).get('sustituir') === '1';
     if (si) { try { window.history.replaceState(null, '', '/turnos'); } catch { /* */ } }
@@ -287,7 +367,7 @@ export default function Turnos() {
     </div>
   );
   const hayRot = rotaciones.some((r) => r.activo);
-  const guardado = () => { setModalTurno(null); setModalRot(null); setSustituir(false); cargar(); if (vista === 'historial') api.get('/turnos/historial').then(setHistorial); };
+  const guardado = () => { setModalTurno(null); setModalRot(null); setSustituir(false); setAusencia(false); cargar(); if (vista === 'historial') api.get('/turnos/historial').then(setHistorial); };
 
   const Bloque = ({ fecha, cod, lista }) => {
     if (soloMios && lista.length === 0) return null; // en «mis turnos», solo donde le toca
@@ -319,9 +399,14 @@ export default function Turnos() {
         <p className="tu-regla">🔒 <b>Acceso solo en turno:</b> los patrulleros y jefes de garita pueden usar la app desde 30 min antes de su turno hasta 1 h después. Si alguien cubre un turno o trabaja un día extra, regístrelo aquí y la app se le abre en ese horario. Si alguien entra fuera de turno, le llega un aviso.</p>
       )}
       {escribe && (
-        <button type="button" className="tu-sustituir" onClick={() => setSustituir(true)}>
-          🔄 Sustituir a alguien <small>Alguien no puede venir: elige quién lo cubre</small>
-        </button>
+        <div className="tu-acciones">
+          <button type="button" className="tu-sustituir" onClick={() => setSustituir(true)}>
+            🔄 Sustituir a alguien <small>No viene a un turno: elige quién lo cubre</small>
+          </button>
+          <button type="button" className="tu-sustituir secundario" onClick={() => setAusencia(true)}>
+            🩹 Ausente varios días <small>Accidente, enfermedad o licencia</small>
+          </button>
+        </div>
       )}
       <div className="tu-tabs">
         <button type="button" className={vista === 'calendario' ? 'sel' : ''} onClick={() => setVista('calendario')}>📅 Calendario</button>
@@ -335,15 +420,22 @@ export default function Turnos() {
           {yo && <label className="ag-check"><input type="checkbox" checked={soloMios} onChange={(e) => setSoloMios(e.target.checked)} /> Ver solo mis turnos</label>}
           {hayRot && escribe && sinRotacion.length > 0 && <div className="card tu-falta"><p className="descripcion" style={{ margin: 0 }}>⚠️ {sinRotacion.length === 1 ? 'Falta 1 persona' : `Faltan ${sinRotacion.length} personas`} del equipo sin rotación. <button type="button" className="av-link" onClick={() => setVista('rotaciones')}>Cargarlas →</button></p></div>}
           {!hayRot && escribe && <div className="card"><p className="descripcion" style={{ margin: 0 }}>Aún no hay rotaciones. Ve a <b>🔁 Rotaciones</b> y define el patrón de cada persona: los turnos de las próximas 4 semanas se crearán solos.</p></div>}
-          <Semanas />
-          {!turnos ? <div className="cargando">Cargando…</div> : dias.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay turnos esta semana.</p></div>
+          {!soloMios && (!turnos ? <div className="cargando">Cargando…</div> : (
+            <>
+              <p className="descripcion" style={{ margin: '4px 0 8px' }}>Toca un día para ver quién trabaja de día y de noche, y quién está libre.</p>
+              <CalendarioMes turnos={turnos} hayRot={hayRot} elegido={diaElegido} onElegir={(f) => { setDiaElegido(f); setTimeout(() => document.querySelector('.tc-dia')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }} />
+              <DiaTurnos fecha={diaElegido} escribe={escribe} onCambio={cargar} />
+            </>
+          ))}
+          {soloMios && <Semanas />}
+          {!soloMios ? null : !turnos ? <div className="cargando">Cargando…</div> : dias.length === 0 ? <div className="card"><p className="descripcion" style={{ margin: 0 }}>No hay turnos esta semana.</p></div>
             : dias.map(([f, d]) => (
               <div key={f} className="card tu-dia">
                 <div className="tu-fecha">{f === hoyLocal() ? 'Hoy · ' : ''}{fechaLarga(f)}</div>
                 <div className="tu-bloques"><Bloque fecha={f} cod="D" lista={d.D} /><Bloque fecha={f} cod="N" lista={d.N} /></div>
               </div>
             ))}
-          {dias.length > 2 && <Semanas />}
+          {soloMios && dias.length > 2 && <Semanas />}
         </>
       )}
 
@@ -384,6 +476,7 @@ export default function Turnos() {
         )))}
 
       {modalTurno && <ModalTurno turno={modalTurno} empleados={empleados} alCerrar={() => setModalTurno(null)} alGuardar={guardado} />}
+      {ausencia && escribe && <ModalAusencia empleados={empleados} alCerrar={() => setAusencia(false)} alGuardar={guardado} />}
       {sustituir && escribe && <ModalSustituir turnos={turnos} rotaciones={rotaciones} empleados={empleados} alCerrar={() => setSustituir(false)} alGuardar={guardado} />}
       {modalRot && <ModalRotacion inicial={modalRot} empleados={empleados} alCerrar={() => setModalRot(null)} alGuardar={guardado} />}
     </div>

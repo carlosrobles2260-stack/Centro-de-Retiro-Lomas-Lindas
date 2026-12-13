@@ -87,3 +87,67 @@ test('si el ausente no tiene turno cargado, se agrega el de quien cubre con su p
   assert.equal(t.hora_inicio, '07:00');
   assert.equal(t.origen, 'manual');
 });
+
+// ===== Calendario por día y ausencia de varios días =====
+const hoyRDp = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
+const mas = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+async function llamar(metodo, ruta, cuerpo) {
+  const r = await fetch(`${base}/t${ruta}`, { method: metodo, headers: { 'content-type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  return { estado: r.status, datos: await r.json() };
+}
+
+test('el día muestra quién trabaja y quién está libre y descansado', async () => {
+  const d1 = mas(hoyRDp(), 1);
+  const e = async (n) => (await db.run("INSERT INTO empleados (nombre, departamento, activo) VALUES (?, 'seguridad', 1)", [n])).lastID;
+  const noche0 = await e('Noche Anterior Ficticio');
+  const libre = await e('Libre Ficticio');
+  const trabaja = await e('Trabaja Ficticio');
+  await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado) VALUES (?, ?, 'patrulla', '18:00', '07:00', 'nocturno', 'auto', 'programado')", [noche0, hoyRDp()]);
+  const tid = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado) VALUES (?, ?, 'patrulla', '07:00', '18:00', 'diurno', 'auto', 'programado')", [trabaja, d1])).lastID;
+  const r = await llamar('GET', `/dia?fecha=${d1}`);
+  assert.equal(r.estado, 200, r.datos.error);
+  assert.deepEqual(r.datos.turnos.map((t) => t.empleado_id), [trabaja]);
+  const disp = Object.fromEntries(r.datos.disponibles.map((x) => [x.id, x]));
+  assert.ok(!disp[trabaja]);
+  assert.equal(disp[libre].puede_dia, true);
+  assert.equal(disp[noche0].puede_dia, false);   // salió de la noche a las 7 a. m.
+  assert.equal(disp[noche0].puede_noche, true);
+
+  // Pasar el turno de día a noche desde el calendario.
+  const p = await llamar('PUT', `/${tid}`, { tipo: 'nocturno', motivo: 'Pasado al turno de noche' });
+  assert.equal(p.estado, 200, p.datos.error);
+  assert.equal(p.datos.tipo, 'nocturno');
+  assert.equal(p.datos.hora_inicio, '18:00');
+  // No se puede poner a alguien dos veces en la misma tanda.
+  const t2 = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado) VALUES (?, ?, 'patrulla', '18:00', '07:00', 'nocturno', 'manual', 'programado')", [libre, d1])).lastID;
+  const dup = await llamar('PUT', `/${t2}`, { empleado_id: trabaja, motivo: 'prueba' });
+  assert.equal(dup.estado, 409);
+});
+
+test('ausencia de varios días: la app propone y el supervisor confirma', async () => {
+  const d1 = mas(hoyRDp(), 2); const d2 = mas(hoyRDp(), 3);
+  const e = async (n, puesto) => {
+    const id = (await db.run("INSERT INTO empleados (nombre, departamento, activo) VALUES (?, 'seguridad', 1)", [n])).lastID;
+    if (puesto) await db.run("INSERT INTO rotaciones_turno (empleado_id, puesto, patron, inicio, activo) VALUES (?, ?, 'L', '2027-01-01', 1)", [id, puesto]);
+    return id;
+  };
+  const accidentado = await e('Accidentado Ficticio');
+  const jg = await e('Jefe Libre Ficticio', 'jefe_garita');
+  const t1 = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado) VALUES (?, ?, 'jefe_garita', '07:00', '18:00', 'diurno', 'auto', 'programado')", [accidentado, d1])).lastID;
+  const t2 = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado) VALUES (?, ?, 'jefe_garita', '07:00', '18:00', 'diurno', 'auto', 'programado')", [accidentado, d2])).lastID;
+
+  assert.match((await llamar('GET', `/ausencia?empleado_id=${accidentado}&desde=${d1}&hasta=${mas(hoyRDp(), 40)}`)).datos.error, /4 semanas/);
+  const prop = await llamar('GET', `/ausencia?empleado_id=${accidentado}&desde=${d1}&hasta=${d2}`);
+  assert.equal(prop.estado, 200, prop.datos.error);
+  assert.deepEqual(prop.datos.turnos.map((t) => t.id), [t1, t2]);
+  assert.equal(prop.datos.turnos[0].propuesto_id, jg); // misma función primero
+
+  const ok = await llamar('POST', '/ausencia', { empleado_id: accidentado, desde: d1, hasta: d2, motivo: 'accidente', asignaciones: { [t1]: jg, [t2]: null } });
+  assert.equal(ok.estado, 200, ok.datos.error);
+  assert.deepEqual([ok.datos.cubiertos, ok.datos.sin_cubrir], [1, 1]);
+  const a = await db.get('SELECT empleado_id, estado FROM turnos WHERE id = ?', [t1]);
+  const b = await db.get('SELECT estado, motivo FROM turnos WHERE id = ?', [t2]);
+  assert.equal(a.empleado_id, jg);
+  assert.equal(b.estado, 'cancelado');
+  assert.match(b.motivo, /^SIN CUBRIR/);
+});
