@@ -149,6 +149,10 @@ router.put('/:id', ah(async (req, res) => {
   }
   // La respuesta oficial al residente la escriben el supervisor, la garita y la oficina (no la patrulla).
   const RESPONDEN = ['admin', 'administracion', 'supervisor', 'jefe_garita'];
+  if (String(req.body?.respuesta || '').trim() && actual.origen === 'residente' && !RESPONDEN.includes(req.usuario?.rol)
+    && String(req.body.respuesta).trim() !== String(actual.respuesta || '').trim()) {
+    return res.status(403).json({ error: 'Tu usuario no puede escribir la respuesta al residente: la escriben el supervisor, la garita o la oficina. Deja tu informe en «Nota interna» y ellos responden.' });
+  }
   const respuesta = req.body?.respuesta === undefined || !RESPONDEN.includes(req.usuario?.rol)
     ? actual.respuesta : (String(req.body.respuesta || '').trim().slice(0, 1500) || null);
   const notaInterna = req.body?.nota_interna === undefined ? actual.nota_interna : (String(req.body.nota_interna || '').trim().slice(0, 1500) || null);

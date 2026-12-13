@@ -241,11 +241,18 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
         await subirVideo(id, videosNuevos[k], (pct) => setSubiendo({ n: k + 1, total: videosNuevos.length, pct }));
       }
       setSubiendo(null);
+      // Si se escribió una respuesta al residente y no quedó guardada, decirlo.
+      const escrita = String(datos.respuesta || '').trim();
+      if (!esNuevo && escrita && (r?.respuesta || '') !== escrita) {
+        alert('⚠️ Los cambios se guardaron, pero la respuesta al residente NO quedó guardada. Vuelve a tocar «Editar», revisa el cuadro «💬 Respuesta al residente» y guarda otra vez. Si se repite, avisa a la oficina.');
+      }
       onGuardado();
     } catch (err) {
       setError(err.message);
       setSubiendo(null);
       setGuardando(false);
+      // En el celular el aviso rojo queda al final de la ventana: también en una alerta.
+      alert(`⚠️ No se guardó. ${err.message}`);
     }
   }
 
