@@ -77,3 +77,20 @@ function cuando(f) {
   const dia = diaRDde(f);
   return dia === hoyRD() ? `hoy a las ${horaRD(f)}` : `el ${fechaLarga(dia)} a las ${horaRD(f)}`;
 }
+
+// Día de la visita del invitado: su QR fijo vale solo ese día. Se puede
+// invitar con hasta MAX_DIAS_ANTES de anticipación.
+export const MAX_DIAS_ANTES = 90;
+export function revisarFechaVisita(valor) {
+  if (valor === undefined || valor === null || valor === '') return { valor: hoyRD() };
+  const f = String(valor).slice(0, 10);
+  const d = new Date(`${f}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== f) {
+    return { error: 'No se entendió el día de la visita. Elige «Hoy», «Mañana» u otro día en el calendario.' };
+  }
+  const hoy = hoyRD();
+  if (f < hoy) return { error: 'Ese día ya pasó. Elige «Hoy» o un día que venga.' };
+  const limite = new Date(Date.parse(`${hoy}T12:00:00Z`) + MAX_DIAS_ANTES * 864e5).toISOString().slice(0, 10);
+  if (f > limite) return { error: `Solo se puede invitar con hasta ${MAX_DIAS_ANTES} días de anticipación. Elige un día más cercano; después puedes cambiarlo con «Cambiar día».` };
+  return { valor: f };
+}

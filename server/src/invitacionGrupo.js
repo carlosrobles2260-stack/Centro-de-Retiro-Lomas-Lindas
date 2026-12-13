@@ -47,9 +47,9 @@ setInterval(() => {
 export async function grupoPorToken(token) {
   if (!token || String(token).length > 40) return null;
   return db.get(
-    `SELECT g.*, COALESCE(u.nombre, p.nombre) AS anfitrion
+    `SELECT g.*, COALESCE(g.anfitrion_texto, u.nombre, p.nombre) AS anfitrion
        FROM invitaciones_grupo g
-       JOIN propietarios p ON p.id = g.propietario_id
+       LEFT JOIN propietarios p ON p.id = g.propietario_id
        LEFT JOIN usuarios u ON u.id = g.inquilino_id
       WHERE g.token = ?`,
     [String(token)]
@@ -122,8 +122,10 @@ export async function registrarEnGrupo(token, body, ip) {
   if (g.creado_por) {
     const usados = est.usados + 1 + acompanantes;
     avisar(g.creado_por, {
-      tipo: 'visita', clave: `grupo-reg:${info.lastID}`, enlace: '/?vista=invitados',
-      titulo: `👥 ${n.valor} aceptó tu invitación${acompanantes ? ` (+${acompanantes})` : ''}`,
+      tipo: 'visita', clave: `grupo-reg:${info.lastID}`, enlace: g.propietario_id ? '/?vista=invitados' : '/visitas',
+      titulo: g.propietario_id
+        ? `👥 ${n.valor} aceptó tu invitación${acompanantes ? ` (+${acompanantes})` : ''}`
+        : `👥 ${n.valor} se registró${acompanantes ? ` (+${acompanantes})` : ''} · ${g.anfitrion_texto || 'grupo de la oficina'}`,
       mensaje: `${g.titulo ? `«${g.titulo}» · ` : ''}${usados} de ${g.cupos} cupos · ${fechaLarga(est.dia)}`,
     }).catch(() => {});
   }

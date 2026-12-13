@@ -51,8 +51,10 @@ export async function filasPorton({ dias = 120 } = {}) {
   const dentro = await visitantesDentro(ids);
   const conQuien = await nombresDe(pares.map((p) => p.entrada.entro_con));
   const info = new Map((await db.all(
-    `SELECT v.id, v.nombre, v.documento, v.tipo, v.placa_vehiculo, v.propietario_id, p.nombre AS propietario_nombre, p.propiedad
+    `SELECT v.id, v.nombre, v.documento, v.tipo, v.placa_vehiculo, v.propietario_id, p.nombre AS propietario_nombre, p.propiedad,
+            CASE WHEN v.propietario_id IS NULL THEN ig.anfitrion_texto END AS institucion
        FROM visitantes v LEFT JOIN propietarios p ON p.id = v.propietario_id
+       LEFT JOIN invitaciones_grupo ig ON ig.id = v.grupo_id AND ig.propietario_id IS NULL
       WHERE v.id IN (${enLista(ids)})`,
     ids
   )).map((v) => [Number(v.id), v]));
@@ -84,6 +86,7 @@ export async function filasPorton({ dias = 120 } = {}) {
       placa_vehiculo: e.placa || v.placa_vehiculo || null,
       propietario_nombre: v.propietario_nombre || null,
       propiedad: v.propiedad || null,
+      institucion: v.institucion || null,
       acompanantes: Number(e.acompanantes) || 0,
       acompanantes_dentro: estaDentro ? Number(d.acompanantes) || 0 : 0,
       registrado_por_nombre: null,
@@ -97,11 +100,13 @@ export async function filasPorton({ dias = 120 } = {}) {
 
 // Orden de la lista: día más reciente primero; dentro de cada día, por
 // propietario (los «sin propietario» al final) y la hora más reciente primero.
+// Anfitrión: el propietario o, en un grupo de la oficina, la institución.
+const anfitrionDe = (f) => f.propietario_nombre || f.institucion || null;
 export function ordenarVisitas(filas) {
   return filas.sort((a, b) =>
     String(diaRDde(b.creado_en) || '').localeCompare(String(diaRDde(a.creado_en) || ''))
-    || (a.propietario_nombre ? 0 : 1) - (b.propietario_nombre ? 0 : 1)
-    || String(a.propietario_nombre || '').localeCompare(String(b.propietario_nombre || ''), 'es')
+    || (anfitrionDe(a) ? 0 : 1) - (anfitrionDe(b) ? 0 : 1)
+    || String(anfitrionDe(a) || '').localeCompare(String(anfitrionDe(b) || ''), 'es')
     || ms(b.creado_en) - ms(a.creado_en));
 }
 

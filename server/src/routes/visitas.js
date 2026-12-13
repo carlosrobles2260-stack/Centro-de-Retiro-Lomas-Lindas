@@ -11,6 +11,8 @@ import { diaRDde } from '../acompanantes.js';
 import { invitadosEsperadosHoy } from '../esperados.js';
 import { leerHoraReal } from '../horaReal.js';
 import { revisarEntradaManual, revisarDoble, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
+import { requiereRol } from '../auth.js';
+import { gruposOficina, crearGrupoOficina, cambiarGrupoOficina } from '../grupoOficina.js';
 
 const router = Router();
 
@@ -19,11 +21,13 @@ const SELECT_VISITA = `
          v.nombre AS visitante_nombre, COALESCE(vi.documento, v.documento) AS visitante_documento,
          v.tipo AS visitante_tipo, COALESCE(vi.placa, v.placa_vehiculo) AS placa_vehiculo,
          p.nombre AS propietario_nombre, p.propiedad,
+         CASE WHEN vi.propietario_id IS NULL THEN ig.anfitrion_texto END AS institucion,
          ${SQL.conAlias('u')} AS registrado_por_nombre
   FROM visitas vi
   LEFT JOIN visitantes v   ON v.id = vi.visitante_id
   LEFT JOIN propietarios p ON p.id = vi.propietario_id
   LEFT JOIN usuarios u     ON u.id = vi.registrado_por
+  LEFT JOIN invitaciones_grupo ig ON ig.id = v.grupo_id AND ig.propietario_id IS NULL
 `;
 
 // Aviso al propietario cuando la garita verifica la ENTRADA de la visita
@@ -78,6 +82,22 @@ router.get('/', ah(async (req, res) => {
 // GET /api/visitas/resumen-dia?fecha=aaaa-mm-dd (hoy por defecto)
 // De los visitantes que entraron ese día (Portón + garita): cuántos salieron,
 // quiénes salieron y quiénes siguen dentro.
+// ===== Invitación de grupo desde la oficina (ver grupoOficina.js) =====
+// La crea la administración para una institución (iglesia, escuela…), sin
+// propietario. Ven y cambian: administración y supervisor (y admin).
+const OFICINA = requiereRol('administracion', 'supervisor');
+router.get('/grupos', OFICINA, ah(async (req, res) => {
+  res.json(await gruposOficina());
+}));
+router.post('/grupos', OFICINA, ah(async (req, res) => {
+  const { status, ...r } = await crearGrupoOficina(req.body, req.usuario?.id);
+  res.status(status).json(r.ok ? r : { error: r.error });
+}));
+router.put('/grupos/:id', OFICINA, ah(async (req, res) => {
+  const { status, ...r } = await cambiarGrupoOficina(req.params.id, req.body || {});
+  res.status(status).json(r.ok ? r : { error: r.error });
+}));
+
 router.get('/resumen-dia', ah(async (req, res) => {
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.fecha || '')) ? req.query.fecha : hoy;

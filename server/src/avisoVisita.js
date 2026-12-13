@@ -23,12 +23,25 @@ const horaRD = () => new Date().toLocaleTimeString('es-DO', {
 // viene, se toma de la ficha); clave: evita repetir el aviso del mismo ingreso.
 // reingreso: { acompanantes, salio_a } cuando el invitado vuelve a entrar el
 // mismo día (así el anfitrión se entera si algo no cuadra).
+// Invitado de un grupo de la oficina (sin propietario): se avisa a quien creó
+// el enlace, para que sepa que la institución ya está llegando.
+async function avisarOficina(v, placa, clave) {
+  const g = v.grupo_id ? await db.get('SELECT creado_por, anfitrion_texto, titulo FROM invitaciones_grupo WHERE id = ?', [v.grupo_id]) : null;
+  if (!g?.creado_por) return 0;
+  const ok = await avisar(g.creado_por, {
+    tipo: 'visita', clave, enlace: '/visitas',
+    titulo: `🚪 Llegó ${v.nombre} · ${g.anfitrion_texto || 'grupo de la oficina'}`,
+    mensaje: `${g.titulo ? `«${g.titulo}» · ` : ''}La garita verificó su entrada a las ${horaRD()}${placa ? ` (vehículo ${placa})` : ''}.`,
+  });
+  return ok ? 1 : 0;
+}
+
 export async function avisarLlegadaVisita({ visitante_id, propietario_id = null, placa = null, clave, reingreso = null }) {
   try {
-    const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id, invitado_por FROM visitantes WHERE id = ?', [visitante_id]);
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, inquilino_id, invitado_por, grupo_id FROM visitantes WHERE id = ?', [visitante_id]);
     if (!v || v.tipo === 'familiar') return 0;
     const casa = propietario_id || v.propietario_id;
-    if (!casa) return 0;
+    if (!casa) return avisarOficina(v, placa, clave);
 
     const propietarios = () => db.all("SELECT id FROM usuarios WHERE propietario_id = ? AND rol = 'propietario' AND activo = 1", [casa]);
     let destinatarios;

@@ -896,6 +896,46 @@ await db.exec(`CREATE TABLE IF NOT EXISTS invitaciones_grupo (
   activo         INTEGER NOT NULL DEFAULT 1,
   creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
 )`);
+// Invitación de grupo desde la OFICINA (13-dic-2026): la crea la administración
+// para una institución (p. ej., una iglesia que pide un bautizo en el río), sin
+// propietario. `anfitrion_texto` es el nombre de la institución anfitriona.
+if (!(await tieneColumna('invitaciones_grupo', 'anfitrion_texto'))) {
+  await db.exec('ALTER TABLE invitaciones_grupo ADD COLUMN anfitrion_texto TEXT');
+}
+if (client === 'postgres') {
+  const c = await db.get(
+    "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'invitaciones_grupo' AND column_name = 'propietario_id'"
+  );
+  if (c && c.is_nullable === 'NO') await db.exec('ALTER TABLE invitaciones_grupo ALTER COLUMN propietario_id DROP NOT NULL');
+} else {
+  const c = (await db.all('PRAGMA table_info(invitaciones_grupo)')).find((x) => x.name === 'propietario_id');
+  if (c && Number(c.notnull) === 1) {
+    // SQLite no quita un NOT NULL: se rehace la tabla con los mismos datos. Las
+    // llaves foráneas se apagan para que borrar la vieja no suelte los
+    // visitantes (visitantes.grupo_id apunta a esta tabla por su nombre).
+    await db.exec(`PRAGMA foreign_keys = OFF;
+      BEGIN;
+      CREATE TABLE invitaciones_grupo_nueva (
+        id             ${T.id},
+        propietario_id INTEGER REFERENCES propietarios(id) ON DELETE CASCADE,
+        inquilino_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+        creado_por     INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+        token          TEXT NOT NULL UNIQUE,
+        titulo         TEXT,
+        fecha_visita   TEXT NOT NULL,
+        cupos          INTEGER NOT NULL DEFAULT 10,
+        activo         INTEGER NOT NULL DEFAULT 1,
+        creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora},
+        anfitrion_texto TEXT
+      );
+      INSERT INTO invitaciones_grupo_nueva (id, propietario_id, inquilino_id, creado_por, token, titulo, fecha_visita, cupos, activo, creado_en, anfitrion_texto)
+        SELECT id, propietario_id, inquilino_id, creado_por, token, titulo, fecha_visita, cupos, activo, creado_en, anfitrion_texto FROM invitaciones_grupo;
+      DROP TABLE invitaciones_grupo;
+      ALTER TABLE invitaciones_grupo_nueva RENAME TO invitaciones_grupo;
+      COMMIT;
+      PRAGMA foreign_keys = ON;`);
+  }
+}
 if (!(await tieneColumna('visitantes', 'grupo_id'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN grupo_id INTEGER REFERENCES invitaciones_grupo(id) ON DELETE SET NULL');
 }

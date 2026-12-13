@@ -7,6 +7,7 @@ import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
 import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
 import ResumenDiaVisitas from '../components/ResumenDiaVisitas.jsx';
+import GruposOficina from '../components/GruposOficina.jsx';
 import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
@@ -130,13 +131,14 @@ export default function Visitas() {
   // llegan») o en otro equipo. Así no queda «dentro» alguien que ya salió.
   useRecargaVisitas(() => cargar(true));
   // Secciones: cada día, agrupado por propietario (así viene del servidor).
-  const claveDe = (v) => `${diaDe(v.creado_en)}|${v.propietario_nombre || ''}`;
+  const claveDe = (v) => `${diaDe(v.creado_en)}|${v.propietario_nombre || v.institucion || ''}`;
   const seccion = (i) => {
     const v = filas[i];
     if (i > 0 && claveDe(filas[i - 1]) === claveDe(v)) return null;
     let n = 0;
     for (let j = i; j < filas.length && claveDe(filas[j]) === claveDe(v); j++) n++;
-    const quien = v.propietario_nombre ? `🏠 ${v.propietario_nombre}${v.propiedad ? ` · ${v.propiedad}` : ''}` : 'Sin propietario (servicios)';
+    const quien = v.propietario_nombre ? `🏠 ${v.propietario_nombre}${v.propiedad ? ` · ${v.propiedad}` : ''}`
+      : v.institucion ? `🏛️ ${v.institucion}` : 'Sin propietario (servicios)';
     return `${etiquetaDia(diaDe(v.creado_en))} — ${quien} (${n})`;
   };
   useEffect(() => { setPagina(1); }, [filtroEstado, filtroTipo, buscar]);
@@ -234,6 +236,7 @@ export default function Visitas() {
         </div>
       </div>
 
+      {puedeEliminar && <GruposOficina />}
       <InvitadosEsperados enfocar={verEsperados} />
       <PersonasDentro />
       <ResumenDiaVisitas recarga={recarga} onVer={(estado) => { setFiltroEstado(estado); setBuscar(''); }} />
@@ -281,9 +284,11 @@ export default function Visitas() {
                   {v.placa_vehiculo && <> · 🚗 {v.placa_vehiculo}</>}
                 </div>
                 <div className="inc-meta">
-                  <span>🏠 {v.propietario_nombre
-                    ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
-                    : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>
+                  {v.institucion && !v.propietario_nombre
+                    ? <span>🏛️ {v.institucion} (invitación de grupo de la oficina)</span>
+                    : <span>🏠 {v.propietario_nombre
+                      ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
+                      : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>}
                   {v.motivo && <span>📝 {v.motivo}</span>}
                   {v.entro_con_nombre && <span>🚗 Entró en el carro de {v.entro_con_nombre}</span>}
                   {v.origen === 'porton' && v.entrada_manual && !v.entro_con_nombre && <span>✍️ Entrada anotada a mano (no escaneó)</span>}

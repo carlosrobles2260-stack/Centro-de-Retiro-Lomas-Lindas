@@ -97,9 +97,11 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
   const prop = new Map(props.map((p) => [Number(p.id), p]));
   const idsGrupo = [...new Set(invitados.map((v) => v.grupo_id).filter((x) => x != null))];
   const grupos = idsGrupo.length
-    ? await db.all(`SELECT id, titulo FROM invitaciones_grupo WHERE id IN (${enLista(idsGrupo)})`, idsGrupo)
+    ? await db.all(`SELECT id, titulo, anfitrion_texto, propietario_id FROM invitaciones_grupo WHERE id IN (${enLista(idsGrupo)})`, idsGrupo)
     : [];
   const grupo = new Map(grupos.map((g) => [Number(g.id), g.titulo]));
+  // Grupo de la oficina (sin propietario): el anfitrión es la institución.
+  const institucion = new Map(grupos.filter((g) => g.propietario_id == null && g.anfitrion_texto).map((g) => [Number(g.id), g.anfitrion_texto]));
 
   const base = (v) => {
     const p = prop.get(Number(v.propietario_id));
@@ -108,7 +110,8 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
       propietario_id: v.propietario_id == null ? null : Number(v.propietario_id),
       nombre: v.nombre,
       cedula: ocultarDocumento(v.documento),
-      propietario_nombre: p?.nombre || null,
+      propietario_nombre: p?.nombre || (v.grupo_id != null ? institucion.get(Number(v.grupo_id)) : null) || null,
+      institucion: !p && v.grupo_id != null ? institucion.get(Number(v.grupo_id)) || null : null,
       propiedad: p?.propiedad || null,
       placa: v.placa_vehiculo || null,
     };

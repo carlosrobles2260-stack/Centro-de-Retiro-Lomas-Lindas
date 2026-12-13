@@ -42,8 +42,15 @@ export async function personasDentro({ propietarioId = null } = {}) {
   const sueltos = await acompanantesSueltos(vis);
   const idsVis = [...new Set([...vis.keys(), ...sueltos.map((x) => x.visitante_id)])];
   const datosVis = idsVis.length
-    ? await db.all(`SELECT id, nombre, tipo, propietario_id, placa_vehiculo FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
+    ? await db.all(`SELECT id, nombre, tipo, propietario_id, placa_vehiculo, grupo_id FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
     : [];
+  // Invitados de un grupo de la oficina (sin propietario): se agrupan con el
+  // nombre de la institución (p. ej., la iglesia del bautizo).
+  const idsGrupo = [...new Set(datosVis.filter((v) => v.propietario_id == null && v.grupo_id != null).map((v) => Number(v.grupo_id)))];
+  const institucion = new Map(idsGrupo.length
+    ? (await db.all(`SELECT id, anfitrion_texto FROM invitaciones_grupo WHERE propietario_id IS NULL AND id IN (${enLista(idsGrupo)})`, idsGrupo))
+      .filter((g) => g.anfitrion_texto).map((g) => [Number(g.id), g.anfitrion_texto])
+    : []);
 
   // ---- Empleados del propietario (Portón y garita: gana el movimiento más reciente) ----
   const emp = new Map(); // empleado_id -> { direccion, fecha, dependientes }
@@ -69,17 +76,17 @@ export async function personasDentro({ propietarioId = null } = {}) {
 
   // ---- Agrupar por propietario ----
   const grupos = new Map();
-  const grupo = (pid) => {
-    const k = pid == null ? 'sin' : Number(pid);
+  const grupo = (pid, inst = null) => {
+    const k = pid != null ? Number(pid) : inst ? `inst:${inst}` : 'sin';
     if (!grupos.has(k)) {
-      grupos.set(k, { propietario_id: pid == null ? null : Number(pid), invitados: 0, acompanantes: 0, familiares: 0, servicio: 0, empleados: 0, dependientes: 0, total: 0, personas: [] });
+      grupos.set(k, { clave: String(k), institucion: pid == null ? inst : null, propietario_id: pid == null ? null : Number(pid), invitados: 0, acompanantes: 0, familiares: 0, servicio: 0, empleados: 0, dependientes: 0, total: 0, personas: [] });
     }
     return grupos.get(k);
   };
   for (const x of sueltos) {
     const v = datosVis.find((d) => Number(d.id) === x.visitante_id);
     if (!v) continue;
-    const g = grupo(v.propietario_id);
+    const g = grupo(v.propietario_id, institucion.get(Number(v.grupo_id)) || null);
     g.acompanantes += x.cantidad;
     g.total += x.cantidad;
     g.personas.push({ tipo: 'sueltos', visitante_id: x.visitante_id, nombre: v.nombre, cantidad: x.cantidad, desde: x.desde });
@@ -87,7 +94,8 @@ export async function personasDentro({ propietarioId = null } = {}) {
   for (const v of datosVis) {
     const info = vis.get(Number(v.id));
     if (!info) continue; // solo quedan sus acompañantes (ver arriba)
-    const g = grupo(info.propietario_id ?? v.propietario_id);
+    const pid = info.propietario_id ?? v.propietario_id;
+    const g = grupo(pid, pid == null ? institucion.get(Number(v.grupo_id)) || null : null);
     const clase = v.tipo === 'familiar' ? 'familiares' : v.tipo === 'servicio' ? 'servicio' : 'invitados';
     g[clase] += 1;
     g.acompanantes += info.acompanantes;
@@ -116,7 +124,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
   const porId = new Map(props.map((p) => [Number(p.id), p]));
   for (const g of lista) {
     const p = porId.get(g.propietario_id);
-    g.propietario_nombre = p?.nombre || null;
+    g.propietario_nombre = p?.nombre || g.institucion || null;
     g.propiedad = p?.propiedad || null;
     // Por nombre (como las demás listas de invitados).
     g.personas.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));

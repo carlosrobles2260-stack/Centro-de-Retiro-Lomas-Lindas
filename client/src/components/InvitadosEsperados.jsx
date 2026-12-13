@@ -12,8 +12,9 @@ const personasDe = (p) => 1 + (Number(p.acompanantes) || 0);
 function agrupar(personas) {
   const grupos = new Map();
   for (const p of personas) {
-    const k = p.propietario_id == null ? 'sin' : String(p.propietario_id);
-    if (!grupos.has(k)) grupos.set(k, { clave: k, nombre: p.propietario_nombre, propiedad: p.propiedad, total: 0, conNombre: [], sinNombre: [] });
+    // Grupo de la oficina (iglesia, escuela…): aparte, con el nombre de la institución.
+    const k = p.propietario_id != null ? String(p.propietario_id) : p.institucion ? `inst:${p.institucion}` : 'sin';
+    if (!grupos.has(k)) grupos.set(k, { clave: k, nombre: p.propietario_nombre, institucion: p.institucion || null, propiedad: p.propiedad, total: 0, conNombre: [], sinNombre: [] });
     const g = grupos.get(k);
     g.total += personasDe(p);
     (p.nombre ? g.conNombre : g.sinNombre).push(p);
@@ -95,7 +96,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
               <details key={g.clave} className="dentro-grupo" open={grupos.length === 1 || palabras.length > 0}>
                 <summary>
                   <span className="dentro-prop">
-                    <strong>{g.nombre || 'Sin propietario'}</strong>
+                    <strong>{g.institucion ? `🏛️ ${g.institucion}` : g.nombre || 'Sin propietario'}</strong>
                     {g.propiedad && <span className="dentro-suave"> · {g.propiedad}</span>}
                     <span className="dentro-desglose">{desglose(g)}</span>
                   </span>

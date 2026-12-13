@@ -2016,3 +2016,28 @@ p.aviso-duplicado { margin-top: 6px; }
 .modal.ph-modal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .yd-opcion input[type=radio] { width: auto; flex: 0 0 auto; margin: 3px 0 0; }
 .yd-opcion span { flex: 1; }
+
+/* Invitaciones de grupo de la oficina (GruposOficina.jsx) */
+.go-caja { padding: 0; margin-bottom: 14px; overflow: hidden; }
+.go-titulo { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: none; color: inherit; border: 0; padding: 14px 16px; text-align: left; font-size: 15px; cursor: pointer; }
+.go-titulo small { color: var(--texto-suave, #5d6b63); font-weight: 400; }
+.go-resumen { font-size: 13px; color: var(--texto-suave, #5d6b63); white-space: nowrap; }
+.go-cuerpo { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.go-sub { color: var(--texto-suave, #5d6b63); font-size: 14px; margin: 0; }
+.go-form { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--borde, #dbe5df); border-radius: 12px; padding: 12px; }
+.go-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.go-item { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.go-recien { outline: 2px solid var(--verde, #2f6e4f); }
+.go-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.go-cab strong { overflow-wrap: anywhere; }
+.go-listo { color: var(--verde, #2f6e4f); font-weight: 700; font-size: 14px; margin: 0; }
+.go-personas summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.go-personas ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.go-personas li { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px;
+  border-bottom: 1px solid var(--borde, #dbe5df); padding-bottom: 6px; }
+.go-personas li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.go-botones { flex-wrap: wrap; }
+.go-pasadas summary { cursor: pointer; color: var(--texto-suave, #5d6b63); font-size: 14px; margin-bottom: 8px; }
+.go-pasadas .go-item { margin-bottom: 10px; }
+.go-caja button.go-titulo, .go-caja button.go-titulo:hover { background: transparent; color: inherit; box-shadow: none; border-radius: 0; width: 100%; font-weight: 400; }

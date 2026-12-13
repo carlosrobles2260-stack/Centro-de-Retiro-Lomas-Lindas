@@ -113,10 +113,10 @@ export default function PersonasDentro() {
           {gruposVisibles.map((g) => {
             const viejo = g.personas.some((p) => ms(p.desde) > 0 && Date.now() - ms(p.desde) > UN_DIA);
             return (
-              <details key={g.propietario_id ?? 'sin'} className="dentro-grupo" open={palabras.length > 0}>
+              <details key={g.clave ?? g.propietario_id ?? 'sin'} className="dentro-grupo" open={palabras.length > 0}>
                 <summary>
                   <span className="dentro-prop">
-                    <strong>{g.propietario_nombre || 'Sin propietario (servicio / áreas comunes)'}</strong>
+                    <strong>{g.institucion ? `🏛️ ${g.institucion}` : g.propietario_nombre || 'Sin propietario (servicio / áreas comunes)'}</strong>
                     {g.propiedad && <span className="dentro-suave"> · {g.propiedad}</span>}
                     <span className="dentro-desglose">{desglose(g)}{g.vehiculos > 0 && ` · 🚗 ${plural(g.vehiculos, 'vehículo', 'vehículos')}`}{viejo && <span className="dentro-viejo"> · ⚠ alguien lleva más de un día dentro</span>}</span>
                   </span>
