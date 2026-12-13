@@ -36,6 +36,7 @@ import ControlAcceso from './pages/ControlAcceso.jsx';
 import Porton from './pages/Porton.jsx';
 import Turnos from './pages/Turnos.jsx';
 import Elecciones from './pages/Elecciones.jsx';
+import Comentarios from './pages/Comentarios.jsx';
 import Capacitacion from './pages/Capacitacion.jsx';
 import Directiva from './pages/Directiva.jsx';
 import Permisos from './pages/Permisos.jsx';
@@ -95,6 +96,7 @@ export default function App() {
         <Route path="/control-acceso" element={<ControlAcceso />} />
         <Route path="/turnos" element={<Turnos />} />
         <Route path="/elecciones" element={<Elecciones />} />
+        <Route path="/comentarios" element={<Comentarios />} />
         <Route path="/capacitacion" element={<Capacitacion />} />
         <Route path="/directiva" element={<Directiva />} />
         <Route path="/agenda" element={<AgendaPagina />} />

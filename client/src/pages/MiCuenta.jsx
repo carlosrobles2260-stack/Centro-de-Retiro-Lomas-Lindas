@@ -32,6 +32,7 @@ import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limit
 import { puedeSinInternet, ventanaActual, qrDeVentana, leerGuardado, guardar } from '../lib/paseSinInternet.js';
 import { confirmarSalida } from '../lib/salir.js';
 import TelefonoInvitado from '../components/TelefonoInvitado.jsx';
+import RegistroComentarios from '../components/RegistroComentarios.jsx';
 import FiltroPeriodo, { CalendarioPeriodo, tocarDiaPeriodo, rangoRapido, textoPeriodo, enPeriodo, aISO } from '../components/FiltroPeriodo.jsx';
 
 const PUESTO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
@@ -1474,6 +1475,7 @@ function MiCuentaInterno() {
             {vista === 'normativas' && (docsNormativas.length
               ? <NormativasVista docs={docsNormativas} fundamentos={datos.fundamentos} />
               : <Vacio texto="Aún no hay normativas publicadas." />)}
+            {vista === 'comentarios' && <RegistroComentarios />}
             {vista === 'informes' && <ContenidoCategoria docs={docsCat('informes')} vacioTexto="Aún no hay informes publicados. Aquí aparecerán la rendición de cuentas y los estados de ingresos y gastos de la asociación." />}
             {vista === 'historia' && <ContenidoCategoria docs={docsCat('historia')} vacioTexto="El administrador aún no ha publicado la historia y evolución del proyecto." />}
             {vista === 'contactos' && <ContenidoCategoria lineas docs={docsCat('contactos')} vacioTexto="Aún no hay contactos de interés publicados." />}

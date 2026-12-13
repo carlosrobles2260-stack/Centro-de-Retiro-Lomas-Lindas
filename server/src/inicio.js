@@ -44,6 +44,8 @@ export async function ocultasDe(usuario) {
     ocultas.add('empleados');
   }
   if (!(await n("SELECT COUNT(*) AS n FROM directiva WHERE tipo = 'directiva'"))) ocultas.add('directiva');
+  // Registro de comentarios: solo las cuentas marcadas «miembro de la Directiva».
+  if (!usuario.miembro_directiva) ocultas.add('comentarios');
   return ocultas;
 }
 

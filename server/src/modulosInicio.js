@@ -71,6 +71,7 @@ export const MODULOS_INICIO = [
   // Normativa y gobernanza
   { clave: 'documentos', t: 'Normas y reglamentos', i: '📜', a: '/documentos', grupo: 'Normativa y gobernanza', permiso: 'documentos', roles: FINANZAS },
   // La Directiva y la Presidencia son parte interesada: no ven padrón ni votos.
+  { clave: 'comentarios', t: 'Registro de comentarios', corto: 'Comentarios', i: '🗣️', a: '/comentarios', grupo: 'Normativa y gobernanza', permiso: null, roles: ['presidente', 'directiva'], sub: 'Solo la Directiva' },
   { clave: 'elecciones', t: 'Elecciones de la Directiva', corto: 'Elecciones', i: '🗳️', a: '/elecciones', grupo: 'Normativa y gobernanza', permiso: 'elecciones', roles: ['administracion'] },
   // Personal
   { clave: 'empleados', t: 'Empleados', i: '👷', a: '/empleados', grupo: 'Personal', permiso: 'empleados', roles: ['administracion'], contador: true },
@@ -118,6 +119,7 @@ export const MODULOS_RESIDENTE = [
   { clave: 'actividades', t: 'Actividades realizadas', corto: 'Fotos de actividades', i: '📸', vista: true, grupo: 'Comunidad', roles: AMBOS },
   { clave: 'proveedores', t: 'Comida y servicios (proveedores)', corto: 'Comida y servicios', i: '🍕', vista: true, grupo: 'Comunidad', roles: AMBOS },
   { clave: 'directiva', t: 'Junta Directiva', i: '🏛️', grupo: 'Comunidad', roles: AMBOS, cond: 'directiva' },
+  { clave: 'comentarios', t: 'Registro de comentarios', corto: 'Comentarios', i: '🗣️', vista: true, grupo: 'Comunidad', roles: AMBOS, cond: 'miembro_directiva', sub: 'Solo la Directiva' },
   { clave: 'normativas', t: 'Normativas', i: '📜', vista: true, grupo: 'Comunidad', roles: AMBOS },
   { clave: 'informes', t: 'Informes y finanzas', i: '📊', vista: true, grupo: 'Comunidad', roles: AMBOS },
   { clave: 'historia', t: 'Nuestra historia', i: '📖', vista: true, grupo: 'Comunidad', roles: AMBOS },

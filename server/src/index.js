@@ -17,6 +17,7 @@ import facturasRoutes from './routes/facturas.js';
 import gastosRoutes from './routes/gastos.js';
 import dashboardRoutes from './routes/dashboard.js';
 import inicioRoutes from './routes/inicio.js';
+import comentariosRoutes from './routes/comentarios.js';
 import { sembrarInicioDefecto } from './inicio.js';
 import reportesRoutes from './routes/reportes.js';
 import bancosRoutes from './routes/bancos.js';
@@ -61,6 +62,10 @@ import { UPLOADS_DIR } from './fotos.js';
 
 // Nombre del puesto en la credencial del empleado de un propietario.
 const PUESTOS_EMPLEADO = { domestica: 'Empleada doméstica', encargado: 'Encargado', jardinero: 'Jardinero', cuidador: 'Cuidador', motorista: 'Motorista', otro: 'Otro' };
+// Las capturas del registro de comentarios (y cualquier otro archivo privado)
+// NO se sirven al público: se ven solo por su ruta con sesión (p. ej.
+// /api/comentarios/:id/captura). Va antes de servir /uploads.
+app.use('/uploads/privado', (_req, res) => res.status(404).end());
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, servicio: 'ERP Lomas Lindas' }));
@@ -285,6 +290,7 @@ app.use('/api/telegram', telegramRoutes);
 app.use('/api/permisos', requiereAuth, permisosRoutes);
 app.use('/api/dashboard', requiereAuth, permite('panel'), dashboardRoutes);
 app.use('/api/inicio', requiereAuth, inicioRoutes);
+app.use('/api/comentarios', requiereAuth, comentariosRoutes);
 app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
 app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
 app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);

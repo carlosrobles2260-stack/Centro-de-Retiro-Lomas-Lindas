@@ -623,6 +623,35 @@ CREATE TABLE IF NOT EXISTS traspasos_cargo (
   hecho_por_nombre  TEXT,
   hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
+
+-- Registro de comentarios de los propietarios (pedido de Henry García, solo
+-- la Directiva). Lo anotado NO se cambia: los errores se corrigen con notas.
+-- Solo el administrador puede borrar, dejando el motivo (queda guardado).
+CREATE TABLE IF NOT EXISTS comentarios_registro (
+  id                   ${T.id},
+  propietario_id       INTEGER,
+  autor_texto          TEXT,
+  medio                TEXT NOT NULL,
+  medio_detalle        TEXT,
+  fecha_comentario     TEXT NOT NULL,
+  texto                TEXT NOT NULL,
+  captura              TEXT,
+  anotado_por          INTEGER,
+  anotado_por_nombre   TEXT,
+  creado_en            ${T.ts} NOT NULL DEFAULT ${T.ahora},
+  eliminado_en         TEXT,
+  eliminado_por_nombre TEXT,
+  motivo_eliminacion   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS comentarios_notas (
+  id                 ${T.id},
+  comentario_id      INTEGER NOT NULL,
+  texto              TEXT NOT NULL,
+  anotado_por        INTEGER,
+  anotado_por_nombre TEXT,
+  creado_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
 `;
 
 // Crea el esquema (idempotente).
