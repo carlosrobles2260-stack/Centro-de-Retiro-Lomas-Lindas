@@ -7,7 +7,7 @@
 //   empleados del propietario (accesos_empleado, con sus dependientes).
 // Una misma persona nunca se cuenta dos veces aunque figure en las dos vías.
 import db from './db.js';
-import { saldosRecientes } from './acompanantes.js';
+import { saldosRecientes, horaRD, diaRDde } from './acompanantes.js';
 
 // Fecha → milisegundos (SQLite guarda «AAAA-MM-DD HH:MM:SS» en UTC; Postgres da Date).
 export function ms(f) {
@@ -224,4 +224,26 @@ export async function invitadosMovimientos(ids) {
 // Para el portal del propietario: ¿qué invitados suyos están dentro y con cuántos?
 export async function invitadosDentro(ids) {
   return visitantesDentro(ids);
+}
+
+// Antes de borrar una invitación o un familiar: si la persona (o alguno de sus
+// acompañantes) sigue dentro, no se borra. Si se borrara, desaparecería del
+// control de la garita aunque siga en el residencial.
+// `para`: 'propietario' (portal) o 'oficina' (ERP). → mensaje con la solución, o null.
+export async function bloqueoBorrarDentro(visitanteId, para = 'oficina') {
+  const id = Number(visitanteId);
+  const v = await db.get('SELECT nombre, tipo FROM visitantes WHERE id = ?', [id]);
+  if (!v) return null;
+  const dentro = (await visitantesDentro([id])).get(id);
+  const sueltos = dentro ? 0 : ((await saldosRecientes()).get(id)?.saldo || 0);
+  if (!dentro && !(sueltos > 0)) return null;
+  const nombre = v.nombre || (v.tipo === 'familiar' ? 'Este familiar' : 'Este invitado');
+  const cuando = dentro?.desde ? `${diaRDde(dentro.desde) === diaRDde(new Date()) ? 'hoy' : `el ${new Date(ms(dentro.desde)).toLocaleDateString('es-DO', { timeZone: 'America/Santo_Domingo', day: 'numeric', month: 'short' })}`} a las ${horaRD(dentro.desde)}` : '';
+  const quien = dentro
+    ? `${nombre} está dentro del residencial${cuando ? ` (entró ${cuando})` : ''}${dentro.acompanantes > 0 ? ` con ${dentro.acompanantes} ${dentro.acompanantes === 1 ? 'acompañante' : 'acompañantes'}` : ''}`
+    : `${sueltos === 1 ? 'Un acompañante' : `${sueltos} acompañantes`} de ${nombre} ${sueltos === 1 ? 'sigue' : 'siguen'} dentro del residencial`;
+  const solucion = para === 'propietario'
+    ? 'Si ya se fue, avisa a la garita para que registre su salida y luego podrás borrar la invitación. Si sigue dentro, bórrala cuando salga.'
+    : 'Si ya se fue, registra primero su salida en Visitas → «👥 Personas dentro ahora» → «Marcar salida» (puedes poner la hora real) y luego borra la ficha.';
+  return `${quien}. Si se borra ahora, desaparecería del control de la garita. ${solucion}`;
 }

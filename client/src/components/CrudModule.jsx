@@ -214,7 +214,9 @@ export default function CrudModule({
 
   async function eliminar(fila) {
     if (!confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')) return;
-    await api.del(`${endpoint}/${fila.id}`);
+    // Si el servidor no lo permite (p. ej., la persona sigue dentro), se dice por qué.
+    try { await api.del(`${endpoint}/${fila.id}`); }
+    catch (e) { alert(e.message); }
     cargar();
   }
 

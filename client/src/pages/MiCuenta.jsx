@@ -508,7 +508,7 @@ function AutorizarInvitado() {
   async function eliminar(id, nombre) {
     const quien = nombre ? `de ${nombre}` : 'de esta invitación (aún sin nombre)';
     if (!confirm(`¿Quitar la autorización ${quien}? Ya no podrá entrar con esa credencial.`)) return;
-    try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); }
+    try { await api.del(`/mi-cuenta/invitados/${id}`); cargar(); } catch (e) { setError(e.message); alert(e.message); }
   }
   // En el celular se usa el menú «Compartir» (al enviar vuelve al portal); en la
   // computadora, wa.me (con teléfono abre directo el chat de esa persona).
@@ -765,7 +765,7 @@ function NucleoFamiliar() {
   }
   async function eliminar(id, nombre) {
     if (!confirm(`¿Quitar a ${nombre || 'este familiar'}? Perderá su credencial de acceso.`)) return;
-    try { await api.del(`/mi-cuenta/familia/${id}`); cargar(); } catch (e) { setError(e.message); }
+    try { await api.del(`/mi-cuenta/familia/${id}`); cargar(); } catch (e) { setError(e.message); alert(e.message); }
   }
   function compartir(nombre, codigo, telefono = '') {
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas. Preséntala en la entrada: ${credUrl(codigo)}`;

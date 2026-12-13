@@ -5,6 +5,7 @@ import { crearCrud } from '../crud.js';
 import { enviarEmail } from '../notificaciones.js';
 import { emailCredencialHTML, logoBuffer } from '../credencial.js';
 import { SOLO_DEL_PROPIETARIO, SOLO_PROPIETARIO_CREA } from '../reglasInvitacion.js';
+import { bloqueoBorrarDentro } from '../presencia.js';
 
 const router = Router();
 
@@ -87,6 +88,13 @@ router.put('/:id', ah(async (req, res, next) => {
       && String(req.body.propietario_id ?? '') !== String(v.propietario_id ?? '')) {
     return res.status(403).json({ error: 'El propietario de un invitado o familiar no se cambia desde aquí: lo invitó ese propietario. Si lo invita otra persona, que esa persona le envíe su propia invitación desde su cuenta.' });
   }
+  next();
+}));
+
+// No se borra a quien sigue dentro: desaparecería del control de la garita.
+router.delete('/:id', ah(async (req, res, next) => {
+  const bloqueo = await bloqueoBorrarDentro(req.params.id, 'oficina');
+  if (bloqueo) return res.status(409).json({ error: bloqueo });
   next();
 }));
 

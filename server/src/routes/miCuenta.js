@@ -3,7 +3,7 @@ import db, { generarCodigo, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
-import { invitadosDentro, invitadosMovimientos, ms } from '../presencia.js';
+import { invitadosDentro, invitadosMovimientos, ms, bloqueoBorrarDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { NOMBRE_PENDIENTE, normalizarNombre, normalizarParaQuien } from '../datosInvitado.js';
@@ -265,10 +265,22 @@ router.put('/invitaciones-grupo/:id', requiereRol('propietario', 'inquilino'), a
   res.json({ ok: true, cupos, activo });
 }));
 
+// Antes de borrar: solo se mira si es suyo (si no, el DELETE da el 404 de siempre)
+// y si sigue dentro del residencial (ver presencia.js).
+async function bloqueoDeLosSuyos(req, propId, tipo) {
+  const v = await db.get(
+    'SELECT id FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = ?' + deQuien(req).sql,
+    [req.params.id, propId, tipo, ...deQuien(req).params]
+  );
+  return v ? bloqueoBorrarDentro(v.id, 'propietario') : null;
+}
+
 // DELETE /api/mi-cuenta/invitados/:id -> el propietario revoca una credencial suya.
 router.delete('/invitados/:id', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const bloqueo = await bloqueoDeLosSuyos(req, propId, 'invitado');
+  if (bloqueo) return res.status(409).json({ error: bloqueo });
   const info = await db.run(
     "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'" + deQuien(req).sql,
     [req.params.id, propId, ...deQuien(req).params]
@@ -388,6 +400,8 @@ router.post('/familia', requiereRol('propietario', 'inquilino'), ah(async (req, 
 router.delete('/familia/:id', requiereRol('propietario', 'inquilino'), ah(async (req, res) => {
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
+  const bloqueo = await bloqueoDeLosSuyos(req, propId, 'familiar');
+  if (bloqueo) return res.status(409).json({ error: bloqueo });
   const info = await db.run(
     "DELETE FROM visitantes WHERE id = ? AND propietario_id = ? AND tipo = 'familiar'" + deQuien(req).sql,
     [req.params.id, propId, ...deQuien(req).params]
