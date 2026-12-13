@@ -2004,7 +2004,7 @@ p.aviso-duplicado { margin-top: 6px; }
 .ph-nota { font-size: 14px; color: var(--texto-suave, #5d6b63); margin: 8px 0 0; }
 @media (max-width: 560px) { .modal.ph-modal { border-radius: 16px; } }
 /* «Ya está dentro» (v190). */
-.yd-boton { display: inline-block; margin-top: 4px; font-size: 15px; }
+.yd-boton { display: inline-block; margin-top: 6px; font-size: 15px; padding: 7px 14px; }
 .yd-opciones { display: grid; gap: 8px; }
 .yd-opcion { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--borde, #ddd6c8); border-radius: 10px; padding: 10px; cursor: pointer; }
 .yd-opcion.sel { border-color: var(--verde, #2f6b4f); background: #eaf4ec; }

@@ -118,7 +118,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
                         {!p.datos_completos && <span className="esperados-falta">{p.cedula || p.grupo ? ' · ' : ''}⏳ falta su cédula o vehículo</span>}
                       </div>
                       {anota && p.via === 'invitacion' && (
-                        <button type="button" className="enlace yd-boton" onClick={() => setYaDentro(p)}>✅ Ya está dentro</button>
+                        <button type="button" className="secundario yd-boton" onClick={() => setYaDentro(p)}>🚪 Marcar que ya entró</button>
                       )}
                     </li>
                   ))}
@@ -138,7 +138,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
       <p className="dentro-nota">
         El total cuenta también a los acompañantes. Al escanear su QR en el Portón (o registrarlo en la garita), el invitado sale de esta lista.
         {faltan > 0 && ` ${plural(faltan, 'invitado no ha', 'invitados no han')} completado sus datos: al llegar, pídele que abra su enlace y los complete, o anótalos en Registro de visitas.`}
-        {anota && ' ¿Alguien ya está dentro y sigue aquí (entró en el carro de otro invitado, o sin sistema)? Toca «✅ Ya está dentro» junto a su nombre.'}
+        {anota && ' ¿Alguien ya está dentro y sigue aquí (entró en el carro de otro invitado, o sin sistema)? Toca «🚪 Marcar que ya entró» junto a su nombre.'}
       </p>
       {yaDentro && <YaDentro persona={yaDentro} onCerrar={() => setYaDentro(null)} onListo={() => { setYaDentro(null); avisarCambioVisitas(); }} />}
     </section>
