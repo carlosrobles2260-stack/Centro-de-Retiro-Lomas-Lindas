@@ -10,6 +10,7 @@ import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { guardarImagenBase64, guardarVideo, leerGps } from '../fotos.js';
 import { avisar } from '../alertas.js';
+import { leerPerimetro, distanciaFuera, textoDistancia } from '../perimetro.js';
 
 const router = Router();
 const RESIDENTE = requiereRol('propietario', 'inquilino');
@@ -26,6 +27,10 @@ router.get('/', RESIDENTE, ah(async (req, res) => {
   res.json({ denuncias: lista.map((i) => ({ ...i, fotos: fotosDe(i), videos: videosDe(i), foto: undefined, fotos_extra: undefined })), tipos });
 }));
 
+// GET /api/denuncias/perimetro -> contorno del residencial, para avisar en el
+// formulario si la ubicación queda fuera (el servidor es quien decide).
+router.get('/perimetro', RESIDENTE, ah(async (req, res) => res.json({ puntos: await leerPerimetro() })));
+
 router.post('/', RESIDENTE, ah(async (req, res) => {
   const b = req.body || {};
   const descripcion = String(b.descripcion || '').trim().slice(0, 3000);
@@ -34,6 +39,15 @@ router.post('/', RESIDENTE, ah(async (req, res) => {
   const urgente = !!b.urgente;
   const fotos = (Array.isArray(b.fotos_base64) ? b.fotos_base64 : []).slice(0, 6).map((f) => guardarImagenBase64(f)).filter(Boolean);
   const gps = leerGps(b.gps);
+  // Solo se denuncia lo que pasa dentro de Lomas Lindas.
+  const fuera = distanciaFuera(await leerPerimetro(), gps);
+  if (fuera != null) {
+    return res.status(400).json({
+      error: `La ubicación que adjuntaste está a unos ${textoDistancia(fuera)} de Lomas Lindas. Solo se reciben denuncias de lo que pasa dentro del residencial. ` +
+        'Si estás en Lomas Lindas, toca «Actualizar» con el GPS encendido. Si no estás allí, toca «Quitar» y escribe en qué solar o calle está pasando. ' +
+        'Si es fuera del residencial, llama al 911.',
+    });
+  }
   const prop = req.usuario.propietario_id ? await db.get('SELECT propiedad FROM propietarios WHERE id = ?', [req.usuario.propietario_id]) : null;
   const info = await db.run(
     `INSERT INTO incidentes (tipo, descripcion, ubicacion, norma, gravedad, estado, reportado_por, involucrado, origen, foto, fotos_extra, lat, lng, precision_m)

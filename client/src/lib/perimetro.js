@@ -16,3 +16,15 @@ export function ubicarEnPerimetro(perimetro, lat, lng) {
   }
   return { dentro, distancia_m: dentro ? 0 : Math.round(borde) };
 }
+
+// Denuncias e incidentes: margen en el borde entre 30 y 100 m según la
+// precisión del GPS (igual que el servidor).
+export const textoDistancia = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km` : `${m} m`);
+export function revisarResidencial(perimetro, v) {
+  if (!v || !perimetro || perimetro.length < 3) return null;
+  const r = ubicarEnPerimetro(perimetro, v.lat, v.lng);
+  const tolerancia = Math.min(100, Math.max(30, v.precision ?? 30));
+  return r.dentro || r.distancia_m <= tolerancia
+    ? { ok: true, texto: '✅ Dentro de Lomas Lindas.' }
+    : { ok: false, distancia_m: r.distancia_m, texto: `⚠️ Esta ubicación está a unos ${textoDistancia(r.distancia_m)} de Lomas Lindas.` };
+}

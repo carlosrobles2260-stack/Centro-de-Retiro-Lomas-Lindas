@@ -62,6 +62,19 @@ export function ubicarEnPerimetro(perimetro, lat, lng) {
   return { dentro, distancia_m: dentro ? 0 : Math.round(borde) };
 }
 
+// Denuncias e incidentes: lo que pasa tiene que estar dentro de Lomas Lindas.
+// Margen en el borde por el error del GPS: entre 30 y 100 m según la precisión.
+export const toleranciaIncidente = (precision) => Math.min(100, Math.max(TOLERANCIA_MAX_M, precision ?? TOLERANCIA_MAX_M));
+export const textoDistancia = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km` : `${m} m`);
+
+// → null si está dentro (o aún no hay perímetro dibujado); si está fuera, los
+// metros que hay hasta el límite del residencial.
+export function distanciaFuera(perimetro, gps) {
+  if (!gps || perimetro.length < 3) return null;
+  const r = ubicarEnPerimetro(perimetro, gps.lat, gps.lng);
+  return !r.dentro && r.distancia_m > toleranciaIncidente(gps.precision) ? r.distancia_m : null;
+}
+
 // Revisa la ubicación de una ronda. → { ok, error?, ubicacion? }
 export async function revisarUbicacionRonda(u) {
   const lat = Number(u?.lat); const lng = Number(u?.lng);

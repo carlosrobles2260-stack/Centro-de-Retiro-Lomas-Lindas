@@ -8,12 +8,24 @@ import express from 'express';
 import { enviarEmail } from '../notificaciones.js';
 import { responderLista } from '../paginar.js';
 import { ocultarDenunciante } from '../denunciante.js';
+import { leerPerimetro, distanciaFuera, textoDistancia } from '../perimetro.js';
 
 const router = Router();
 
 // Fotos adicionales: arreglo JSON en fotos_extra (la principal sigue en 'foto').
 function leerExtras(txt) { try { const a = JSON.parse(txt || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
 function guardarVarias(lista) { return (Array.isArray(lista) ? lista : []).map((b) => guardarImagenBase64(b)).filter(Boolean); }
+
+// Los incidentes y denuncias son de lo que pasa dentro de Lomas Lindas.
+const gpsDe = (i) => (i?.lat != null ? { lat: Number(i.lat), lng: Number(i.lng), precision: i.precision_m == null ? null : Number(i.precision_m) } : null);
+const errorFuera = (m) => `La ubicación GPS está a unos ${textoDistancia(m)} de Lomas Lindas: solo se registran incidentes dentro del residencial. ` +
+  'Si está en Lomas Lindas, toque «Actualizar» con el GPS encendido. Si no, toque «Quitar» y escriba el lugar.';
+// Marca fuera_m en las filas cuya ubicación quedó fuera (p. ej. denuncias de antes de esta regla).
+async function marcarFuera(filas) {
+  const perimetro = await leerPerimetro();
+  const marcar = (f) => { const m = distanciaFuera(perimetro, gpsDe(f)); return m == null ? f : { ...f, fuera_m: m }; };
+  return Array.isArray(filas) ? filas.map(marcar) : filas && marcar(filas);
+}
 
 const SELECT_INCIDENTE = `
   SELECT i.*,
@@ -65,9 +77,17 @@ router.get('/', ah(async (req, res) => {
   if (req.query.gravedad) { cond.push('i.gravedad = ?'); params.push(req.query.gravedad); }
   if (req.query.origen === 'residente') cond.push("i.origen = 'residente'");
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
+  const perimetro = await leerPerimetro();
   await responderLista(req, res, SELECT_INCIDENTE + where + ' ORDER BY i.fecha DESC', params,
-    (filas) => ocultarDenunciante(req.usuario?.rol, filas));
+    (filas) => ocultarDenunciante(req.usuario?.rol, filas).map((f) => {
+      const m = distanciaFuera(perimetro, gpsDe(f));
+      return m == null ? f : { ...f, fuera_m: m };
+    }));
 }));
+
+// GET /api/incidentes/perimetro -> contorno del residencial, para avisar en el
+// formulario si la ubicación queda fuera (el servidor es quien decide).
+router.get('/perimetro', ah(async (req, res) => res.json({ puntos: await leerPerimetro() })));
 
 // GET /api/incidentes/en-mapa -> incidentes y denuncias abiertos con ubicación GPS (últimos 7 días).
 router.get('/en-mapa', ah(async (req, res) => {
@@ -81,13 +101,16 @@ router.get('/en-mapa', ah(async (req, res) => {
 router.get('/:id', ah(async (req, res) => {
   const fila = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [req.params.id]);
   if (!fila) return res.status(404).json({ error: 'No encontrado' });
-  res.json(ocultarDenunciante(req.usuario?.rol, fila));
+  res.json(await marcarFuera(ocultarDenunciante(req.usuario?.rol, fila)));
 }));
 
 // POST /api/incidentes
 router.post('/', ah(async (req, res) => {
   const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
   if (!descripcion) return res.status(400).json({ error: 'La descripción es obligatoria' });
+  const gps = leerGps(req.body?.gps);
+  const fuera = distanciaFuera(await leerPerimetro(), gps);
+  if (fuera != null) return res.status(400).json({ error: errorFuera(fuera) });
 
   let foto = foto_base64 ? guardarImagenBase64(foto_base64) : null;
   const extras = guardarVarias(fotos_base64);
@@ -100,7 +123,7 @@ router.post('/', ah(async (req, res) => {
       gravedad ?? 'baja', estado ?? 'abierto',
       req.usuario?.id ?? null, responsable_id || null, propietario_id || null, involucrado || null, foto,
       extras.length ? JSON.stringify(extras) : null,
-      leerGps(req.body?.gps)?.lat ?? null, leerGps(req.body?.gps)?.lng ?? null, leerGps(req.body?.gps)?.precision ?? null,
+      gps?.lat ?? null, gps?.lng ?? null, gps?.precision ?? null,
     ]
   );
   const creado = await db.get(SELECT_INCIDENTE + ' WHERE i.id = ?', [info.lastID]);
@@ -114,6 +137,14 @@ router.put('/:id', ah(async (req, res) => {
   if (!actual) return res.status(404).json({ error: 'No encontrado' });
 
   const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
+  // Una ubicación nueva tiene que estar dentro; la que ya tenía no se revisa,
+  // para poder responder y cerrar denuncias de antes de esta regla.
+  if (req.body?.gps !== undefined) {
+    const g = leerGps(req.body.gps);
+    const cambio = g && (g.lat !== Number(actual.lat) || g.lng !== Number(actual.lng));
+    const fuera = cambio ? distanciaFuera(await leerPerimetro(), g) : null;
+    if (fuera != null) return res.status(400).json({ error: errorFuera(fuera) });
+  }
   // La respuesta oficial al residente la escriben el supervisor, la garita y la oficina (no la patrulla).
   const RESPONDEN = ['admin', 'administracion', 'supervisor', 'jefe_garita'];
   const respuesta = req.body?.respuesta === undefined || !RESPONDEN.includes(req.usuario?.rol)

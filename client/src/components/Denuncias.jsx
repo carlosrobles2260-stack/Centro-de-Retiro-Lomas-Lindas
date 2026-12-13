@@ -12,11 +12,17 @@ import ElegirArchivo from './ElegirArchivo.jsx';
 import { BotonVideo, subirVideoA } from './GrabarVideo.jsx';
 import UbicacionGPS, { enlaceMapa } from './UbicacionGPS.jsx';
 import { EnlaceVisor } from './Visor.jsx';
+import { revisarResidencial } from '../lib/perimetro.js';
 
 const ESTADO = { abierto: ['📥 Recibida', 'azul'], en_proceso: ['🔎 En proceso', 'amarillo'], cerrado: ['✅ Resuelta', 'verde'] };
 
 function Formulario({ tipos, alCerrar, alGuardar, irA }) {
   const [f, setF] = useState({ tipo: '', descripcion: '', ubicacion: '', norma: '', urgente: false, gps: null });
+  // Solo se denuncia lo que pasa dentro de Lomas Lindas: se avisa apenas se
+  // toma la ubicación (el servidor también lo revisa).
+  const [perimetro, setPerimetro] = useState([]);
+  useEffect(() => { api.get('/denuncias/perimetro').then((r) => setPerimetro(r.puntos || [])).catch(() => {}); }, []);
+  const revisionGps = revisarResidencial(perimetro, f.gps);
   const [fotos, setFotos] = useState([]);
   const [videos, setVideos] = useState([]);
   const [estado, setEstado] = useState(null);
@@ -58,6 +64,7 @@ function Formulario({ tipos, alCerrar, alGuardar, irA }) {
         {f.urgente && <p className="dic-aviso">Si hay peligro, llama también a la garita: <Telefono numero="809-350-4505" /></p>}
         <div className="campo"><label>¿Dónde está pasando?</label>
           <UbicacionGPS valor={f.gps} onChange={(v) => pon('gps', v)} automatico={f.urgente} />
+          {revisionGps && !revisionGps.ok && <p className="gps-fuera">{revisionGps.texto} Solo se reciben denuncias de lo que pasa dentro del residencial. Si estás en Lomas Lindas, toca «Actualizar» con el GPS encendido. Si no estás allí, toca «Quitar» y escribe abajo en qué solar o calle está pasando. Si es fuera del residencial, llama al 911.</p>}
           <p className="descripcion" style={{ margin: '4px 0 6px' }}>Con tu ubicación, la patrulla llega directo. Solo la ven la oficina y seguridad.</p>
           <input value={f.ubicacion} onChange={(e) => pon('ubicacion', e.target.value)} placeholder="Y/o escribe el lugar: Solar 120, calle 3, área verde…" maxLength={150} />
         </div>

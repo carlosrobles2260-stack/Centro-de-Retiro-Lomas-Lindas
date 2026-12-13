@@ -10,6 +10,7 @@ import { Badge, fechaHora, nombreConAlias } from '../lib/format.jsx';
 import { TextoConTelefonos } from '../lib/telefonos.jsx';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import Paginacion from '../components/Paginacion.jsx';
+import { revisarResidencial, textoDistancia } from '../lib/perimetro.js';
 
 const GRAVEDADES = ['baja', 'media', 'alta', 'critica'];
 const ESTADOS = ['abierto', 'en_proceso', 'cerrado'];
@@ -130,6 +131,7 @@ export default function Incidentes() {
                     <div className="inc-meta">
                       {i.ubicacion && <span>📍 {i.ubicacion}</span>}
                       {i.lat != null && <span className="inc-gps"><a href={enlaceComoLlegar(i.lat, i.lng)} target="_blank" rel="noreferrer">🧭 Cómo llegar</a> · <Link to={`/mapa?inc=${i.id}`}>🗺️ Ver en el mapa</Link>{i.precision_m != null ? ` · ±${Math.round(i.precision_m)} m` : ''}</span>}
+                      {i.fuera_m != null && <span className="inc-fuera">⚠️ Ubicación fuera de Lomas Lindas (a unos {textoDistancia(i.fuera_m)}). Confirma con quien la reportó dónde pasó.</span>}
                       {i.propietario_nombre && <span>🏠 {i.propietario_nombre}{i.propiedad ? ` · ${i.propiedad}` : ''}</span>}
                       {i.responsable_nombre && <span>👤 Responsable: {i.responsable_nombre}</span>}
                       {i.reportado_por_nombre && i.origen !== 'residente' && <span>📝 Reportó: {i.reportado_por_nombre}</span>}
@@ -197,6 +199,11 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
   const { usuario: yoUsuario } = useAuth();
   const respondeResidente = ['admin', 'administracion', 'supervisor', 'jefe_garita'].includes(yoUsuario?.rol);
   const [gps, setGps] = useState(incidente.lat != null ? { lat: incidente.lat, lng: incidente.lng, precision: incidente.precision_m } : null);
+  // Contorno del residencial: avisa si la ubicación queda fuera (el servidor decide).
+  const [perimetro, setPerimetro] = useState([]);
+  useEffect(() => { api.get('/incidentes/perimetro').then((r) => setPerimetro(r.puntos || [])).catch(() => {}); }, []);
+  const gpsIgual = gps && incidente.lat != null && Number(gps.lat) === Number(incidente.lat) && Number(gps.lng) === Number(incidente.lng);
+  const revisionGps = revisarResidencial(perimetro, gps);
   const [fotosNuevas, setFotosNuevas] = useState([]); // base64 de las fotos agregadas ahora
   const [videosNuevos, setVideosNuevos] = useState([]); // videos grabados ahora (se suben al guardar)
   const [subiendo, setSubiendo] = useState(null);
@@ -297,7 +304,11 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
             <input value={datos.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Dónde ocurrió" />
           </div>
         </div>
-        <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} /></div>
+        <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} />
+          {revisionGps && !revisionGps.ok && <p className="gps-fuera">{revisionGps.texto} {gpsIgual
+            ? 'Se guardó antes de esta regla: puedes responder y cerrar sin cambiarla.'
+            : 'No se podrá guardar: toca «Actualizar» con el GPS encendido, o «Quitar» y escribe el lugar.'}</p>}
+        </div>
 
         <div className="fila">
           <div className="campo">
