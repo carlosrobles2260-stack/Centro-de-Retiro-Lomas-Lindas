@@ -135,6 +135,52 @@ router.post('/', ah(async (req, res) => {
   res.status(201).json({ ...(await db.get(`${SEL} WHERE t.id = ?`, [info.lastID])), compensados });
 }));
 
+// Sustituir a alguien que no puede venir (pedido de Carlos, 13-dic-2026: John
+// tuvo un accidente y Wilson no encontraba dónde ponerle un sustituto).
+// { ausente_id, cubre_id, fecha, tipo: 'diurno'|'nocturno', motivo, puesto? }
+// Si el ausente tiene turno ese día y en esa tanda, pasa a nombre de quien lo
+// cubre; si no lo tiene (p. ej. sin rotación cargada), se agrega el turno de
+// quien cubre. Todo queda en el historial con la razón.
+const esNocturno = (t) => t.tipo === 'nocturno' || String(t.hora_inicio || '') >= '18:00';
+router.post('/sustituir', ah(async (req, res) => {
+  const b = req.body || {};
+  const ausente = Number(b.ausente_id), cubre = Number(b.cubre_id);
+  const noche = b.tipo === 'nocturno';
+  const motivo = motivoDe(b);
+  if (!ausente) return res.status(400).json({ error: 'Elige quién no puede venir.' });
+  if (!cubre) return res.status(400).json({ error: 'Elige quién lo va a cubrir.' });
+  if (ausente === cubre) return res.status(400).json({ error: 'Quien cubre tiene que ser otra persona. Si nadie puede cubrirlo, cancela el turno con la razón (toca el turno en el calendario → «Cancelar turno»).' });
+  if (!FECHA.test(b.fecha || '')) return res.status(400).json({ error: 'Elige el día del turno.' });
+  if (!motivo) return res.status(400).json({ error: 'Escribe la razón (por ejemplo: «tuvo un accidente»). Queda en el historial.' });
+  const delDia = (await db.all(`${SEL} WHERE t.fecha = ? AND t.estado <> 'cancelado'`, [b.fecha])).filter((t) => esNocturno(t) === noche);
+  const tanda = noche ? 'de noche' : 'de día';
+  const nombreCubre = await nombreEmpleado(cubre);
+  if (delDia.some((t) => t.empleado_id === cubre)) {
+    return res.status(409).json({ error: `${nombreCubre} ya trabaja en ese turno ${tanda}. Elige a otra persona que esté libre.` });
+  }
+  const nombreAusente = await nombreEmpleado(ausente);
+  const razon = `No viene ${nombreAusente}: ${motivo}. Lo cubre ${nombreCubre}.`.slice(0, 300);
+  const suyos = delDia.filter((t) => t.empleado_id === ausente);
+  if (suyos.length) {
+    for (const t of suyos) {
+      await db.run("UPDATE turnos SET empleado_id = ?, estado = 'programado', modificado_por = ?, motivo = ? WHERE id = ?",
+        [cubre, req.usuario?.id ?? null, razon, t.id]);
+      await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cambio', detalle: `${fechaCorta(t.fecha)}: ${nombreAusente} → ${nombreCubre} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: razon, req });
+    }
+    return res.json({ accion: 'cambiado', turnos: await db.all(`${SEL} WHERE t.id IN (${suyos.map(() => '?').join(', ')})`, suyos.map((t) => t.id)) });
+  }
+  // El ausente no tenía turno cargado ese día: se agrega el de quien cubre,
+  // con el puesto indicado o el de la rotación del ausente.
+  const rot = await db.get('SELECT puesto FROM rotaciones_turno WHERE empleado_id = ? AND activo = 1', [ausente]);
+  const puesto = PUESTOS.includes(b.puesto) ? b.puesto : (rot?.puesto || 'patrulla');
+  const [ini, fin, tipo] = HORARIO[noche ? 'N' : 'D'];
+  const info = await db.run(
+    "INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado, modificado_por, motivo) VALUES (?, ?, ?, ?, ?, ?, 'manual', 'programado', ?, ?)",
+    [cubre, b.fecha, puesto, ini, fin, tipo, req.usuario?.id ?? null, razon]);
+  await registrar({ turno_id: info.lastID, accion: 'agregado', detalle: `${nombreCubre} · ${fechaCorta(b.fecha)} · ${NOMBRE_PUESTO[puesto]} ${horas(ini, fin)} (cubre a ${nombreAusente})`, motivo: razon, req });
+  res.status(201).json({ accion: 'agregado', turnos: [await db.get(`${SEL} WHERE t.id = ?`, [info.lastID])] });
+}));
+
 // Cambiar un turno (otra persona, puesto u horario): la razón es obligatoria.
 router.put('/:id', ah(async (req, res) => {
   const t = await db.get(`${SEL} WHERE t.id = ?`, [req.params.id]);

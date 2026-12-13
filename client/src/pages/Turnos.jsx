@@ -159,6 +159,81 @@ function ModalTurno({ turno, empleados, alCerrar, alGuardar }) {
   );
 }
 
+// «Sustituir a alguien»: quién no viene, quién lo cubre, el día y la tanda. Si
+// la persona tiene turno, pasa a nombre de quien cubre; si no lo tiene cargado,
+// se agrega el turno de quien cubre (pedido de Carlos, 13-dic-2026).
+function ModalSustituir({ turnos, rotaciones, empleados, alCerrar, alGuardar }) {
+  const [f, setF] = useState(() => ({ ausente_id: '', cubre_id: '', fecha: hoyLocal(), tipo: new Date().getHours() >= 12 ? 'nocturno' : 'diurno', puesto: '', motivo: '' }));
+  const [error, setError] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const pon = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const noche = f.tipo === 'nocturno';
+  const delTurno = (turnos || []).filter((t) => t.fecha === f.fecha && t.estado !== 'cancelado' && esNoche(t) === noche);
+  const enTurno = new Set(delTurno.map((t) => t.empleado_id));
+  const suyo = delTurno.find((t) => t.empleado_id === Number(f.ausente_id));
+  const rot = rotaciones.find((r) => r.activo && r.empleado_id === Number(f.ausente_id));
+  const puesto = f.puesto || rot?.puesto || 'patrulla';
+  const nombre = (id) => { const e = empleados.find((x) => x.id === Number(id)); return e ? nombreConAlias(e) : ''; };
+  const tanda = `${noche ? '🌙 la noche' : '☀️ el día'} del ${fechaLarga(f.fecha)}`;
+  // Primero, quienes trabajan en ese turno (los que pueden faltar).
+  const ordenAusente = [...empleados].sort((a, b) => (enTurno.has(b.id) ? 1 : 0) - (enTurno.has(a.id) ? 1 : 0));
+
+  async function guardar(e) {
+    e.preventDefault(); setError(null); setGuardando(true);
+    try {
+      await api.post('/turnos/sustituir', { ...f, puesto: suyo ? undefined : puesto });
+      alGuardar();
+    } catch (err) { setError(err.message); }
+    finally { setGuardando(false); }
+  }
+  return (
+    <div className="modal-fondo" onClick={alCerrar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={guardar}>
+        <h3>🔄 Sustituir a alguien</h3>
+        <div className="fila">
+          <div className="campo"><label>Día *</label><input type="date" value={f.fecha} min={hoyLocal()} onChange={(e) => pon('fecha', e.target.value)} required /></div>
+          <div className="campo"><label>Turno *</label><select value={f.tipo} onChange={(e) => pon('tipo', e.target.value)}><option value="diurno">☀️ Día (7 a. m. – 6 p. m.)</option><option value="nocturno">🌙 Noche (6 p. m. – 7 a. m.)</option></select></div>
+        </div>
+        <div className="campo"><label>¿Quién no puede venir? *</label>
+          <select value={f.ausente_id} onChange={(e) => pon('ausente_id', e.target.value)} required>
+            <option value="">Seleccionar…</option>
+            {ordenAusente.map((e) => <option key={e.id} value={e.id}>{nombreConAlias(e)}{enTurno.has(e.id) ? ' — en este turno' : ''}</option>)}
+          </select>
+        </div>
+        <div className="campo"><label>¿Quién lo cubre? *</label>
+          <select value={f.cubre_id} onChange={(e) => pon('cubre_id', e.target.value)} required>
+            <option value="">Seleccionar…</option>
+            {empleados.filter((e) => e.id !== Number(f.ausente_id)).map((e) => (
+              <option key={e.id} value={e.id} disabled={enTurno.has(e.id)}>{nombreConAlias(e)}{enTurno.has(e.id) ? ' — ya está en este turno' : ''}</option>
+            ))}
+          </select>
+        </div>
+        {f.ausente_id && !suyo && (
+          <div className="campo"><label>Puesto de quien cubre</label>
+            <select value={puesto} onChange={(e) => pon('puesto', e.target.value)}>{Object.entries(PUESTOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          </div>
+        )}
+        <div className="campo"><label>Razón *</label>
+          <TextoDictado rows={2} value={f.motivo} onChange={(v) => pon('motivo', v)} required placeholder="Ej.: tuvo un accidente" />
+        </div>
+        {f.ausente_id && f.cubre_id && (
+          <p className="tu-regla" style={{ marginTop: 0 }}>
+            {suyo
+              ? <>El turno de <b>{nombre(f.ausente_id)}</b> ({PUESTOS[suyo.puesto] || '—'}) de {tanda} pasa a <b>{nombre(f.cubre_id)}</b>.</>
+              : <><b>{nombre(f.ausente_id)}</b> no tiene turno cargado {noche ? 'esa noche' : 'ese día'}: se agrega a <b>{nombre(f.cubre_id)}</b> como {PUESTOS[puesto]} en {tanda}.</>}
+            {' '}A {nombre(f.cubre_id)} se le abre la app en ese horario. Queda en el historial.
+          </p>
+        )}
+        {error && <p className="error">{error}</p>}
+        <div className="pie-modal">
+          <button type="button" className="secundario" onClick={alCerrar}>Cerrar</button>
+          <button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function Turnos() {
   const { puede } = useAuth();
   const escribe = puede('turnos', 'escribir');
@@ -173,6 +248,11 @@ export default function Turnos() {
   const [semana, setSemana] = useState(0); // 0 = esta semana … 3
   const [modalTurno, setModalTurno] = useState(null);
   const [modalRot, setModalRot] = useState(null);
+  const [sustituir, setSustituir] = useState(() => {
+    const si = new URLSearchParams(window.location.search).get('sustituir') === '1';
+    if (si) { try { window.history.replaceState(null, '', '/turnos'); } catch { /* */ } }
+    return si;
+  });
   const [error, setError] = useState(null);
 
   const cargar = () => {
@@ -207,7 +287,7 @@ export default function Turnos() {
     </div>
   );
   const hayRot = rotaciones.some((r) => r.activo);
-  const guardado = () => { setModalTurno(null); setModalRot(null); cargar(); if (vista === 'historial') api.get('/turnos/historial').then(setHistorial); };
+  const guardado = () => { setModalTurno(null); setModalRot(null); setSustituir(false); cargar(); if (vista === 'historial') api.get('/turnos/historial').then(setHistorial); };
 
   const Bloque = ({ fecha, cod, lista }) => {
     if (soloMios && lista.length === 0) return null; // en «mis turnos», solo donde le toca
@@ -237,6 +317,11 @@ export default function Turnos() {
       <p className="descripcion">Turnos de día (7 a. m.–6 p. m.) y de noche (6 p. m.–7 a. m.) que se generan solos según la rotación de cada persona. Cada cambio pide la razón y queda en el historial.</p>
       {escribe && (
         <p className="tu-regla">🔒 <b>Acceso solo en turno:</b> los patrulleros y jefes de garita pueden usar la app desde 30 min antes de su turno hasta 1 h después. Si alguien cubre un turno o trabaja un día extra, regístrelo aquí y la app se le abre en ese horario. Si alguien entra fuera de turno, le llega un aviso.</p>
+      )}
+      {escribe && (
+        <button type="button" className="tu-sustituir" onClick={() => setSustituir(true)}>
+          🔄 Sustituir a alguien <small>Alguien no puede venir: elige quién lo cubre</small>
+        </button>
       )}
       <div className="tu-tabs">
         <button type="button" className={vista === 'calendario' ? 'sel' : ''} onClick={() => setVista('calendario')}>📅 Calendario</button>
@@ -299,6 +384,7 @@ export default function Turnos() {
         )))}
 
       {modalTurno && <ModalTurno turno={modalTurno} empleados={empleados} alCerrar={() => setModalTurno(null)} alGuardar={guardado} />}
+      {sustituir && escribe && <ModalSustituir turnos={turnos} rotaciones={rotaciones} empleados={empleados} alCerrar={() => setSustituir(false)} alGuardar={guardado} />}
       {modalRot && <ModalRotacion inicial={modalRot} empleados={empleados} alCerrar={() => setModalRot(null)} alGuardar={guardado} />}
     </div>
   );

@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import CrudModule from '../components/CrudModule.jsx';
 import { Badge, fechaHora, hoyLocal, nombreConAlias } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import { Link } from 'react-router-dom';
 import PerimetroResidencial from '../components/PerimetroResidencial.jsx';
 import { ubicarEnPerimetro } from '../lib/perimetro.js';
 import { enlaceMapa } from '../components/UbicacionGPS.jsx';
@@ -14,7 +15,7 @@ const DIBUJAN = ['admin', 'administracion', 'supervisor'];
 
 
 export default function Rondas() {
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
   const puedeConfig = usuario.rol === 'admin' || usuario.rol === 'administracion';
   const pideUbicacion = CON_UBICACION.includes(usuario.rol);
   const [perimetro, setPerimetro] = useState([]);
@@ -106,6 +107,9 @@ export default function Rondas() {
     <div>
       <CrudModule
         encabezado={<>
+          {puede('turnos', 'escribir') && (
+            <p className="tu-regla">🔄 ¿Alguien de la ronda no puede venir? <Link to="/turnos?sustituir=1">Pon quién lo cubre en Turnos →</Link></p>
+          )}
           <PerimetroResidencial puntos={perimetro} onCambio={setPerimetro} puedeDibujar={DIBUJAN.includes(usuario.rol)} />
           {resumen}
         </>}
