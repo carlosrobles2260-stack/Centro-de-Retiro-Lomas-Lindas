@@ -106,6 +106,7 @@ seed-salida-omar-reyes.js
 seed-aprobar-resuelto-masajista.js
 seed-arbolito-nombre-2026.js
 seed-arbolito-foto-vinculo.js
+seed-rotaciones-patrulleros.js
 "
 
 for SEED in $SEEDS; do

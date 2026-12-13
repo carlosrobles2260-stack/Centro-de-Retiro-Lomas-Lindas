@@ -34,6 +34,11 @@ export async function generarTurnos({ rotacionId = null } = {}) {
     let creados = 0;
     for (const r of rots) {
       const existentes = new Set((await db.all('SELECT fecha FROM turnos WHERE rotacion_id = ? AND fecha >= ?', [r.id, hoy])).map((t) => isoFecha(t.fecha)));
+      // Si la persona ya tiene otro turno ese día (puesto a mano o cubriendo a
+      // alguien), no se le crea otro: no queda repetida ni sin descanso.
+      for (const t of await db.all(
+        "SELECT fecha FROM turnos WHERE empleado_id = ? AND fecha >= ? AND estado <> 'cancelado' AND (rotacion_id IS NULL OR rotacion_id <> ?)",
+        [r.empleado_id, hoy, r.id])) existentes.add(isoFecha(t.fecha));
       for (let f = (isoFecha(r.inicio) > hoy ? isoFecha(r.inicio) : hoy); f <= hasta; f = masDias(f, 1)) {
         const cod = codigoEn(r, f);
         if (cod === 'L' || existentes.has(f)) continue;
