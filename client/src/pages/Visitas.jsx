@@ -173,6 +173,11 @@ export default function Visitas() {
     alert(`No se encontró ninguna credencial con el código "${codigo}".`);
   }
 
+  // «Eliminar» solo corrige errores del mismo día y nunca con la persona dentro
+  // (el servidor aplica la misma regla y explica el motivo).
+  const eliminable = (v) => puedeEliminar && v.estado !== 'dentro'
+    && diaDe(v.creado_en) === new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+
   async function eliminarVisita(v) {
     if (!confirm(`¿Eliminar la visita de ${v.visitante_nombre || 'este visitante'}? Úsalo solo si se registró por error.`)) return;
     try { await api.del(`/visitas/${v.id}`); }
@@ -299,14 +304,14 @@ export default function Visitas() {
                   <div className="inc-acc">
                     <button onClick={() => salidaPorton(v)}>Registrar salida</button>
                   </div>
-                )) : ((escribe && (ACCIONES[v.estado] || []).length > 0) || puedeEliminar) && (
+                )) : ((escribe && (ACCIONES[v.estado] || []).length > 0) || eliminable(v)) && (
                   <div className="inc-acc">
                     {escribe && (ACCIONES[v.estado] || []).map((a) => (
                       <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>
                         {a.texto}
                       </button>
                     ))}
-                    {puedeEliminar && (
+                    {eliminable(v) && (
                       <button className="secundario" style={{ color: 'var(--rojo)', borderColor: 'var(--rojo)' }} onClick={() => eliminarVisita(v)} title="Eliminar una visita registrada por error">Eliminar</button>
                     )}
                   </div>

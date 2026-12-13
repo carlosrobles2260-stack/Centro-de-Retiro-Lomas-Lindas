@@ -246,7 +246,25 @@ router.patch('/:id/estado', ah(async (req, res) => {
 }));
 
 // DELETE /api/visitas/:id
+// Solo para corregir errores del mismo día, y nunca con la persona dentro: si
+// no, se pierde del historial una visita que sí ocurrió o alguien que sigue
+// en el residencial desaparece del control de la garita.
 router.delete('/:id', ah(async (req, res) => {
+  const v = await db.get(
+    `SELECT vi.estado, vi.creado_en, vi.fecha_entrada, vs.nombre
+       FROM visitas vi LEFT JOIN visitantes vs ON vs.id = vi.visitante_id WHERE vi.id = ?`,
+    [req.params.id]
+  );
+  if (!v) return res.status(404).json({ error: 'Esta visita ya no existe (quizás ya se eliminó). La lista se pone al día sola.' });
+  const nombre = v.nombre || 'Esta persona';
+  if (v.estado === 'dentro') {
+    return res.status(409).json({ error: `${nombre} figura dentro del residencial. Si se elimina, desaparecería del control de la garita. Si ya se fue, toca primero «Registrar salida» (puedes poner la hora real); si fue un error del día de hoy, después podrás eliminarla.` });
+  }
+  const dia = diaRDde(v.creado_en);
+  if (dia && dia !== diaRDde(new Date())) {
+    const fecha = new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return res.status(409).json({ error: `Esta visita es del ${fecha}: las de días anteriores quedan en el historial y no se eliminan. «Eliminar» es solo para corregir errores el mismo día (p. ej., una visita repetida o con la persona equivocada). No hace falta hacer nada más.` });
+  }
   const info = await db.run('DELETE FROM visitas WHERE id = ?', [req.params.id]);
   if (info.changes === 0) return res.status(404).json({ error: 'No encontrada' });
   res.json({ ok: true });
