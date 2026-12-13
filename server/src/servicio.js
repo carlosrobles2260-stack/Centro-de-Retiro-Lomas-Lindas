@@ -99,7 +99,7 @@ export function rolEfectivo(rol, estado) {
 
 // Rutas que se permiten fuera de turno: saber quién es (para mostrar su
 // próximo turno), crear su contraseña y su vínculo de Telegram.
-const PERMITIDAS = [/^\/api\/auth\/me$/, /^\/api\/auth\/cambiar-password$/, /^\/api\/telegram\/(mio|vincular)$/];
+const PERMITIDAS = [/^\/api\/auth\/me$/, /^\/api\/auth\/latido$/, /^\/api\/auth\/cambiar-password$/, /^\/api\/telegram\/(mio|vincular)$/];
 export function rutaPermitidaFueraDeTurno(url) {
   const ruta = String(url || '').split('?')[0];
   return PERMITIDAS.some((r) => r.test(ruta));

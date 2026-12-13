@@ -86,6 +86,7 @@ export default function Login() {
             <button type="button" className={fallos > 0 ? 'enlace-texto destacado' : 'enlace-texto'} onClick={() => cambiarModo('recuperar')}>
               {fallos > 0 ? '🔑 ¿Olvidaste tu contraseña? Toca aquí para crear una nueva' : '¿Olvidaste tu contraseña?'}
             </button>
+            <p className="login-privacidad">🔒 La app anota la fecha y el tiempo de cada entrada. Solo la administración lo ve.</p>
           </form>
         ) : (
           <form onSubmit={recuperar}>

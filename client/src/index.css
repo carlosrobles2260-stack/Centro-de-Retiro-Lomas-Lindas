@@ -2267,3 +2267,24 @@ button.tc-boton.grande { width: 100%; margin-bottom: 10px; font-size: 17px; }
 .tc-marcado p { margin: 10px 0 0; font-weight: 700; }
 .tc-nota { font-weight: 400; font-size: 13px; color: var(--texto-suave, #667); }
 .tc-tarjeta.ausente { background: #f6eeee; border-style: dashed; }
+
+/* ===== Uso de la plataforma (solo el administrador) ===== */
+.uso-nota { font-size: 13px; color: var(--texto-suave, #667); margin: 4px 0 10px; }
+.uso-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.uso-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.uso-resumen div { background: #fff; border: 1px solid var(--borde, #dfe4e0); border-radius: 10px; padding: 10px; text-align: center; }
+.uso-resumen b { display: block; font-size: 20px; }
+.uso-resumen small { font-size: 12px; color: var(--texto-suave, #667); }
+.uso-persona { background: #fff; border: 1px solid var(--borde, #dfe4e0); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+.uso-persona.abierta { border-color: var(--verde, #2f6e4f); }
+button.uso-fila { display: block; width: 100%; text-align: left; background: transparent; color: inherit; border: 0; padding: 10px 12px; }
+.uso-nombre { display: block; font-size: 16px; font-weight: 700; }
+.uso-nombre small { display: block; font-size: 12px; font-weight: 400; color: var(--texto-suave, #667); }
+.uso-datos { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 13px; }
+.uso-datos b { color: var(--verde, #2f6e4f); }
+.uso-entradas { list-style: none; margin: 0; padding: 0 12px 10px; }
+.uso-entradas li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--borde, #eef0ee); font-size: 13px; }
+.uso-sin { margin-top: 12px; }
+.uso-sin ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; columns: 2; }
+@media (max-width: 480px) { .uso-sin ul { columns: 1; } }
+.login-privacidad { margin: 10px 0 0; font-size: 12px; text-align: center; color: var(--texto-suave, #667); }

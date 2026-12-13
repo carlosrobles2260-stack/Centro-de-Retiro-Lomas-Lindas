@@ -6,6 +6,7 @@ import { firmarToken, requiereAuth, requiereRol, firmarReset, firmarInvitacion, 
 import { urlPublica, enlaceDeAcceso } from '../urlPublica.js';
 import { estadoServicio, resumenFueraDeTurno, rolEfectivo } from '../servicio.js';
 import { avisar } from '../alertas.js';
+import { anotarLatido } from '../ingresos.js';
 import { enviarEmail } from '../notificaciones.js';
 import { enviarCorreoAcceso, CORREO_VALIDO } from '../correoAcceso.js';
 import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo, avisarAlTitular } from '../relacionTitular.js';
@@ -93,6 +94,13 @@ async function avisarIntentoFueraDeTurno(u) {
     });
   }
 }
+
+// POST /api/auth/latido — la app lo manda cada minuto mientras está en
+// pantalla: así se anota cada entrada y cuánto duró (ver ingresos.js).
+router.post('/latido', requiereAuth, ah(async (req, res) => {
+  await anotarLatido(req.usuario.id);
+  res.json({ ok: true });
+}));
 
 // GET /api/auth/me
 router.get('/me', requiereAuth, ah(async (req, res) => {

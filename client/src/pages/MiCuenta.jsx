@@ -1055,6 +1055,7 @@ function MiPerfil({ datos, usuario }) {
           <h4 className="mc-perfil-tit">Datos de acceso</h4>
           {fila('Usuario', usuario.email)}
           <p className="descripcion">Tu pase de acceso (QR) es personal y está en «Mi pase de acceso». Se renueva solo; no lo compartas.</p>
+          <p className="descripcion">🔒 La app anota la fecha y el tiempo de cada vez que entras. Solo la administración lo ve.</p>
         </div>
         <PreferenciasTemas />
       </div>
@@ -1086,6 +1087,7 @@ function MiPerfil({ datos, usuario }) {
         <h4 className="mc-perfil-tit">Datos de acceso</h4>
         {fila('Usuario', usuario.email)}
         <p className="descripcion">Tu pase de acceso (QR) está en la sección «Mi pase de acceso». Se renueva solo; no lo compartas.</p>
+        <p className="descripcion">🔒 La app anota la fecha y el tiempo de cada vez que entras. Solo la administración lo ve.</p>
       </div>
       <PreferenciasTemas />
     </div>

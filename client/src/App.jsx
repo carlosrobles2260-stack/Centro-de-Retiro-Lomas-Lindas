@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './lib/auth.jsx';
+import { useLatido } from './lib/latido.js';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Restablecer from './pages/Restablecer.jsx';
@@ -45,9 +46,12 @@ import AgendaPagina from './pages/Agenda.jsx';
 import ServiciosAsociacion from './pages/ServiciosAsociacion.jsx';
 import ProveedoresPagina from './pages/Proveedores.jsx';
 import AvisosSeguridadPagina from './pages/AvisosSeguridad.jsx';
+import UsoPlataforma from './pages/UsoPlataforma.jsx';
 
 export default function App() {
   const { usuario, cargando } = useAuth();
+  // Anota cada entrada y su duración (informe «Uso de la plataforma»).
+  useLatido(usuario?.debe_cambiar ? null : usuario?.id);
 
   if (cargando) return <div className="cargando" style={{ marginTop: 80 }}>Cargando...</div>;
   // Página pública para restablecer la contraseña desde el enlace del correo.
@@ -105,6 +109,7 @@ export default function App() {
         {['admin', 'administracion'].includes(usuario.rol) && <Route path="/servicios" element={<ServiciosAsociacion />} />}
         {usuario.rol === 'admin' && <Route path="/usuarios" element={<Usuarios />} />}
         {usuario.rol === 'admin' && <Route path="/permisos" element={<Permisos />} />}
+        {usuario.rol === 'admin' && <Route path="/uso" element={<UsoPlataforma />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

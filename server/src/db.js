@@ -652,6 +652,20 @@ CREATE TABLE IF NOT EXISTS comentarios_notas (
   anotado_por_nombre TEXT,
   creado_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
+
+-- Entradas a la plataforma (pedido de Carlos, 13-dic-2026: solo las ve el
+-- administrador). Una fila por cada vez que la persona usa la app: empieza al
+-- abrirla y termina en su último «latido» (la app avisa cada minuto mientras
+-- está en pantalla). Fechas en ISO (UTC).
+CREATE TABLE IF NOT EXISTS ingresos_usuario (
+  id         ${T.id},
+  usuario_id INTEGER NOT NULL,
+  inicio     TEXT NOT NULL,
+  fin        TEXT NOT NULL,
+  segundos   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ingresos_usuario_inicio ON ingresos_usuario (inicio);
+CREATE INDEX IF NOT EXISTS ingresos_usuario_usuario ON ingresos_usuario (usuario_id, id)
 `;
 
 // Crea el esquema (idempotente).

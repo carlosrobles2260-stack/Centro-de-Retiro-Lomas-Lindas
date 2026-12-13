@@ -82,6 +82,7 @@ export const MODULOS_INICIO = [
   // Sistema (solo el administrador)
   { clave: 'usuarios', t: 'Usuarios', i: '👤', a: '/usuarios', grupo: 'Sistema', permiso: null, roles: [] },
   { clave: 'permisos', t: 'Permisos por rol', i: '🔑', a: '/permisos', grupo: 'Sistema', permiso: null, roles: [] },
+  { clave: 'uso', t: 'Uso de la plataforma', corto: 'Uso de la app', i: '⏱️', a: '/uso', grupo: 'Sistema', permiso: null, roles: [], sub: 'Quién entra y cuánto tiempo' },
 ];
 
 export const POR_CLAVE = new Map(MODULOS_INICIO.map((m) => [m.clave, m]));
