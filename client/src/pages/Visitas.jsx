@@ -7,6 +7,7 @@ import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
 import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
 import ResumenDiaVisitas from '../components/ResumenDiaVisitas.jsx';
+import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 import { usePedirHora, horaAhoraRD, horaRDaISO } from '../components/PedirHora.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
@@ -103,15 +104,18 @@ export default function Visitas() {
   const [recarga, setRecarga] = useState(0); // refresca el resumen del día
   const [pedirHora, ventanaHora] = usePedirHora();
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
+  // `silencioso`: recarga de fondo (sin «Cargando…» ni parpadeo).
+  const cargar = useCallback(async (silencioso = false) => {
+    if (silencioso !== true) setCargando(true);
     const qs = new URLSearchParams();
     if (filtroEstado) qs.set('estado', filtroEstado);
     if (filtroTipo) qs.set('tipo', filtroTipo);
     if (buscar) qs.set('buscar', buscar);
     qs.set('pagina', String(pagina));
     qs.set('limite', '30');
-    const r = await api.get('/visitas?' + qs.toString());
+    let r;
+    try { r = await api.get('/visitas?' + qs.toString()); }
+    catch (e) { setCargando(false); if (silencioso !== true) alert(e.message); return; }
     const lista = Array.isArray(r) ? r : (r.datos || []);
     setFilas(lista);
     setPaginas(Array.isArray(r) ? 1 : (r.paginas || 1));
@@ -121,6 +125,10 @@ export default function Visitas() {
   }, [filtroEstado, filtroTipo, buscar, pagina]);
 
   useEffect(() => { cargar(); }, [cargar]);
+  // La lista también se pone al día sola: cada 30 s, al volver a la pantalla y
+  // cuando se registra una salida o entrada arriba («Personas dentro», «Aún no
+  // llegan») o en otro equipo. Así no queda «dentro» alguien que ya salió.
+  useRecargaVisitas(() => cargar(true));
   // Secciones: cada día, agrupado por propietario (así viene del servidor).
   const claveDe = (v) => `${diaDe(v.creado_en)}|${v.propietario_nombre || ''}`;
   const seccion = (i) => {
@@ -167,8 +175,9 @@ export default function Visitas() {
 
   async function eliminarVisita(v) {
     if (!confirm(`¿Eliminar la visita de ${v.visitante_nombre || 'este visitante'}? Úsalo solo si se registró por error.`)) return;
-    try { await api.del(`/visitas/${v.id}`); cargar(); }
+    try { await api.del(`/visitas/${v.id}`); }
     catch (e) { alert(e.message); }
+    avisarCambioVisitas();
   }
 
   // Visita por el Portón (QR): se fue sin escanear la salida. Se marca a mano,
@@ -179,8 +188,9 @@ export default function Visitas() {
       texto: `Se registra su salida${Number(v.acompanantes_dentro) > 0 ? ` y la de sus ${v.acompanantes_dentro} acompañantes` : ''} sin abrir la barrera. Úsalo si se fue sin escanear el QR.`,
     });
     if (hora === undefined) return;
-    try { await api.post(`/acceso/visitante/${v.visitante_id}/salida-manual`, { hora }); cargar(); }
-    catch (e) { alert(e.message); }
+    try { await api.post(`/acceso/visitante/${v.visitante_id}/salida-manual`, { hora }); }
+    catch (e) { alert(`${e.message}\n\nLa lista ya se actualizó.`); }
+    avisarCambioVisitas();
   }
 
   async function cambiarEstado(visita, estado) {
@@ -202,8 +212,8 @@ export default function Visitas() {
     try {
       const r = await api.patch(`/visitas/${visita.id}/estado`, { estado, autorizado_por, hora });
       avisarBarrera(r?.barrera);
-    } catch (e) { alert(e.message); }
-    cargar();
+    } catch (e) { alert(`${e.message}\n\nLa lista ya se actualizó.`); }
+    avisarCambioVisitas();
   }
 
   return (
@@ -319,7 +329,7 @@ export default function Visitas() {
         <ModalVisita
           visitantePre={visitantePre}
           onCerrar={() => { setModal(false); setVisitantePre(null); }}
-          onGuardado={() => { setModal(false); setVisitantePre(null); cargar(); }}
+          onGuardado={() => { setModal(false); setVisitantePre(null); avisarCambioVisitas(); }}
         />
       )}
     </div>

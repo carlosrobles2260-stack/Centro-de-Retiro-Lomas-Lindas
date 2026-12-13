@@ -3,6 +3,7 @@ import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 import { fechaHora } from '../lib/format.jsx';
 import { usePedirHora } from './PedirHora.jsx';
+import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 
 const UN_DIA = 24 * 60 * 60 * 1000;
 const ICONO = { invitado: '🎟️', familiar: '👪', servicio: '🛠️', empleado: '🧹' };
@@ -38,11 +39,10 @@ export default function PersonasDentro() {
     api.get('/acceso/dentro').then((d) => { setDatos(d); setError(null); }).catch((e) => setError(e.message));
   }, []);
 
-  useEffect(() => {
-    cargar();
-    const t = setInterval(cargar, 30000); // se refresca solo cada 30 s
-    return () => clearInterval(t);
-  }, [cargar]);
+  useEffect(() => { cargar(); }, [cargar]);
+  // Se refresca solo cada 30 s, al volver a la pantalla y cuando otra parte
+  // de la página registra una entrada o salida.
+  useRecargaVisitas(cargar);
 
   // Acompañantes que se quedaron cuando el invitado salió: «Ya salieron».
   const [marcando, setMarcando] = useState(null);
@@ -72,15 +72,13 @@ export default function PersonasDentro() {
     setMarcando(p.visitante_id); setAviso(null);
     try {
       await api.post(`/acceso/visitante/${p.visitante_id}/salida-manual`, { hora });
-      cargar();
-    } catch (e) { setAviso(e.message); } finally { setMarcando(null); }
+    } catch (e) { setAviso(e.message); } finally { setMarcando(null); avisarCambioVisitas(); }
   }
   async function marcarSalida(visitanteId, cantidad) {
     setMarcando(visitanteId); setAviso(null);
     try {
       await api.post(`/acceso/visitante/${visitanteId}/salida-acompanantes`, { cantidad });
-      cargar();
-    } catch (e) { setAviso(e.message); } finally { setMarcando(null); }
+    } catch (e) { setAviso(e.message); } finally { setMarcando(null); avisarCambioVisitas(); }
   }
 
   if (error) return <p className="error">{error}</p>;

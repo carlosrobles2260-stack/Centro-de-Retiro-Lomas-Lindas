@@ -3,6 +3,7 @@ import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import YaDentro from './YaDentro.jsx';
+import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const personasDe = (p) => 1 + (Number(p.acompanantes) || 0);
@@ -49,11 +50,10 @@ export default function InvitadosEsperados({ enfocar = false }) {
     api.get('/acceso/esperados').then((d) => { setDatos(d); setError(null); }).catch((e) => setError(e.message));
   }, []);
 
-  useEffect(() => {
-    cargar();
-    const t = setInterval(cargar, 30000); // se refresca solo cada 30 s
-    return () => clearInterval(t);
-  }, [cargar]);
+  useEffect(() => { cargar(); }, [cargar]);
+  // Se refresca solo cada 30 s, al volver a la pantalla y cuando otra parte
+  // de la página registra una entrada o salida.
+  useRecargaVisitas(cargar);
 
   useEffect(() => {
     if (enfocar && datos && caja.current && !yaEnfoco.current) {
@@ -139,7 +139,7 @@ export default function InvitadosEsperados({ enfocar = false }) {
         {faltan > 0 && ` ${plural(faltan, 'invitado no ha', 'invitados no han')} completado sus datos: al llegar, pídele que abra su enlace y los complete, o anótalos en Registro de visitas.`}
         {anota && ' ¿Alguien ya está dentro y sigue aquí (entró en el carro de otro invitado, o sin sistema)? Toca «✅ Ya está dentro» junto a su nombre.'}
       </p>
-      {yaDentro && <YaDentro persona={yaDentro} onCerrar={() => setYaDentro(null)} onListo={() => { setYaDentro(null); cargar(); }} />}
+      {yaDentro && <YaDentro persona={yaDentro} onCerrar={() => setYaDentro(null)} onListo={() => { setYaDentro(null); avisarCambioVisitas(); }} />}
     </section>
   );
 }

@@ -270,7 +270,7 @@ router.post('/visitante/:id/salida-manual', requiereRol('seguridad', 'supervisor
   const h = leerHoraReal(req.body?.hora, { noAntesDe: await ultimaEntrada(req.params.id), que: 'salida' });
   if (h.error) return res.status(400).json({ error: h.error });
   const r = await registrarSalidaManual(req.params.id, req.usuario?.id ?? null, h.ms);
-  if (!r) return res.status(409).json({ error: 'Esta persona ya no figura dentro. Toca «Actualizar» para ver la lista al día.' });
+  if (!r) return res.status(409).json({ error: 'Esta persona ya no figura dentro: su salida ya estaba registrada (quizás desde otra pantalla o en la garita). No hace falta registrarla otra vez.' });
   res.status(201).json(r);
 }));
 
@@ -306,7 +306,7 @@ router.post('/visitante/:id/ya-dentro', requiereRol('seguridad', 'supervisor', '
 router.post('/visitante/:id/salida-acompanantes', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
   const id = Number(req.params.id);
   const dentro = await saldoAcompanantes(id);
-  if (!dentro) return res.status(409).json({ error: 'Este invitado ya no tiene acompañantes dentro. Toca «Actualizar» para ver la lista al día.' });
+  if (!dentro) return res.status(409).json({ error: 'Este invitado ya no tiene acompañantes dentro: su salida ya estaba registrada. No hace falta registrarla otra vez.' });
   const n = req.body?.cantidad === undefined ? dentro : Math.trunc(Number(req.body.cantidad));
   if (!Number.isFinite(n) || n < 1) return res.status(400).json({ error: 'Indica cuántos salieron (al menos 1).' });
   if (n > dentro) return res.status(400).json({ error: `Solo tiene ${dentro} acompañante${dentro === 1 ? '' : 's'} dentro.` });

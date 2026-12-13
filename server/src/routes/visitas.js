@@ -198,7 +198,7 @@ router.patch('/:id/estado', ah(async (req, res) => {
   if (!visita) return res.status(404).json({ error: 'No encontrada' });
   // Dos guardias (o dos toques) sobre la misma visita: no se repite.
   if (visita.estado === estado) {
-    return res.status(409).json({ error: 'Esta visita ya estaba así: no se registra dos veces. Actualiza la página para ver la lista al día.' });
+    return res.status(409).json({ error: 'Esta visita ya estaba así (quizás se registró desde otra pantalla o en la garita): no se registra dos veces. No hace falta hacer nada más.' });
   }
   if (estado === 'dentro') {
     const v = await db.get('SELECT id, nombre, documento FROM visitantes WHERE id = ?', [visita.visitante_id]);
