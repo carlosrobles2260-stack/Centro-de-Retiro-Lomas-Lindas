@@ -82,7 +82,7 @@ function NuevoGrupo({ alCrear, alCancelar }) {
 
 function TarjetaGrupo({ g, recien, alCambiar }) {
   const [copiado, setCopiado] = useState(null);
-  const [editando, setEditando] = useState(null); // { cupos } | { dia }
+  const [editando, setEditando] = useState(null); // { cupos } | { dia } | { anfitrion, titulo }
   const [error, setError] = useState(null);
   const lleno = g.restantes <= 0;
   const estado = g.vencida ? ['gris', 'Ya pasó'] : g.cerrada ? ['gris', 'Cerrado'] : lleno ? ['amarillo', 'Lleno'] : ['verde', 'Abierto'];
@@ -113,7 +113,7 @@ function TarjetaGrupo({ g, recien, alCambiar }) {
         {cuentas.salio > 0 && <span className="badge gris">{cuentas.salio} ya salieron</span>}
         {cuentas.no_ha_llegado > 0 && <span className="badge amarillo">{cuentas.no_ha_llegado} sin llegar</span>}
       </div>
-      {recien && <p className="go-listo">✓ Enlace listo. Mándaselo al responsable del grupo para que lo reenvíe a los que van.</p>}
+      {recien && usable && <p className="go-listo">✓ Enlace listo. Mándaselo al responsable del grupo para que lo reenvíe a los que van.</p>}
 
       {g.personas.length === 0
         ? <p className="go-sub">Nadie se ha registrado todavía.</p>
@@ -146,6 +146,23 @@ function TarjetaGrupo({ g, recien, alCambiar }) {
           </div>
         </form>
       )}
+      {editando?.anfitrion !== undefined && (
+        <form className="go-form" onSubmit={(e) => { e.preventDefault(); guardar({ anfitrion: editando.anfitrion, titulo: editando.titulo }); }}>
+          <div className="campo">
+            <label htmlFor={`go-ed-anf-${g.id}`}>Institución o responsable *</label>
+            <input id={`go-ed-anf-${g.id}`} value={editando.anfitrion} maxLength={80} onChange={(e) => setEditando((x) => ({ ...x, anfitrion: e.target.value }))} />
+          </div>
+          <div className="campo">
+            <label htmlFor={`go-ed-tit-${g.id}`}>Actividad (opcional)</label>
+            <input id={`go-ed-tit-${g.id}`} value={editando.titulo} maxLength={60} onChange={(e) => setEditando((x) => ({ ...x, titulo: e.target.value }))} />
+          </div>
+          <p className="inv-wa-nota">El enlace no cambia: quien lo abra verá el nombre corregido.</p>
+          <div className="mc-inv-item-acc">
+            <button className="primario chico">Guardar</button>
+            <button type="button" className="secundario chico" onClick={() => setEditando(null)}>Cancelar</button>
+          </div>
+        </form>
+      )}
       {editando?.dia !== undefined && (
         <form className="mc-inv-acomp-form" onSubmit={(e) => { e.preventDefault(); guardar({ fecha_visita: editando.dia }); }}>
           <ElegirDia valor={editando.dia} onChange={(d) => setEditando({ dia: d })} titulo="¿Qué día vienen ahora?" />
@@ -162,6 +179,7 @@ function TarjetaGrupo({ g, recien, alCambiar }) {
         {usable && !lleno && <button type="button" className="wa chico" onClick={() => enviarPorWhatsApp(mensajeGrupoOficina(g))}>WhatsApp</button>}
         <button type="button" className="secundario chico" onClick={() => { copiar(mensajeGrupoOficina(g)); setCopiado('msg'); }}>{copiado === 'msg' ? '✓ Mensaje copiado' : 'Copiar mensaje'}</button>
         <button type="button" className="secundario chico" onClick={() => { copiar(enlaceGrupo(g.token)); setCopiado('enlace'); }}>{copiado === 'enlace' ? '✓ Enlace copiado' : 'Copiar enlace'}</button>
+        {!g.vencida && <button type="button" className="secundario chico" onClick={() => setEditando({ anfitrion: g.anfitrion || '', titulo: g.titulo || '' })}>Editar nombre</button>}
         {!g.vencida && <button type="button" className="secundario chico" onClick={() => setEditando({ cupos: g.cupos })}>Cupos</button>}
         {!g.vencida && <button type="button" className="secundario chico" onClick={() => setEditando({ dia: g.fecha_visita })}>Cambiar día</button>}
         {!g.vencida && (g.cerrada

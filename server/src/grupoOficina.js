@@ -95,7 +95,7 @@ export async function crearGrupoOficina(body, usuarioId) {
   return { status: 201, ok: true, id: info.lastID, token, titulo, anfitrion: anf.valor, fecha_visita: fecha.valor, cupos: cupos.valor };
 }
 
-// { cupos?, activo?, fecha_visita? }
+// { cupos?, activo?, fecha_visita?, anfitrion?, titulo? }
 export async function cambiarGrupoOficina(id, body) {
   const g = await db.get('SELECT * FROM invitaciones_grupo WHERE id = ? AND propietario_id IS NULL', [id]);
   if (!g) return { status: 404, error: 'Ese enlace ya no existe. La lista se pone al día sola; si hace falta, crea uno nuevo.' };
@@ -112,11 +112,20 @@ export async function cambiarGrupoOficina(id, body) {
     if (r.error) return { status: 400, error: r.error };
     fecha = r.valor;
   }
+  // Corregir el nombre de la institución o de la actividad (p. ej., un error al escribir).
+  let anfitrion = g.anfitrion_texto;
+  if (body?.anfitrion !== undefined) {
+    const r = revisarAnfitrion(body.anfitrion);
+    if (r.error) return { status: 400, error: r.error };
+    anfitrion = r.valor;
+  }
+  const titulo = body?.titulo !== undefined ? (limpio(body.titulo, 60) || null) : g.titulo;
   const activo = body?.activo === undefined ? Number(g.activo) : (body.activo ? 1 : 0);
-  await db.run('UPDATE invitaciones_grupo SET cupos = ?, activo = ?, fecha_visita = ? WHERE id = ?', [cupos, activo, fecha, g.id]);
+  await db.run('UPDATE invitaciones_grupo SET cupos = ?, activo = ?, fecha_visita = ?, anfitrion_texto = ?, titulo = ? WHERE id = ?',
+    [cupos, activo, fecha, anfitrion, titulo, g.id]);
   // Los que ya se registraron siguen al día con el enlace (su QR es de ese día).
   if (fecha !== String(g.fecha_visita).slice(0, 10)) {
     await db.run('UPDATE visitantes SET fecha_visita = ? WHERE grupo_id = ?', [fecha, g.id]);
   }
-  return { status: 200, ok: true, cupos, activo, fecha_visita: fecha };
+  return { status: 200, ok: true, cupos, activo, fecha_visita: fecha, anfitrion, titulo };
 }
