@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { hoyRD, sumarDias, nombreDia, conArticulo } from './VisitasOtroDia.jsx';
 
 // Los invitados del PROPIETARIO con el mismo formato que «Visitas» del ERP
@@ -62,20 +62,13 @@ export function useMisVisitasDia({ lista, pintar: pintarCompleto, todas }) {
       </details>
     );
   };
-  const [modo, setModo] = useState(null); // 'hoy' | 'dia' | 'proximos' | 'todas'
+  // Siempre empieza en «Hoy» (aunque hoy no tenga invitados: sale en 0).
+  const [modo, setModo] = useState('hoy'); // 'hoy' | 'dia' | 'proximos' | 'todas'
   const [fechaSel, setFechaSel] = useState(() => sumarDias(hoy, 1));
   const [filtro, setFiltro] = useState('');
-  const elegido = useRef(false);
   const refLista = useRef(null);
 
-  // La primera vez: «Hoy» si tiene invitados hoy; si no, los próximos días; si no, todas.
-  const deHoy = lista.filter((v) => v.dentro || vinoEl(v, hoy) || diaDe(v) === hoy);
   const proximos = lista.filter((v) => v.fecha_visita && String(v.fecha_visita).slice(0, 10) > hoy && !v.dentro);
-  useEffect(() => {
-    if (elegido.current || !lista.length) return;
-    elegido.current = true;
-    setModo(deHoy.length ? 'hoy' : proximos.length ? 'proximos' : 'todas');
-  }, [lista.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiar = (m) => { setModo(m); setFiltro(''); };
   const m = modo || 'hoy';
 
