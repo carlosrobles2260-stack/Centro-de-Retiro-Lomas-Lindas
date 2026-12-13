@@ -15,8 +15,8 @@ const GRUPOS = [
 ];
 const AYUDA = {
   listos: 'Su correo y su WhatsApp ya están confirmados y todavía no entran a la app. Márcalos y toca «Generar enlaces».',
-  por_verificar: 'Llama o escríbele para confirmar que ese correo y ese WhatsApp son suyos. Si están bien, toca «✓ Datos confirmados» y pasa a «Listos». Si algo está mal, corrígelo en «Editar» de su ficha.',
-  incompletos: 'Les falta algo para poder enviarles el acceso. Búscalos en la lista de Propietarios y corrígelo en «Editar»; luego vuelve aquí.',
+  por_verificar: 'Llámale (normal o por WhatsApp) o escríbele para confirmar que ese correo y ese WhatsApp son suyos. Si algo cambió, toca «✏️ Corregir datos». Si todo está bien, toca «✓ Datos correctos: enviar acceso» y se lo envías ahí mismo.',
+  incompletos: 'Les falta algo para poder enviarles el acceso. Toca «✏️ Corregir datos», arregla el correo o el celular y guarda: pasan a «Por verificar».',
   enviados: 'Ya se les envió su enlace, pero todavía no han entrado. Si venció (dura 7 días) o no les llegó, márcalos y envíalo otra vez.',
   ya_entran: 'Ya crearon su contraseña y entran a la app. No se les envía nada y su contraseña sigue igual.',
 };
@@ -37,6 +37,10 @@ export default function EnvioAccesos({ onCerrar }) {
   const [generando, setGenerando] = useState(false);
   const [resultados, setResultados] = useState(null);
   const [abiertos, setAbiertos] = useState(() => new Set()); // WhatsApp ya abierto
+  const [editando, setEditando] = useState(null); // { id, email, telefono } al corregir datos
+  const [ocupado, setOcupado] = useState(null); // id que se está guardando o enviando
+  const [pistaLlamada, setPistaLlamada] = useState(null);
+  const [grupoAntes, setGrupoAntes] = useState('enviados'); // a dónde vuelve «Volver a la lista»
 
   const cargar = () => api.get('/envio-accesos').then((r) => { setDatos(r.propietarios); setMax(r.max || 50); }).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []);
@@ -47,7 +51,7 @@ export default function EnvioAccesos({ onCerrar }) {
   const seleccionable = grupo === 'listos' || grupo === 'enviados';
   const marcadosAqui = visibles.filter((p) => marcados.has(p.id));
 
-  function cambiarGrupo(g) { setGrupo(g); setMarcados(new Set()); setAviso(null); }
+  function cambiarGrupo(g) { setGrupo(g); setMarcados(new Set()); setAviso(null); setEditando(null); setPistaLlamada(null); }
   function marcar(id) {
     setAviso(null);
     setMarcados((s) => {
@@ -78,10 +82,35 @@ export default function EnvioAccesos({ onCerrar }) {
     setGenerando(true); setError(null);
     try {
       const r = await api.post('/envio-accesos/enlaces', { ids, correo: conCorreo });
-      setResultados(r.resultados); setMarcados(new Set()); setAbiertos(new Set());
+      setGrupoAntes('enviados'); setResultados(r.resultados); setMarcados(new Set()); setAbiertos(new Set());
       cargar();
     } catch (e) { setError(e.message); } finally { setGenerando(false); }
   }
+  // --- Desde «Por verificar»: llamar, corregir y enviar a uno solo ---
+  function llamarPorWhatsApp(p) {
+    window.open(`https://wa.me/${p.ws}`, '_blank');
+    setPistaLlamada(p.id);
+  }
+  async function guardarDatos() {
+    const e = editando;
+    setOcupado(e.id);
+    try {
+      await api.put(`/propietarios/${e.id}`, { email: e.email.trim().toLowerCase(), movil: e.telefono.trim() });
+      setEditando(null);
+      await cargar();
+    } catch (err) { alert(err.message); } finally { setOcupado(null); }
+  }
+  async function confirmarYEnviar(p) {
+    if (!window.confirm(`¿Su correo (${p.email}) y su WhatsApp (${p.telefono}) están bien? Se le genera su enlace${conCorreo ? ', se le manda al correo' : ''} y luego lo envías por WhatsApp.`)) return;
+    setOcupado(p.id);
+    try {
+      await api.put(`/envio-accesos/${p.id}/verificado`, { verificado: true });
+      const r = await api.post('/envio-accesos/enlaces', { ids: [p.id], correo: conCorreo });
+      setGrupoAntes(grupo); setResultados(r.resultados); setAbiertos(new Set());
+      cargar();
+    } catch (err) { alert(err.message); } finally { setOcupado(null); }
+  }
+
   function abrirWhatsApp(r) {
     window.open(`https://wa.me/${r.ws}?text=${encodeURIComponent(mensajeAcceso(r))}`, '_blank');
     setAbiertos((s) => new Set(s).add(r.id));
@@ -126,7 +155,7 @@ export default function EnvioAccesos({ onCerrar }) {
           </div>
           {listos.length > 0 && !siguiente && <p className="tel-contacto-ok">✓ Ya abriste el WhatsApp de todos. Quedan en «📨 Enviados» hasta que entren a la app.</p>}
           <div className="pie-modal">
-            <button type="button" className="secundario" onClick={() => { setResultados(null); setGrupo('enviados'); cargar(); }}>← Volver a la lista</button>
+            <button type="button" className="secundario" onClick={() => { setResultados(null); setGrupo(grupoAntes); cargar(); }}>← Volver a la lista</button>
             <button type="button" onClick={onCerrar}>Listo</button>
           </div>
         </div>
@@ -172,11 +201,37 @@ export default function EnvioAccesos({ onCerrar }) {
                     )}
                     {grupo === 'enviados' && <span className="ea-estado">📨 Enviado el {fechaHora(p.enviado_en)}{canales(p.enviado_por) ? ` por ${canales(p.enviado_por)}` : ''}</span>}
                   </div>
-                  {grupo === 'por_verificar' && (
+                  {grupo === 'por_verificar' && editando?.id !== p.id && (
                     <div className="ea-acciones">
                       <a className="secundario chico boton-enlace" href={`tel:${String(p.telefono).replace(/[^\d+]/g, '')}`}>📞 Llamar</a>
+                      {/* WhatsApp no deja empezar una llamada desde un enlace: se abre su chat y ahí se toca el 📞. */}
+                      <button type="button" className="secundario chico" onClick={() => llamarPorWhatsApp(p)}>📲 Llamar por WhatsApp</button>
                       <a className="secundario chico boton-enlace" href={`https://wa.me/${p.ws}?text=${encodeURIComponent(mensajeConfirmar(p))}`} target="_blank" rel="noreferrer">💬 Preguntarle</a>
-                      <button type="button" className="chico" onClick={() => confirmar(p)}>✓ Datos confirmados</button>
+                      <button type="button" className="secundario chico" onClick={() => setEditando({ id: p.id, email: p.email, telefono: p.telefono })}>✏️ Corregir datos</button>
+                    </div>
+                  )}
+                  {grupo === 'por_verificar' && pistaLlamada === p.id && (
+                    <p className="ea-pista">📲 Se abrió su chat de WhatsApp: toca el <strong>📞 de arriba</strong> (junto a su nombre) para llamarle.</p>
+                  )}
+                  {grupo === 'incompletos' && editando?.id !== p.id && (
+                    <div className="ea-acciones">
+                      <button type="button" className="secundario chico" onClick={() => setEditando({ id: p.id, email: p.email, telefono: p.telefono })}>✏️ Corregir datos</button>
+                    </div>
+                  )}
+                  {(grupo === 'por_verificar' || grupo === 'incompletos') && editando?.id === p.id && (
+                    <div className="ea-editar">
+                      <label>📧 Correo<input type="email" value={editando.email} onChange={(e) => setEditando({ ...editando, email: e.target.value })} /></label>
+                      <label>📱 Celular de WhatsApp<input type="tel" inputMode="tel" value={editando.telefono} onChange={(e) => setEditando({ ...editando, telefono: e.target.value })} placeholder="809-555-1234 o +34 600…" /></label>
+                      <div className="ea-acciones">
+                        <button type="button" className="secundario chico" onClick={() => setEditando(null)}>Cancelar</button>
+                        <button type="button" className="chico" onClick={guardarDatos} disabled={ocupado === p.id}>{ocupado === p.id ? 'Guardando…' : 'Guardar datos'}</button>
+                      </div>
+                    </div>
+                  )}
+                  {grupo === 'por_verificar' && editando?.id !== p.id && (
+                    <div className="ea-acciones ea-confirmar">
+                      <button type="button" className="chico" onClick={() => confirmarYEnviar(p)} disabled={ocupado === p.id}>{ocupado === p.id ? 'Enviando…' : '✓ Datos correctos: enviar acceso'}</button>
+                      <button type="button" className="av-link" onClick={() => confirmar(p)}>Solo confirmar (enviar después)</button>
                     </div>
                   )}
                 </div>

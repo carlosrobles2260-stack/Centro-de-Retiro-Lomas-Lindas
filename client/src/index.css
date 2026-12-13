@@ -1948,3 +1948,8 @@ p.aviso-duplicado { margin-top: 6px; }
 .ea-acciones a.boton-enlace { display: inline-flex; align-items: center; text-decoration: none; border: 1px solid var(--borde); border-radius: 8px; padding: 7px 12px; font-size: 14px; color: var(--texto); background: #fff; }
 .ea-correo { margin: 0; }
 .ea-mal { font-size: 14px; color: var(--rojo); }
+.ea-pista { flex-basis: 100%; margin: 4px 0 0; font-size: 14px; background: #fffbea; border: 1px solid #f0e2a8; border-radius: 8px; padding: 6px 10px; }
+.ea-editar { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; }
+.ea-editar label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.ea-confirmar { flex-basis: 100%; align-items: center; }
+@media (max-width: 560px) { .ea-lista { max-height: none; overflow: visible; } }
