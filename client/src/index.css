@@ -2301,3 +2301,33 @@ button.ab-boton:disabled { opacity: .5; }
 .ab-punto.azul { background: #2d8cff; } .ab-punto.amarillo { background: #ffd400; margin-left: 8px; }
 .ab-alerta { background: #fff6e0; border: 1px solid #f0c36d; border-radius: 10px; padding: 10px; font-size: 14px; }
 .ab-hoy { margin-top: 12px; } .ab-hoy h4 { margin: 0 0 4px; } .ab-hoy ul { margin: 0; padding-left: 18px; font-size: 14px; }
+
+/* ===== Calles del residencial ===== */
+.cl-avance { margin: 6px 0 4px; }
+.cl-avance p { margin: 4px 0 0; font-size: 14px; }
+.cl-barra { height: 10px; border-radius: 6px; background: var(--borde, #e3e7e4); overflow: hidden; }
+.cl-barra span { display: block; height: 100%; background: var(--verde, #2f6e4f); transition: width .3s; }
+.cl-raya { display: inline-block; width: 22px; height: 5px; border-radius: 3px; }
+.cl-raya.amarilla { background: repeating-linear-gradient(90deg, #ffd400 0 7px, transparent 7px 11px); }
+.cl-raya.color { margin-left: 8px; background: linear-gradient(90deg, #ff5a5f, #3fa7ff, #4cd964); }
+.cl-etiqueta span { display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; background: rgba(0,0,0,.72); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 10px; border: 2px solid #fff; pointer-events: none; }
+.cl-panel { background: var(--tarjeta, #fff); border: 2px solid var(--verde, #2f6e4f); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.cl-titulo { margin: 0 0 8px; font-size: 16px; }
+input.cl-nombre { width: 100%; box-sizing: border-box; font-size: 17px; padding: 12px; border-radius: 10px; border: 2px solid var(--borde, #cfd6d1); }
+.cl-sub { margin: 8px 0 4px; font-size: 14px; color: var(--texto-suave, #667); }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button.cl-chip { padding: 8px 12px; font-size: 15px; border-radius: 18px; background: #fff; color: var(--texto, #222); border: 3px solid #ccc; }
+button.cl-chip.activo { font-weight: 700; }
+button.cl-chip:disabled { opacity: .6; }
+.cl-fila { display: flex; gap: 8px; } .cl-fila > button { flex: 1; }
+button.ab-boton.rojo { color: #b42318; border-color: #f1b5ae; }
+.cl-lista { margin-top: 12px; } .cl-lista h4 { margin: 0 0 6px; }
+.cl-lista ul { list-style: none; margin: 0; padding: 0; }
+.cl-lista li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--borde, #eef0ee); }
+.cl-lista li.activo { background: #fff6e0; }
+button.cl-ver { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; padding: 10px 4px; font-size: 15px; color: var(--texto, #222); }
+.cl-color { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.cl-n { font-weight: 600; } .cl-m { margin-left: auto; font-size: 13px; color: var(--texto-suave, #667); }
+button.cl-editar { background: none; border: 1px solid var(--borde, #cfd6d1); border-radius: 8px; padding: 6px 10px; font-size: 16px; }
+.cl-cabeza { display: flex; align-items: flex-start; gap: 8px; } .cl-cabeza .cl-titulo { flex: 1; }
+button.cl-cerrar { flex: none; background: none; border: 1px solid var(--borde, #cfd6d1); border-radius: 8px; padding: 6px 10px; font-size: 14px; color: var(--texto, #222); }

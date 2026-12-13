@@ -48,6 +48,7 @@ import ProveedoresPagina from './pages/Proveedores.jsx';
 import AvisosSeguridadPagina from './pages/AvisosSeguridad.jsx';
 import UsoPlataforma from './pages/UsoPlataforma.jsx';
 import AvisoBasura from './pages/AvisoBasura.jsx';
+import Calles from './pages/Calles.jsx';
 
 export default function App() {
   const { usuario, cargando } = useAuth();
@@ -112,6 +113,7 @@ export default function App() {
         {usuario.rol === 'admin' && <Route path="/permisos" element={<Permisos />} />}
         {usuario.rol === 'admin' && <Route path="/uso" element={<UsoPlataforma />} />}
         {['admin', 'administracion', 'supervisor', 'jefe_garita', 'patrullero', 'seguridad'].includes(usuario.rol) && <Route path="/aviso-basura" element={<AvisoBasura />} />}
+        {['admin', 'administracion', 'supervisor'].includes(usuario.rol) && <Route path="/calles" element={<Calles />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -1,0 +1,111 @@
+// Calles del residencial (pedido de Carlos, 13-dic-2026). Las calles de Lomas
+// Lindas tienen nombres que puso la comunidad y no salen en ningún mapa. El
+// borrador de los tramos sale del recorrido GPS de la moto patrulla
+// (seed-calles-borrador.js); aquí el supervisor o la oficina:
+//  - le ponen nombre a cada tramo (varios tramos con el mismo nombre = una calle);
+//  - le cambian el nombre a una calle entera;
+//  - borran un tramo que no es calle;
+//  - dibujan un tramo que falta.
+import { Router } from 'express';
+import db from '../db.js';
+import { distanciaMetros } from '../gps.js';
+
+const router = Router();
+const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+export const LARGO_NOMBRE = 60;
+export const MAX_PUNTOS = 300;
+
+// «  calle   las  palmas » → «calle las palmas»
+const limpiar = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+// Para comparar sin mayúsculas ni tildes.
+const clave = (v) => limpiar(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const quien = (req) => req.usuario?.nombre || null;
+const ahora = () => new Date().toISOString();
+
+const fila = (t) => ({ id: t.id, nombre: t.nombre || null, largo_m: Number(t.largo_m), origen: t.origen, puntos: JSON.parse(t.puntos) });
+
+// Si ya hay una calle con ese nombre (sin contar mayúsculas ni tildes), se usa
+// como está escrita: así «calle 1» y «Calle 1» quedan como la misma calle.
+async function nombreFinal(texto) {
+  const n = limpiar(texto);
+  if (!n) return { nombre: null };
+  if (n.length > LARGO_NOMBRE) {
+    return { error: `El nombre es muy largo (máximo ${LARGO_NOMBRE} letras). Escríbelo más corto, por ejemplo sin «Calle» delante.` };
+  }
+  const k = clave(n);
+  const usados = await db.all('SELECT DISTINCT nombre FROM calles_tramos WHERE nombre IS NOT NULL');
+  const igual = usados.find((u) => clave(u.nombre) === k);
+  return { nombre: igual ? igual.nombre : n };
+}
+
+function puntosValidos(lista) {
+  if (!Array.isArray(lista) || lista.length < 2) return null;
+  if (lista.length > MAX_PUNTOS) return null;
+  const out = [];
+  for (const p of lista) {
+    const lat = Number(p?.[0]); const lng = Number(p?.[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    out.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6]);
+  }
+  return out;
+}
+
+const largoDe = (p) => Math.round(p.slice(1).reduce((s, q, i) => s + distanciaMetros(p[i][0], p[i][1], q[0], q[1]), 0));
+
+// GET /api/calles — todos los tramos y los nombres ya usados.
+router.get('/', ah(async (_req, res) => {
+  const tramos = (await db.all('SELECT id, nombre, puntos, largo_m, origen FROM calles_tramos ORDER BY id')).map(fila);
+  const nombres = [...new Set(tramos.map((t) => t.nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  res.json({ tramos, nombres });
+}));
+
+// PUT /api/calles/renombrar  { de, a } — cambia el nombre de una calle entera.
+// (Va antes de /:id para que «renombrar» no se tome como un número.)
+router.put('/renombrar', ah(async (req, res) => {
+  const de = limpiar(req.body?.de);
+  if (!de) return res.status(400).json({ error: 'Falta la calle que quieres cambiar. Toca el ✏️ junto a su nombre en la lista.' });
+  const n = limpiar(req.body?.a);
+  if (!n) return res.status(400).json({ error: 'Escribe el nombre nuevo de la calle. Si lo que quieres es quitarle el nombre, toca cada tramo y «Quitar nombre».' });
+  if (n.length > LARGO_NOMBRE) return res.status(400).json({ error: `El nombre es muy largo (máximo ${LARGO_NOMBRE} letras). Escríbelo más corto.` });
+  // Si el nombre nuevo ya existe en otra calle, se juntan las dos con esa escritura.
+  const otra = (await db.all('SELECT DISTINCT nombre FROM calles_tramos WHERE nombre IS NOT NULL'))
+    .find((u) => clave(u.nombre) === clave(n) && u.nombre !== de);
+  const final = otra ? otra.nombre : n;
+  const r = await db.run('UPDATE calles_tramos SET nombre = ?, actualizado_por = ?, actualizado_en = ? WHERE nombre = ?', [final, quien(req), ahora(), de]);
+  if (!r.changes) return res.status(404).json({ error: `No hay ninguna calle llamada «${de}». Puede que otra persona ya le cambiara el nombre: vuelve a abrir la pantalla.` });
+  res.json({ ok: true, nombre: final, tramos: r.changes, juntadas: !!otra });
+}));
+
+// PUT /api/calles/:id  { nombre } — nombre del tramo («» o null lo quita).
+router.put('/:id', ah(async (req, res) => {
+  const t = await db.get('SELECT id FROM calles_tramos WHERE id = ?', [Number(req.params.id)]);
+  if (!t) return res.status(404).json({ error: 'Ese tramo ya no existe (puede que alguien lo borrara). Vuelve a abrir la pantalla.' });
+  const r = await nombreFinal(req.body?.nombre);
+  if (r.error) return res.status(400).json({ error: r.error });
+  await db.run('UPDATE calles_tramos SET nombre = ?, actualizado_por = ?, actualizado_en = ? WHERE id = ?', [r.nombre, quien(req), ahora(), t.id]);
+  res.json({ ok: true, nombre: r.nombre });
+}));
+
+// POST /api/calles  { puntos: [[lat,lng],…], nombre? } — tramo dibujado a mano.
+router.post('/', ah(async (req, res) => {
+  const p = puntosValidos(req.body?.puntos);
+  if (!p) return res.status(400).json({ error: `Para dibujar una calle toca en el mapa al menos 2 puntos a lo largo de ella (máximo ${MAX_PUNTOS}) y después «✓ Terminar».` });
+  const largo = largoDe(p);
+  if (largo < 5) return res.status(400).json({ error: 'Los puntos están casi en el mismo sitio. Toca el principio y el final de la calle, más separados.' });
+  if (largo > 5000) return res.status(400).json({ error: 'Ese tramo mide más de 5 km: algún punto quedó fuera del residencial. Toca «↩️ Deshacer punto» y vuelve a marcarlo.' });
+  const r = await nombreFinal(req.body?.nombre);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const n = await db.run("INSERT INTO calles_tramos (nombre, puntos, largo_m, origen, actualizado_por, actualizado_en) VALUES (?, ?, ?, 'dibujado', ?, ?)",
+    [r.nombre, JSON.stringify(p), largo, quien(req), ahora()]);
+  res.json({ ok: true, id: n.lastID, largo_m: largo, nombre: r.nombre });
+}));
+
+// DELETE /api/calles/:id — borra un tramo que no es calle (p. ej. una entrada
+// de casa o un parqueo que salió en el GPS).
+router.delete('/:id', ah(async (req, res) => {
+  const r = await db.run('DELETE FROM calles_tramos WHERE id = ?', [Number(req.params.id)]);
+  if (!r.changes) return res.status(404).json({ error: 'Ese tramo ya no existe (puede que alguien lo borrara). Vuelve a abrir la pantalla.' });
+  res.json({ ok: true });
+}));
+
+export default router;

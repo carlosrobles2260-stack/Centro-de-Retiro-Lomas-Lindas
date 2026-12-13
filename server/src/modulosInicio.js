@@ -58,6 +58,7 @@ export const MODULOS_INICIO = [
   { clave: 'mapa', t: 'Mapa en tiempo real', corto: 'Mapa en vivo', i: '🗺️', a: '/mapa', grupo: 'Flota y GPS', permiso: null, roles: [...GARITA, 'administracion', 'patrullero'] },
   { clave: 'vehiculos', t: 'Vehículos', i: '🚙', a: '/vehiculos', grupo: 'Flota y GPS', permiso: 'vehiculos', roles: ['administracion'] },
   { clave: 'aviso_basura', t: 'Aviso de la basura', corto: 'Avisar basura', i: '🗑️', a: '/aviso-basura', grupo: 'Flota y GPS', permiso: null, roles: [...GARITA, 'patrullero', 'administracion'], sub: 'Avisa a las casas por donde pasa' },
+  { clave: 'calles', t: 'Calles del residencial', corto: 'Calles', i: '🛣️', a: '/calles', grupo: 'Flota y GPS', permiso: null, roles: ['supervisor', 'administracion'], sub: 'Ponle nombre a cada calle' },
   { clave: 'geocercas', t: 'Geocercas', i: '📍', a: '/geocercas', grupo: 'Flota y GPS', permiso: 'geocercas', roles: ['administracion'] },
   // Administración y finanzas
   { clave: 'panel_financiero', t: 'Panel financiero', corto: 'Finanzas', i: '📊', a: '/panel-financiero', grupo: 'Administración y finanzas', permiso: 'facturas', roles: FINANZAS, contador: true },

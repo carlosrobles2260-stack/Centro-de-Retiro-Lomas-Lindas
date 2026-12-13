@@ -20,6 +20,7 @@ import inicioRoutes from './routes/inicio.js';
 import comentariosRoutes from './routes/comentarios.js';
 import usoRoutes from './routes/uso.js';
 import basuraAvisoRoutes from './routes/basuraAviso.js';
+import callesRoutes from './routes/calles.js';
 import { sembrarInicioDefecto } from './inicio.js';
 import reportesRoutes from './routes/reportes.js';
 import bancosRoutes from './routes/bancos.js';
@@ -297,6 +298,8 @@ app.use('/api/comentarios', requiereAuth, comentariosRoutes);
 app.use('/api/uso', requiereAuth, requiereRol('admin'), usoRoutes);
 // Aviso de la basura a mano (garita, patrulla y oficina).
 app.use('/api/basura-aviso', requiereAuth, requiereRol('administracion', 'supervisor', 'jefe_garita', 'patrullero', 'seguridad'), basuraAvisoRoutes);
+// Calles del residencial: les ponen nombre el supervisor y la oficina.
+app.use('/api/calles', requiereAuth, requiereRol('administracion', 'supervisor'), callesRoutes);
 app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
 app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
 app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);

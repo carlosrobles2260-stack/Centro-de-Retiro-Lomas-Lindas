@@ -679,6 +679,22 @@ CREATE TABLE IF NOT EXISTS basura_avisos_manual (
   todos          INTEGER NOT NULL DEFAULT 0,
   avisados       INTEGER NOT NULL DEFAULT 0,
   creado_en      ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
+-- Calles del residencial (pedido de Carlos, 13-dic-2026). Los nombres los
+-- puso la comunidad y no salen en ningún mapa. Cada fila es un tramo de
+-- calle (una línea): el borrador sale del recorrido GPS de la moto patrulla
+-- y el supervisor o la oficina le ponen el nombre. Varios tramos con el
+-- mismo nombre forman una calle. puntos = JSON con la lista de [lat, lng].
+-- origen: gps (del borrador) o dibujado (a mano en la pantalla).
+CREATE TABLE IF NOT EXISTS calles_tramos (
+  id              ${T.id},
+  nombre          TEXT,
+  puntos          TEXT NOT NULL,
+  largo_m         INTEGER NOT NULL DEFAULT 0,
+  origen          TEXT NOT NULL DEFAULT 'gps',
+  actualizado_por TEXT,
+  actualizado_en  TEXT
 )
 `;
 
