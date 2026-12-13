@@ -6,6 +6,7 @@
 //  - le cambian el nombre a una calle entera;
 //  - borran un tramo que no es calle;
 //  - dibujan un tramo que falta.
+import { readFileSync } from 'node:fs';
 import { Router } from 'express';
 import db from '../db.js';
 import { distanciaMetros } from '../gps.js';
@@ -52,8 +53,37 @@ function puntosValidos(lista) {
 
 const largoDe = (p) => Math.round(p.slice(1).reduce((s, q, i) => s + distanciaMetros(p[i][0], p[i][1], q[0], q[1]), 0));
 
+// Borrador de los tramos (seed-calles-borrador.json). Se carga una sola vez:
+// lo hace el seed del despliegue o, si la pantalla se abre antes de que le
+// llegue su turno, la propia pantalla. La marca se escribe primero (su clave
+// es única) para que los dos no lo carguen a la vez.
+export const MARCA_BORRADOR = 'calles_borrador_gps_2026_11';
+export async function cargarBorrador() {
+  if (await db.get('SELECT valor FROM configuracion WHERE clave = ?', [MARCA_BORRADOR])) return { cargados: 0, motivo: 'ya cargado antes' };
+  try {
+    await db.run('INSERT INTO configuracion (clave, valor) VALUES (?, ?)', [MARCA_BORRADOR, ahora()]);
+  } catch {
+    return { cargados: 0, motivo: 'otro proceso lo está cargando' };
+  }
+  const hay = await db.get('SELECT COUNT(*) AS n FROM calles_tramos');
+  if (Number(hay?.n) > 0) return { cargados: 0, motivo: 'ya había calles' };
+  const tramos = JSON.parse(readFileSync(new URL('../seed-calles-borrador.json', import.meta.url), 'utf8'));
+  try {
+    for (const t of tramos) {
+      await db.run("INSERT INTO calles_tramos (nombre, puntos, largo_m, origen) VALUES (NULL, ?, ?, 'gps')", [JSON.stringify(t.puntos), t.largo_m]);
+    }
+  } catch (e) {
+    // Se deja todo como estaba para que el próximo intento lo vuelva a cargar entero.
+    await db.run('DELETE FROM calles_tramos');
+    await db.run('DELETE FROM configuracion WHERE clave = ?', [MARCA_BORRADOR]);
+    throw e;
+  }
+  return { cargados: tramos.length };
+}
+
 // GET /api/calles — todos los tramos y los nombres ya usados.
 router.get('/', ah(async (_req, res) => {
+  await cargarBorrador();
   const tramos = (await db.all('SELECT id, nombre, puntos, largo_m, origen FROM calles_tramos ORDER BY id')).map(fila);
   const nombres = [...new Set(tramos.map((t) => t.nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   res.json({ tramos, nombres });

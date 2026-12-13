@@ -33,6 +33,19 @@ before(async () => {
 });
 after(() => { servidor?.close(); rmSync(carpeta, { recursive: true, force: true }); });
 
+test('la pantalla carga el borrador del GPS la primera vez, y una sola vez', async () => {
+  let g = await pedir('GET', '/');
+  assert.equal(g.estado, 200);
+  assert.equal(g.datos.tramos.length, 76);
+  assert.ok(g.datos.tramos.every((t) => t.nombre === null && t.origen === 'gps' && t.puntos.length >= 2));
+  // Si se borran (p. ej. tramos que no son calle), no vuelven a aparecer.
+  await db.run('DELETE FROM calles_tramos');
+  g = await pedir('GET', '/');
+  assert.equal(g.datos.tramos.length, 0);
+  const { cargarBorrador } = await import('../src/routes/calles.js');
+  assert.equal((await cargarBorrador()).cargados, 0);
+});
+
 test('pone nombre a los tramos y une la misma calle aunque cambien mayúsculas o tildes', async () => {
   const a = (await tramo(18.56)).lastID;
   const b = (await tramo(18.561)).lastID;
