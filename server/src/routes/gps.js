@@ -3,7 +3,7 @@ import db from '../db.js';
 import { ah } from '../async.js';
 import { requiereAuth, requiereRol } from '../auth.js';
 import { procesarPosicion } from '../gps.js';
-import { sincronizar, iniciarSincronizacionAutomatica } from '../gpsSync.js';
+import { sincronizarYAnotar, iniciarSincronizacionAutomatica, ultimaSincronizacion } from '../gpsSync.js';
 
 const router = Router();
 
@@ -106,31 +106,40 @@ router.get('/sync', requiereAuth, requiereRol('administracion'), ah(async (req, 
   const filas = await db.all("SELECT clave, valor FROM configuracion WHERE clave LIKE 'gps_sync_%'");
   const c = {};
   for (const f of filas) c[f.clave] = f.valor;
+  // La clave no sale por la API: solo se dice si hay una guardada.
   res.json({
     activo: c.gps_sync_activo === '1',
     url: c.gps_sync_url || '',
-    token: c.gps_sync_token || '',
+    tiene_token: !!c.gps_sync_token,
     intervalo: Number(c.gps_sync_intervalo) || 60,
+    ultima: ultimaSincronizacion(),
   });
 }));
 
 // Guardar configuración del sincronizador y reprogramar el bucle automático.
 router.put('/sync', requiereAuth, requiereRol('administracion'), ah(async (req, res) => {
   const b = req.body || {};
+  const url = String(b.url ?? '').trim();
+  if (url && !/^https?:\/\/[^\s/]+/i.test(url)) {
+    return res.status(400).json({ error: 'La dirección debe empezar con http:// o https://, por ejemplo http://IP-del-servidor:8082.' });
+  }
   const mapa = {
     gps_sync_activo: b.activo ? '1' : '0',
-    gps_sync_url: b.url ?? '',
-    gps_sync_token: b.token ?? '',
+    gps_sync_url: url,
     gps_sync_intervalo: String(Math.max(15, Number(b.intervalo) || 60)),
   };
-  for (const clave of CLAVES_SYNC) await upsertConfig(clave, mapa[clave]);
+  // La clave solo cambia si escriben una nueva (o piden borrarla).
+  const token = String(b.token ?? '').trim();
+  if (token) mapa.gps_sync_token = token;
+  else if (b.borrar_token) mapa.gps_sync_token = '';
+  for (const clave of CLAVES_SYNC) if (mapa[clave] !== undefined) await upsertConfig(clave, mapa[clave]);
   iniciarSincronizacionAutomatica(); // aplica los cambios en caliente
   res.json({ ok: true });
 }));
 
 // Ejecutar una sincronización ahora mismo (prueba manual).
 router.post('/sync/ahora', requiereAuth, requiereRol('administracion'), ah(async (req, res) => {
-  res.json(await sincronizar());
+  res.json(await sincronizarYAnotar());
 }));
 
 // Simular una posición (para pruebas/demostración; admin o seguridad).

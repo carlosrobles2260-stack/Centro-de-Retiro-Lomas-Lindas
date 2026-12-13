@@ -250,61 +250,87 @@ function PanelSimular({ vehiculos, geocercas, onEnviado }) {
 }
 
 // Sincronización por consulta (pull) con la plataforma del proveedor (Systrack+).
+// Systrack+ usa Traccar: basta la dirección del servidor y usuario:clave de
+// un usuario de solo lectura que vea únicamente las unidades de ASOPROLOLI.
+function resumenSync(r) {
+  if (!r) return null;
+  if (!r.ok) return 'Error: ' + (r.error || 'no se pudo sincronizar');
+  const partes = [`✓ ${r.consultadas} unidad(es) en Systrack+`, `${r.registradas} posición(es) nueva(s)`];
+  if (r.repetidas) partes.push(`${r.repetidas} sin moverse desde la última consulta`);
+  if (r.eventos?.length) partes.push(`${r.eventos.length} evento(s)`);
+  return partes.join(' · ');
+}
+
 function PanelSync({ onSincronizado }) {
   const [cfg, setCfg] = useState(null);
+  const [token, setToken] = useState('');
   const [msg, setMsg] = useState(null);
+  const [sinVehiculo, setSinVehiculo] = useState([]);
   const [guardando, setGuardando] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
 
-  useEffect(() => { api.get('/gps/sync').then(setCfg).catch(() => setCfg({ activo: false, url: '', token: '', intervalo: 60 })); }, []);
+  const cargarCfg = () => api.get('/gps/sync').then(setCfg).catch(() => setCfg({ activo: false, url: '', tiene_token: false, intervalo: 60 }));
+  useEffect(() => { cargarCfg(); }, []);
   if (!cfg) return null;
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
 
   async function guardar(e) {
     e.preventDefault();
     setGuardando(true); setMsg(null);
-    try { await api.put('/gps/sync', cfg); setMsg('✓ Configuración guardada'); }
-    catch (err) { setMsg('Error: ' + err.message); }
+    try {
+      await api.put('/gps/sync', { activo: cfg.activo, url: cfg.url, intervalo: cfg.intervalo, token });
+      setToken('');
+      setMsg('✓ Configuración guardada. Toca «Sincronizar ahora» para probarla.');
+      cargarCfg();
+    } catch (err) { setMsg('Error: ' + err.message); }
     finally { setGuardando(false); }
   }
 
+  async function borrarClave() {
+    if (!window.confirm('¿Borrar la clave guardada? El ERP dejará de recibir las posiciones hasta que pongas otra.')) return;
+    try { await api.put('/gps/sync', { activo: cfg.activo, url: cfg.url, intervalo: cfg.intervalo, borrar_token: true }); cargarCfg(); setMsg('✓ Clave borrada'); }
+    catch (err) { setMsg('Error: ' + err.message); }
+  }
+
   async function sincronizarAhora() {
-    setSincronizando(true); setMsg(null);
+    setSincronizando(true); setMsg(null); setSinVehiculo([]);
     try {
       const r = await api.post('/gps/sync/ahora');
-      if (r.ok) {
-        const ev = r.eventos?.length ? ` · ${r.eventos.length} evento(s)` : '';
-        setMsg(`✓ ${r.registradas} de ${r.consultadas} unidad(es) registrada(s)${ev}`);
-        onSincronizado();
-      } else {
-        setMsg('Error: ' + (r.error || 'no se pudo sincronizar'));
-      }
+      setMsg(resumenSync(r));
+      setSinVehiculo(r.sin_vehiculo || []);
+      if (r.ok) onSincronizado();
+      cargarCfg();
     } catch (err) { setMsg('Error: ' + err.message); }
     finally { setSincronizando(false); }
   }
 
+  const ultima = cfg.ultima;
   return (
     <form className="card simular" onSubmit={guardar}>
       <h3>Sincronización con el proveedor de GPS (Systrack+)</h3>
       <p className="descripcion">
-        Si tu plataforma de rastreo entrega los datos por su propia API, el ERP la consulta cada cierto tiempo
-        y actualiza el mapa, los viajes al vertedero y las rondas. Pide a tu proveedor la URL de la API y el token de acceso.
+        El ERP le pregunta a Systrack+ cada cierto tiempo dónde están las unidades y actualiza el mapa, los viajes
+        al vertedero, las rondas y el aviso «La basura va por tu calle». Pide a Systrack+ un usuario de
+        <b> solo lectura</b> que vea únicamente las unidades de ASOPROLOLI.
       </p>
       <label className="sync-check">
         <input type="checkbox" checked={!!cfg.activo} onChange={(e) => set('activo', e.target.checked)} />
         Activar sincronización automática
       </label>
       <div className="campo">
-        <label>URL de la API del proveedor</label>
-        <input type="url" placeholder="https://plataforma.systrack.../api/posiciones" value={cfg.url} onChange={(e) => set('url', e.target.value)} />
+        <label>Dirección del servidor de Systrack+</label>
+        <input type="url" placeholder="http://IP-del-servidor:8082" value={cfg.url} onChange={(e) => set('url', e.target.value)} />
       </div>
       <div className="sync-fila">
         <div className="campo" style={{ flex: 2 }}>
-          <label>Token de acceso (opcional)</label>
-          <input type="text" placeholder="Token / API key del proveedor" value={cfg.token} onChange={(e) => set('token', e.target.value)} />
+          <label>Usuario y clave de solo lectura (usuario:clave) o token</label>
+          <input type="password" autoComplete="new-password"
+            placeholder={cfg.tiene_token ? '•••••• guardada' : 'usuario:clave'}
+            value={token} onChange={(e) => setToken(e.target.value)} />
+          {cfg.tiene_token && <button type="button" className="enlace" onClick={borrarClave}>Borrar la clave guardada</button>}
         </div>
         <div className="campo" style={{ flex: 1 }}>
-          <label>Intervalo (segundos)</label>
+          <label>Cada cuántos segundos</label>
           <input type="number" min="15" value={cfg.intervalo} onChange={(e) => set('intervalo', Number(e.target.value))} />
         </div>
       </div>
@@ -315,6 +341,18 @@ function PanelSync({ onSincronizado }) {
         </button>
       </div>
       {msg && <p className={msg.startsWith('Error') ? 'error' : 'ok-msg'}>{msg}</p>}
+      {sinVehiculo.length > 0 && (
+        <p className="aviso-limite">
+          Estas unidades de Systrack+ no están en <b>Vehículos</b>: {sinVehiculo.join(', ')}. Regístralas en
+          Vehículos con el mismo nombre (el número del GPS se llena solo) y a las de la basura ponles el tipo
+          «Basura».
+        </p>
+      )}
+      {!msg && ultima && (
+        <p className={ultima.ok ? 'descripcion' : 'error'}>
+          Última consulta automática: {new Date(ultima.en).toLocaleString('es-DO', { dateStyle: 'short', timeStyle: 'short' })} — {resumenSync(ultima).replace(/^Error: /, 'falló: ')}
+        </p>
+      )}
     </form>
   );
 }

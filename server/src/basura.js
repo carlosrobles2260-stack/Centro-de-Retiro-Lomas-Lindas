@@ -15,6 +15,7 @@ import { distanciaMetros } from './gps.js';
 export const RADIO_DEFECTO = 200;      // metros
 const MOVIMIENTO_MINIMO = 15;          // metros entre una posición y la siguiente
 const HORA_DESDE = 6, HORA_HASTA = 19; // hora de República Dominicana
+const VIGENCIA_MS = 10 * 60 * 1000;    // una posición de hace más de 10 min ya no avisa
 
 // Fecha y hora en República Dominicana (UTC-4, sin horario de verano).
 export function ahoraRD(ms = Date.now()) {
@@ -36,6 +37,7 @@ export async function radioBasura() {
 export async function avisarBasuraCerca(vehiculo, previa, { lat, lng }, ms = Date.now()) {
   try {
     if (vehiculo?.tipo !== 'basura' || !previa) return 0;
+    if (Date.now() - ms > VIGENCIA_MS) return 0; // posición atrasada: el camión ya pasó
     const { fecha, hora } = ahoraRD(ms);
     if (hora < HORA_DESDE || hora >= HORA_HASTA) return 0;
     if (distanciaMetros(Number(previa.lat), Number(previa.lng), lat, lng) < MOVIMIENTO_MINIMO) return 0; // estacionada

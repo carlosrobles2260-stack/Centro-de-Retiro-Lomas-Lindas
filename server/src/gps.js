@@ -36,29 +36,50 @@ const HOY = hoyRD;
  *
  * @returns {object} resumen de los eventos generados (para depuración/respuesta).
  */
-export async function procesarPosicion(vehiculo, { lat, lng, velocidad, rumbo }) {
+// Milisegundos de una fecha guardada (SQLite la guarda en UTC sin zona).
+export function fechaAMs(v) {
+  if (v == null) return NaN;
+  if (v instanceof Date) return v.getTime();
+  const s = String(v);
+  return Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T') + 'Z');
+}
+
+// `fecha` (opcional, en milisegundos): hora en que el GPS tomó la posición.
+// Con ella, una posición igual o más vieja que la última guardada se ignora
+// (la sincronización pregunta cada minuto y el proveedor repite la última).
+export async function procesarPosicion(vehiculo, { lat, lng, velocidad, rumbo, fecha }) {
   const eventos = [];
 
   // Posición anterior (antes de insertar la nueva) para detectar transiciones.
   const previa = await db.get(
-    'SELECT lat, lng FROM posiciones_gps WHERE vehiculo_id = ? ORDER BY fecha_hora DESC, id DESC LIMIT 1',
+    'SELECT lat, lng, fecha_hora FROM posiciones_gps WHERE vehiculo_id = ? ORDER BY fecha_hora DESC, id DESC LIMIT 1',
     [vehiculo.id]
   );
+  const conFecha = Number.isFinite(fecha);
+  if (conFecha && previa && fechaAMs(previa.fecha_hora) >= fecha - 500) return { eventos, repetida: true };
 
   const geocercas = await db.all('SELECT * FROM geocercas WHERE activo = 1');
   const antes = previa ? dentroDe(geocercas, Number(previa.lat), Number(previa.lng)) : new Set();
   const ahora = dentroDe(geocercas, lat, lng);
 
   // Guarda la posición.
-  await db.run(
-    'INSERT INTO posiciones_gps (vehiculo_id, lat, lng, velocidad, rumbo) VALUES (?, ?, ?, ?, ?)',
-    [vehiculo.id, lat, lng, velocidad ?? null, rumbo ?? null]
-  );
+  if (conFecha) {
+    const iso = new Date(fecha).toISOString();
+    await db.run(
+      'INSERT INTO posiciones_gps (vehiculo_id, lat, lng, velocidad, rumbo, fecha_hora) VALUES (?, ?, ?, ?, ?, ?)',
+      [vehiculo.id, lat, lng, velocidad ?? null, rumbo ?? null, client === 'postgres' ? iso : iso.slice(0, 19).replace('T', ' ')]
+    );
+  } else {
+    await db.run(
+      'INSERT INTO posiciones_gps (vehiculo_id, lat, lng, velocidad, rumbo) VALUES (?, ?, ?, ?, ?)',
+      [vehiculo.id, lat, lng, velocidad ?? null, rumbo ?? null]
+    );
+  }
 
   // «La basura va por tu calle»: avisa a las casas cercanas (nunca lanza).
   if (vehiculo.tipo === 'basura') {
     const { avisarBasuraCerca } = await import('./basura.js');
-    const avisados = await avisarBasuraCerca(vehiculo, previa, { lat, lng });
+    const avisados = await avisarBasuraCerca(vehiculo, previa, { lat, lng }, conFecha ? fecha : Date.now());
     if (avisados) eventos.push({ tipo: 'aviso_basura', vehiculo: vehiculo.nombre, avisados });
   }
 
