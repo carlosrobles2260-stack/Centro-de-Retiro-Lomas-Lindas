@@ -42,7 +42,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
   const sueltos = await acompanantesSueltos(vis);
   const idsVis = [...new Set([...vis.keys(), ...sueltos.map((x) => x.visitante_id)])];
   const datosVis = idsVis.length
-    ? await db.all(`SELECT id, nombre, tipo, propietario_id, placa_vehiculo, grupo_id FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
+    ? await db.all(`SELECT id, nombre, tipo, telefono, propietario_id, placa_vehiculo, grupo_id FROM visitantes WHERE id IN (${enLista(idsVis)})`, idsVis)
     : [];
   // Invitados de un grupo de la oficina (sin propietario): se agrupan con el
   // nombre de la institución (p. ej., la iglesia del bautizo).
@@ -71,7 +71,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
   }
   const idsEmp = [...emp.entries()].filter(([, e]) => e.direccion === 'entrada').map(([id]) => id);
   const datosEmp = idsEmp.length
-    ? await db.all(`SELECT id, nombre, puesto, propietario_id FROM empleados_propietario WHERE id IN (${enLista(idsEmp)})`, idsEmp)
+    ? await db.all(`SELECT id, nombre, puesto, telefono, propietario_id FROM empleados_propietario WHERE id IN (${enLista(idsEmp)})`, idsEmp)
     : [];
 
   // ---- Agrupar por propietario ----
@@ -89,7 +89,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
     const g = grupo(v.propietario_id, institucion.get(Number(v.grupo_id)) || null);
     g.acompanantes += x.cantidad;
     g.total += x.cantidad;
-    g.personas.push({ tipo: 'sueltos', visitante_id: x.visitante_id, nombre: v.nombre, cantidad: x.cantidad, desde: x.desde });
+    g.personas.push({ tipo: 'sueltos', visitante_id: x.visitante_id, nombre: v.nombre, telefono: v.telefono || null, cantidad: x.cantidad, desde: x.desde });
   }
   for (const v of datosVis) {
     const info = vis.get(Number(v.id));
@@ -102,7 +102,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
     g.total += 1 + info.acompanantes;
     // Placa: la confirmada al entrar; si entró por la garita sin indicarla, la de su ficha.
     const placa = info.via === 'porton' ? info.placa : (info.placa || v.placa_vehiculo || null);
-    g.personas.push({ tipo: v.tipo || 'invitado', visitante_id: Number(v.id), nombre: v.nombre, extra: info.acompanantes, placa, cedula: info.cedula, desde: info.desde, via: info.via });
+    g.personas.push({ tipo: v.tipo || 'invitado', visitante_id: Number(v.id), nombre: v.nombre, telefono: v.telefono || null, extra: info.acompanantes, placa, cedula: info.cedula, desde: info.desde, via: info.via });
   }
   for (const e of datosEmp) {
     const info = emp.get(Number(e.id));
@@ -110,7 +110,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
     g.empleados += 1;
     g.dependientes += info.dependientes;
     g.total += 1 + info.dependientes;
-    g.personas.push({ tipo: 'empleado', nombre: e.nombre, puesto: e.puesto, extra: info.dependientes, desde: info.fecha });
+    g.personas.push({ tipo: 'empleado', nombre: e.nombre, puesto: e.puesto, telefono: e.telefono || null, extra: info.dependientes, desde: info.fecha });
   }
 
   let lista = [...grupos.values()];

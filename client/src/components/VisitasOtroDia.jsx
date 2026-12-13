@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
+import { Telefono } from '../lib/telefonos.jsx';
 
 // Visitas de OTRO día, por propietario y solo para consultar (13-dic-2026):
 // - Un día futuro: las visitas planificadas (⏳ por llegar).
@@ -38,7 +39,7 @@ const deEsperados = (personas) => (personas || []).map((p) => {
   return {
     propietario: inst ? null : p.propietario_nombre, institucion: inst, propiedad: p.propiedad, estado: 'espera',
     nombre: p.nombre, acomp: Number(p.acompanantes) || 0, placa: p.placa, a_pie: p.a_pie, grupo: p.grupo,
-    via: p.via, falta: !p.datos_completos,
+    via: p.via, falta: !p.datos_completos, telefono: p.telefono || null,
   };
 });
 
@@ -131,6 +132,7 @@ export default function VisitasOtroDia({ modo, fecha }) {
             {f.estado === 'vino' && <span className="dentro-suave"> · entró {hora(f.entrada)} · salió {hora(f.salida)}</span>}
             {f.estado === 'sigue' && <span className="dentro-suave"> · entró {hora(f.entrada)} · sigue dentro (para marcar su salida, toca «Hoy»)</span>}
             {f.estado === 'espera' && f.falta && <span className="esperados-falta"> · falta su cédula o vehículo</span>}
+            {f.estado === 'espera' && f.telefono && <span className="vh-tel"><Telefono numero={f.telefono} /></span>}
           </li>
         ))}
       </ul>

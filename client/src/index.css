@@ -2078,6 +2078,8 @@ p.aviso-duplicado { margin-top: 6px; }
 .vh-extra { font-size: 13px; color: var(--texto-suave, #5d6b63); margin: 6px 0 0; text-align: center; }
 .vh-sub { font-weight: 700; margin-top: 4px; border-bottom: 1px solid var(--borde, #ddd6c8); padding-bottom: 2px; }
 .vh-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+div.vh-tel { display: flex; margin-top: 4px; }
+span.vh-tel { margin-left: 8px; vertical-align: middle; }
 .vh-card .lista-buscar { margin-top: 10px; }
 @media (max-width: 420px) {
   .vh-tablero { gap: 4px; }

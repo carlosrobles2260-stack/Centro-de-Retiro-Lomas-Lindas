@@ -3,6 +3,7 @@ import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { fechaHora } from '../lib/format.jsx';
+import { Telefono } from '../lib/telefonos.jsx';
 import { usePedirHora } from './PedirHora.jsx';
 import YaDentro from './YaDentro.jsx';
 import { avisarCambioVisitas, useRecargaVisitas } from '../lib/visitasAviso.js';
@@ -199,8 +200,8 @@ export default function VisitasHoy({ enfocar = false }) {
     .map((g) => {
       if (!palabras.length || coincide(palabras, g.nombre, g.institucion, g.propiedad)) return g;
       const f = (l, ...campos) => l.filter((p) => coincide(palabras, ...campos.map((c) => p[c])));
-      const dentroF = f(g.dentro, 'nombre', 'placa', 'puesto');
-      const esperaF = f(g.espera, 'nombre', 'placa', 'cedula', 'grupo');
+      const dentroF = f(g.dentro, 'nombre', 'placa', 'puesto', 'telefono');
+      const esperaF = f(g.espera, 'nombre', 'placa', 'cedula', 'grupo', 'telefono');
       const salioF = f(g.salio, 'nombre');
       return dentroF.length + esperaF.length + salioF.length ? { ...g, dentro: dentroF, espera: esperaF, salio: salioF, sinNombre: [] } : null;
     })
@@ -286,6 +287,7 @@ export default function VisitasHoy({ enfocar = false }) {
                     👥 <strong>{p.cantidad === 1 ? '1 acompañante' : `${p.cantidad} acompañantes`} de {p.nombre}</strong>
                     <span className="dentro-viejo"> · {p.nombre} ya salió y {p.cantidad === 1 ? 'él sigue' : 'ellos siguen'} dentro</span>
                     <span className="dentro-suave"> · desde {p.desde ? fechaHora(p.desde) : '—'}</span>
+                    {p.telefono && <span className="vh-tel"><Telefono numero={p.telefono} /></span>}
                     <button type="button" className="secundario chico" style={{ marginLeft: 8 }} disabled={marcando === p.visitante_id} onClick={() => yaSalieron(p)}>
                       {marcando === p.visitante_id ? 'Guardando…' : 'Ya salieron'}
                     </button>
@@ -299,6 +301,7 @@ export default function VisitasHoy({ enfocar = false }) {
                     {p.cedula && <span className="dentro-cedula" title="Cédula verificada en la garita">🪪 ✓</span>}
                     <span className="dentro-suave"> · entró {p.desde ? fechaHora(p.desde) : '—'}</span>
                     {masDeUnDia(p.desde) && <span className="dentro-viejo"> ⚠ más de un día</span>}
+                    {p.telefono && <div className="vh-tel"><Telefono numero={p.telefono} /></div>}
                     <div className="vh-acc">
                       {p.extra > 0 && p.via === 'porton' && p.visitante_id && (
                         <button type="button" className="secundario chico" disabled={marcando === p.visitante_id} onClick={() => salieronAlgunos(p)}
@@ -331,6 +334,7 @@ export default function VisitasHoy({ enfocar = false }) {
                       {p.grupo && `${p.cedula ? ' · ' : ''}👥 ${p.grupo}`}
                       {!p.datos_completos && <span className="esperados-falta">{p.cedula || p.grupo ? ' · ' : ''}⏳ falta su cédula o vehículo</span>}
                     </div>
+                    {p.telefono && <div className="vh-tel"><Telefono numero={p.telefono} /></div>}
                     {anota && p.via === 'invitacion' && (
                       <button type="button" className="secundario yd-boton" onClick={() => setYaDentro(p)}>🚪 Marcar que ya entró</button>
                     )}
@@ -366,7 +370,7 @@ export default function VisitasHoy({ enfocar = false }) {
       )}
       {aviso && <p className="error">{aviso}</p>}
       <p className="dentro-nota">
-        Toca un propietario para ver a sus invitados. Si alguien se fue sin escanear, toca «Marcar salida» y pon la hora en que salió.
+        Toca un propietario para ver a sus invitados. Si un invitado se retrasa o no encuentra la entrada, toca 📞 para llamarlo o «WhatsApp» para escribirle (sale si el propietario anotó su número). Si alguien se fue sin escanear, toca «Marcar salida» y pon la hora en que salió.
         {anota && ' Si alguien ya está dentro pero aparece en «Aún no llegan» (entró en el carro de otro invitado, o sin sistema), toca «🚪 Marcar que ya entró».'}
         {faltanDatos > 0 && ` ${plural(faltanDatos, 'invitado no ha', 'invitados no han')} completado sus datos: al llegar, pídele que abra su enlace y los complete, o anótalos con «+ Registrar visita».`}
       </p>

@@ -39,12 +39,12 @@ export async function personasEntraronHoy(hoy = hoyRD()) {
 /**
  * Devuelve { total, personas } donde total suma acompañantes y cada persona
  * trae nombre, anfitrión, propiedad, placa (o a pie), acompañantes, cédula
- * oculta, si sus datos están completos y el nombre del enlace para varios.
+ * oculta, teléfono, si sus datos están completos y el nombre del enlace para varios.
  */
 export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = {}) {
   const entraron = await entraronHoy(hoy);
   const invitadosHoy = (await db.all(
-    `SELECT v.id, v.nombre, v.documento, v.placa_vehiculo, v.acompanantes, v.datos_invitado_en,
+    `SELECT v.id, v.nombre, v.documento, v.telefono, v.placa_vehiculo, v.acompanantes, v.datos_invitado_en,
             v.nombre_pendiente, v.propietario_id, v.grupo_id
        FROM visitantes v
       WHERE v.tipo = 'invitado'
@@ -73,7 +73,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
   const yaListados = new Set(invitados.map((v) => Number(v.id)));
   const cedulas = new Set(invitados.map((v) => String(v.documento || '').trim()).filter(Boolean));
   const pendientes = (await db.all(
-    `SELECT vi.id AS visita_id, v.id, v.nombre, v.documento, v.placa_vehiculo, vi.propietario_id
+    `SELECT vi.id AS visita_id, v.id, v.nombre, v.documento, v.telefono, v.placa_vehiculo, vi.propietario_id
        FROM visitas vi JOIN visitantes v ON v.id = vi.visitante_id
       WHERE vi.estado = 'pendiente' AND ${SQL.diaRD('vi.creado_en')} = ?
       ORDER BY vi.id`,
@@ -114,6 +114,8 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
       institucion: !p && v.grupo_id != null ? institucion.get(Number(v.grupo_id)) || null : null,
       propiedad: p?.propiedad || null,
       placa: v.placa_vehiculo || null,
+      // Para que la garita lo llame o le escriba si se retrasa o no encuentra la entrada.
+      telefono: v.telefono || null,
     };
   };
   const personas = [
