@@ -126,7 +126,7 @@ export function resumenDia(filas, dia) {
   }
   const persona = (f, extra = {}) => ({
     visitante_id: Number(f.visitante_id), nombre: f.visitante_nombre, tipo: f.visitante_tipo,
-    propietario: f.propietario_nombre, propiedad: f.propiedad, origen: f.origen, entro_con: f.entro_con_nombre || null, ...extra,
+    propietario: f.propietario_nombre, propiedad: f.propiedad, institucion: f.institucion || null, origen: f.origen, entro_con: f.entro_con_nombre || null, ...extra,
   });
   const salieron = [];
   const siguen = [];

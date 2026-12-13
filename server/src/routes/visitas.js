@@ -109,7 +109,7 @@ router.get('/resumen-dia', ah(async (req, res) => {
   const esperados = await invitadosEsperadosHoy({ hoy: dia });
   const noIngresaron = esperados.personas.map((p) => ({
     visitante_id: p.id, nombre: p.nombre || 'Invitación sin abrir (aún no escribe su nombre)',
-    propietario: p.propietario_nombre, propiedad: p.propiedad, datos_completos: p.datos_completos, via: p.via, acompanantes: p.acompanantes,
+    propietario: p.institucion ? null : p.propietario_nombre, institucion: p.institucion || null, propiedad: p.propiedad, datos_completos: p.datos_completos, via: p.via, acompanantes: p.acompanantes,
   }));
   res.json({ ...r, no_ingresaron: noIngresaron.length, no_ingresaron_lista: noIngresaron, total: r.entraron + noIngresaron.length });
 }));
