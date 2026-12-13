@@ -2152,6 +2152,8 @@ p.aviso-duplicado { margin-top: 6px; }
 /* Inicio personalizable («anclar al inicio») */
 .pp-accesos > :last-child:nth-child(odd) { grid-column: auto; }
 .pp-accesos .ini-ancho { grid-column: 1 / -1; }
+/* Sin huecos: si un recuadro ancho salta de fila, el siguiente normal ocupa el espacio. */
+.pp-accesos { grid-auto-flow: row dense; }
 .ini-recuadro { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .ini-pie { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 20px; text-align: center; }
 .ini-pie small { color: var(--texto-suave); font-size: 12.5px; }
@@ -2199,3 +2201,12 @@ p.aviso-duplicado { margin-top: 6px; }
 .sidebar .menu-anclar.anclado { background: #fff; color: var(--verde); font-weight: 700; }
 .sidebar .menu-error { font-size: 13px; padding: 10px 12px; opacity: .9; line-height: 1.4; }
 .sidebar .menu-error button { display: block; margin-top: 8px; background: rgba(255,255,255,.2); }
+/* Menú ☰ del portal de residentes: grupos y «📌 Anclar / Quitar» */
+.mc-drawer .mc-menu-grupo h4 { margin: 12px 8px 4px; font-size: 12px; letter-spacing: .4px; text-transform: uppercase; color: var(--texto-suave); }
+.mc-drawer .mc-menu-fila { display: flex; align-items: center; gap: 4px; }
+.mc-drawer .mc-menu-fila > button:first-child { flex: 1; min-width: 0; }
+.mc-drawer nav button.mc-anclar { flex: none; width: auto; padding: 5px 8px; font-size: 11.5px; border-radius: 8px; gap: 0;
+  border: 1px solid var(--borde); background: #fff; color: var(--verde); white-space: nowrap; }
+.mc-drawer nav button.mc-anclar.anclado { background: var(--verde); color: #fff; border-color: var(--verde); font-weight: 700; }
+.mc-drawer nav button.mc-anclar:hover { background: var(--verde-muy-claro); color: var(--verde); }
+.mc-menu-aviso { font-size: 13.5px; color: var(--texto-suave); padding: 8px 12px; line-height: 1.4; }

@@ -24,10 +24,10 @@ let base;
 const usuarios = {};
 
 // Usuario ficticio por rol (la ruta recibe req.usuario como lo pone requiereAuth).
-async function crearUsuario(rol) {
-  const r = await db.run('INSERT INTO usuarios (nombre, email, password, rol) VALUES (?, ?, ?, ?)',
-    [`Prueba ${rol}`, `${rol}@prueba.test`, 'x', rol]);
-  usuarios[rol] = { id: r.lastID, rol };
+async function crearUsuario(rol, propietarioId = null) {
+  const r = await db.run('INSERT INTO usuarios (nombre, email, password, rol, propietario_id) VALUES (?, ?, ?, ?, ?)',
+    [`Prueba ${rol}`, `${rol}@prueba.test`, 'x', rol, propietarioId]);
+  usuarios[rol] = { id: r.lastID, rol, propietario_id: propietarioId };
 }
 
 async function pedir(rol, metodo, ruta, cuerpo) {
@@ -42,9 +42,13 @@ async function pedir(rol, metodo, ruta, cuerpo) {
 before(async () => {
   await inicializarPermisos();
   await inicio.sembrarInicioDefecto();
-  for (const rol of ['seguridad', 'jefe_garita', 'supervisor', 'patrullero', 'administracion', 'presidente', 'directiva', 'admin', 'propietario']) {
+  for (const rol of ['seguridad', 'jefe_garita', 'supervisor', 'patrullero', 'administracion', 'presidente', 'directiva', 'admin']) {
     await crearUsuario(rol);
   }
+  // Residentes ficticios de una casa ficticia.
+  const casa = await db.run('INSERT INTO propietarios (nombre, propiedad) VALUES (?, ?)', ['Casa Ficticia', 'Casa 999']);
+  await crearUsuario('propietario', casa.lastID);
+  await crearUsuario('inquilino', casa.lastID);
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => { req.usuario = usuarios[req.headers['x-rol']]; next(); });
@@ -173,7 +177,62 @@ test('contadores: solo de las claves pedidas y permitidas', async () => {
   assert.equal(datos.incidentes.sub, '0 abiertos');
 });
 
-test('los residentes no usan este inicio (tienen su portal)', async () => {
-  const r = await pedir('propietario', 'GET', '/inicio');
-  assert.equal(r.estado, 403);
+test('residentes: inicio por defecto del propietario y del inquilino', async () => {
+  const p = await pedir('propietario', 'GET', '/inicio');
+  assert.equal(p.estado, 200);
+  assert.deepEqual(claves(p.datos.recuadros), ['invitados', 'garita', 'pase', 'cuenta', 'avisos-seguridad', 'agenda', 'denuncias', 'basura']);
+  const i = await pedir('inquilino', 'GET', '/inicio');
+  assert.deepEqual(claves(i.datos.recuadros), ['invitados', 'garita', 'pase', 'familia', 'avisos-seguridad', 'agenda', 'denuncias', 'basura']);
+  // Su catálogo es el del portal de residentes: nada del personal.
+  const c = new Set(claves(i.datos.catalogo));
+  assert.ok(c.has('guia') && c.has('familia'));
+  for (const otra of ['cuenta', 'porton', 'incidentes', 'usuarios']) assert.ok(!c.has(otra), otra);
+});
+
+test('residentes: el inquilino no puede anclar el estado de cuenta ni opciones del personal', async () => {
+  for (const clave of ['cuenta', 'porton']) {
+    const r = await pedir('inquilino', 'PUT', '/inicio', { recuadros: [{ clave }] });
+    assert.equal(r.estado, 400, clave);
+  }
+  // Y el personal no puede anclar opciones del portal de residentes.
+  const r = await pedir('seguridad', 'PUT', '/inicio', { recuadros: [{ clave: 'guia' }] });
+  assert.equal(r.estado, 400);
+});
+
+test('residentes: «Mis empleados» y «Junta Directiva» solo salen si hay datos', async () => {
+  let r = await pedir('propietario', 'GET', '/inicio');
+  assert.ok(!claves(r.datos.catalogo).includes('empleados'));
+  assert.ok(!claves(r.datos.catalogo).includes('directiva'));
+  const put = await pedir('propietario', 'PUT', '/inicio', { recuadros: [{ clave: 'empleados' }] });
+  assert.equal(put.estado, 400);
+  assert.match(put.datos.error, /no está disponible/);
+  await db.run('INSERT INTO empleados_propietario (propietario_id, nombre) VALUES (?, ?)', [usuarios.propietario.propietario_id, 'Empleado Ficticio']);
+  await db.run("INSERT INTO directiva (tipo, cargo, nombre) VALUES ('directiva', 'Presidente', 'Directivo Ficticio')");
+  r = await pedir('propietario', 'GET', '/inicio');
+  assert.ok(claves(r.datos.catalogo).includes('empleados'));
+  assert.ok(claves(r.datos.catalogo).includes('directiva'));
+  // El inquilino nunca ve los empleados del dueño.
+  const i = await pedir('inquilino', 'GET', '/inicio');
+  assert.ok(!claves(i.datos.catalogo).includes('empleados'));
+});
+
+test('residentes: guardan su inicio y lo restablecen', async () => {
+  const lista = [{ clave: 'guia', tamano: 'ancho' }, { clave: 'invitados', tamano: 'normal' }];
+  const put = await pedir('inquilino', 'PUT', '/inicio', { recuadros: lista });
+  assert.equal(put.estado, 200);
+  assert.deepEqual(put.datos.recuadros, lista);
+  const del = await pedir('inquilino', 'DELETE', '/inicio');
+  assert.equal(del.datos.personalizado, false);
+  assert.equal(del.datos.recuadros[0].clave, 'invitados');
+});
+
+test('residentes: contadores de su saldo, avisos y próxima actividad', async () => {
+  const { estado, datos } = await pedir('propietario', 'GET', '/inicio/contadores?claves=cuenta,avisos-seguridad,agenda,invitados,porton');
+  assert.equal(estado, 200);
+  assert.equal(datos.cuenta.sub, 'Al día ✓');
+  assert.equal(datos['avisos-seguridad'].sub, 'Sin avisos nuevos');
+  assert.ok(!('porton' in datos) && !('invitados' in datos));
+  // El inquilino no recibe el saldo del dueño.
+  const i = await pedir('inquilino', 'GET', '/inicio/contadores?claves=cuenta');
+  assert.deepEqual(i.datos, {});
 });

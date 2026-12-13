@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import Clima from '../components/Clima.jsx';
-import IconoCamionBasura from '../components/IconoCamionBasura.jsx';
+import { InicioProvider, useInicio } from '../lib/inicio.jsx';
+import InicioRecuadros, { IconoModulo } from '../components/InicioRecuadros.jsx';
 import { useMisVisitasDia } from '../components/MisVisitasDia.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
@@ -900,20 +901,14 @@ function TarjetaSaldo({ datos }) {
   );
 }
 
-// Inicio: todo en recuadros (la garita, invitados, avisos, actividades…).
-function InicioResumen({ datos, ir, esInq, abrirMenu }) {
+// Inicio del portal: los recuadros que la persona ancló (o los de su rol), con
+// el mismo comportamiento que el portal del personal (lib/inicio.jsx).
+// Las ventanitas (garita, energía…) se abren aquí; el estado vive en MiCuenta
+// para que también se abran desde el menú ☰.
+function InicioResumen({ datos, ir, esInq, abrirMenu, ventana, setVentana }) {
   const { usuario } = useAuth();
   const [guia, setGuia] = useState(null); // { src, titulo } de la guía abierta dentro del portal
-  const [ventana, setVentana] = useState(null); // recuadro que se abre en una ventanita (energía, clima…)
-  // Datos chicos para el recuadro (cuántos avisos, cuándo es la próxima actividad).
-  const [avisos, setAvisos] = useState(null);
-  const [actividades, setActividades] = useState(null);
-  useEffect(() => {
-    api.get('/avisos-seguridad?vigentes=1').then((l) => setAvisos(Array.isArray(l) ? l : [])).catch(() => setAvisos([]));
-    api.get('/agenda?limite=1').then((l) => setActividades(Array.isArray(l) ? l : [])).catch(() => setActividades([]));
-  }, []);
-  const proxima = actividades?.[0];
-  const diaCorto = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }).replace('.', '');
+  const [editando, setEditando] = useState(false);
 
   // La garita: llamar y WhatsApp (con un mensaje ya iniciado: quién reporta y de qué propiedad).
   const garita = datos.garita;
@@ -921,52 +916,17 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
   const propiedad = datos.propietario?.propiedad;
   const textoGarita = `Hola, garita. Soy ${usuario?.nombre || ''}${propiedad ? ` (${propiedad})` : ''}. Quiero reportar: `;
 
-  // Todo el Inicio en recuadros; al tocarlo se abre esa opción.
-  const recuadros = [
-    { c: 'invitados', t: 'Invitados', i: '✉️', sub: 'Invita y mira quién llegó' },
-    // La garita en un solo recuadro: al tocarlo, Llamar o WhatsApp.
-    garita && { v: 'garita', t: 'Garita', i: '🚨', sub: 'Llamar o WhatsApp' },
-    { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    esInq
-      ? { c: 'familia', t: 'Núcleo familiar', i: '👪' }
-      : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾', sub: datos.saldo > 0 ? `Pendiente: ${dinero(datos.saldo)}` : 'Al día ✓', alerta: datos.saldo > 0 },
-    { c: 'avisos-seguridad', t: 'Avisos', i: '📢', sub: avisos == null ? '' : avisos.length ? 'Toca para leerlos' : 'Sin avisos nuevos', num: avisos?.length || 0 },
-    { c: 'agenda', t: 'Actividades', i: '🗓️', sub: proxima ? `Próxima: ${diaCorto(proxima.fecha)}` : '' },
-    { c: 'denuncias', t: 'Denuncias', i: '📣', sub: 'Con fotos y seguimiento' },
-    { c: 'proveedores', t: 'Comida y servicios', i: '🍕' },
-    { c: 'basura', t: 'Aviso de la basura', i: <IconoCamionBasura /> },
-    { v: 'energia', t: 'Energía', i: '⚡' },
-    { v: 'clima', t: 'Clima', i: '🌤️' },
-    datos.directiva?.miembros?.length > 0 && { v: 'directiva', t: 'Junta Directiva', i: '🏛️' },
-    { v: 'recordatorios', t: 'Recordatorios', i: '🔔', sub: 'En tu celular' },
-    { v: 'guia', t: 'Aprende a usar tu portal', i: '📘' },
-    { menu: true, t: 'Todas las opciones', i: '☰', sub: 'Perfil, normativas, contactos…' },
-  ].filter(Boolean);
+  const tocar = (m) => (m.tipo === 'ventana' ? setVentana(m.clave) : ir(m.clave));
 
-  const contenido = (r) => (
-    <>
-      <span className="mc-acceso-ic" aria-hidden="true">{r.i}</span>
-      <span>{r.t}</span>
-      {r.sub && <small className={`mc-acceso-sub ${r.alerta ? 'alerta' : ''}`}>{r.sub}</small>}
-      {r.num > 0 && <span className="mc-acceso-num" aria-label={`${r.num} nuevos`}>{r.num}</span>}
-    </>
-  );
   const titulos = { garita: '🚨 Reportar a la garita', energia: '⚡ Energía', clima: '🌤️ Clima', directiva: '🏛️ Junta Directiva', recordatorios: '🔔 Recordatorios', guia: '📘 Aprende a usar tu portal' };
 
   return (
     <>
       {/* Instalar la app: visible en el Inicio hasta que la instale. */}
-      <TarjetaInstalar />
+      {!editando && <TarjetaInstalar />}
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
-      {!esInq && <VotacionDirectiva />}
-      <div className="mc-accesos">
-        {recuadros.map((r) => (r.href ? (
-          <a key={r.t} className={`mc-acceso card ${r.clase || ''}`} href={r.href} {...(r.externo ? { target: '_blank', rel: 'noreferrer' } : {})}>{contenido(r)}</a>
-        ) : (
-          <button key={r.t} type="button" className={`mc-acceso card ${r.clase || ''}`}
-            onClick={() => (r.menu ? abrirMenu() : r.v ? setVentana(r.v) : ir(r.c))}>{contenido(r)}</button>
-        )))}
-      </div>
+      {!editando && !esInq && <VotacionDirectiva />}
+      <InicioRecuadros tocar={tocar} abrirMenu={abrirMenu} alEditar={setEditando} textoRestablecer="Restablecer inicio original" />
 
       {ventana && (
         <div className="modal-fondo ph-fondo" role="dialog" aria-modal="true" onClick={() => setVentana(null)}>
@@ -1333,7 +1293,13 @@ const CATS_CONTENIDO = ['historia', 'actividades', 'contactos', 'informes'];
 
 // Portal del propietario: navegación con menú hamburguesa y vistas.
 export default function MiCuenta() {
+  return <InicioProvider><MiCuentaInterno /></InicioProvider>;
+}
+
+function MiCuentaInterno() {
   const { usuario, logout } = useAuth();
+  const ini = useInicio();
+  const [ventana, setVentana] = useState(null); // ventanita del Inicio (garita, energía…)
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   // Abre directo una sección si viene en el enlace (p. ej. desde una notificación: /?vista=agenda).
@@ -1371,27 +1337,11 @@ export default function MiCuenta() {
   const docsCat = (c) => docs.filter((d) => d.categoria === c);
   const esInq = datos?.es_inquilino;
 
-  const menu = [
-    { clave: 'inicio', t: 'Inicio', i: '🏠' },
-    { clave: 'perfil', t: 'Mi perfil', i: '👤' },
-    { clave: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    !esInq && { clave: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
-    { clave: 'familia', t: 'Núcleo familiar', i: '👪' },
-    { clave: 'invitados', t: 'Invitados', i: '✉️' },
-    // Primero la agenda (lo que viene) y justo debajo las fotos de lo ya realizado.
-    { clave: 'agenda', t: 'Agenda de actividades', i: '🗓️' },
-    { clave: 'actividades', t: 'Actividades realizadas', i: '📸' },
-    { clave: 'servicios', t: 'Mis servicios', i: '💡' },
-    { clave: 'proveedores', t: 'Comida y servicios (proveedores)', i: '🍕' },
-    { clave: 'basura', t: 'Aviso de la basura', i: <IconoCamionBasura /> },
-    { clave: 'denuncias', t: 'Mis denuncias', i: '📣' },
-    { clave: 'avisos-seguridad', t: 'Avisos de seguridad', i: '🛡️' },
-    (datos?.empleados?.length > 0) && { clave: 'empleados', t: 'Mis empleados', i: '🧰' },
-    { clave: 'normativas', t: 'Normativas', i: '📜' },
-    { clave: 'informes', t: 'Informes y finanzas', i: '📊' },
-    { clave: 'historia', t: 'Nuestra historia', i: '📖' },
-    { clave: 'contactos', t: 'Contactos de interés', i: '📞' },
-  ].filter(Boolean);
+  // El menú ☰ es «todos los programas»: sale del catálogo que da el servidor
+  // (según sea propietario o inquilino) y cada opción se puede anclar al Inicio.
+  const abrirDesdeMenu = (m) => {
+    if (m.tipo === 'ventana') { ir('inicio'); setVentana(m.clave); } else ir(m.clave);
+  };
 
   const ir = (clave) => {
     setMenuAbierto(false);
@@ -1409,7 +1359,7 @@ export default function MiCuenta() {
     } catch { setVista(clave); }
     try { window.scrollTo(0, 0); } catch { /* */ }
   };
-  const tituloVista = menu.find((m) => m.clave === vista)?.t || '';
+  const tituloVista = ini.porClave.get(vista)?.t || '';
 
   return (
     <div className="micuenta portal">
@@ -1441,11 +1391,36 @@ export default function MiCuenta() {
             Solo aparece mientras no está instalada. */}
         <div className="mc-drawer-pie"><InstalarApp /></div>
         <nav>
-          {menu.map((m) => (
-            <button key={m.clave} className={vista === m.clave ? 'activo' : ''} onClick={() => ir(m.clave)}>
-              <span className="mc-drawer-ic" aria-hidden="true">{m.i}</span>
-              <span>{m.t}</span>
-            </button>
+          <button className={vista === 'inicio' ? 'activo' : ''} onClick={() => ir('inicio')}>
+            <span className="mc-drawer-ic" aria-hidden="true">🏠</span>
+            <span>Inicio</span>
+          </button>
+          {!ini.cargado && (
+            <p className="mc-menu-aviso">
+              {ini.errorCarga ? <>No se pudo cargar el menú. Revisa tu internet y toca <button type="button" className="av-link" onClick={ini.cargar}>Reintentar</button>.</> : 'Cargando el menú…'}
+            </p>
+          )}
+          {ini.grupos.map((g) => (
+            <div key={g.grupo} className="mc-menu-grupo">
+              <h4>{g.i} {g.grupo}</h4>
+              {ini.catalogo.filter((m) => m.grupo === g.grupo).map((m) => {
+                const anclado = ini.anclado(m.clave);
+                return (
+                  <div key={m.clave} className="mc-menu-fila">
+                    <button className={vista === m.clave ? 'activo' : ''} onClick={() => abrirDesdeMenu(m)}>
+                      <span className="mc-drawer-ic" aria-hidden="true"><IconoModulo i={m.i} /></span>
+                      <span>{m.t}</span>
+                    </button>
+                    <button type="button" className={`mc-anclar ${anclado ? 'anclado' : ''}`}
+                      onClick={() => (anclado ? ini.quitar(m.clave) : ini.anclar(m.clave))}
+                      aria-label={anclado ? `Quitar «${m.t}» del inicio` : `Anclar «${m.t}» al inicio`}
+                      title={anclado ? 'Quitar del inicio' : 'Anclar al inicio'}>
+                      {anclado ? '📌 Quitar' : '📌 Anclar'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           ))}
         </nav>
         <div className="mc-version">Versión {VERSION}</div>
@@ -1481,7 +1456,7 @@ export default function MiCuenta() {
                 <h2 className="mc-vista-tit">{tituloVista}</h2>
               </div>
             )}
-            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} abrirMenu={() => setMenuAbierto(true)} />}
+            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} abrirMenu={() => setMenuAbierto(true)} ventana={ventana} setVentana={setVentana} />}
             {vista === 'perfil' && <MiPerfil datos={datos} usuario={usuario} />}
             {vista === 'pase' && <PaseAcceso />}
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}

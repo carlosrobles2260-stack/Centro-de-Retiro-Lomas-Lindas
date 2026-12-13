@@ -85,6 +85,57 @@ export const MODULOS_INICIO = [
 
 export const POR_CLAVE = new Map(MODULOS_INICIO.map((m) => [m.clave, m]));
 
+// ===== Portal de residentes (propietario e inquilino) =====
+// Mismas reglas, con su propio registro: «vista» es la sección del portal
+// (Mi cuenta) que abre; sin vista, abre una ventanita. «cond» = solo si hay
+// datos (p. ej. Mis empleados, si el propietario tiene empleados registrados).
+export const RESIDENTES = ['propietario', 'inquilino'];
+const AMBOS = RESIDENTES;
+
+export const GRUPOS_RESIDENTE = [
+  { grupo: 'Mi casa', i: '🏡' },
+  { grupo: 'Seguridad', i: '🛡️' },
+  { grupo: 'Comunidad', i: '🤝' },
+  { grupo: 'Herramientas', i: '🧰' },
+];
+
+export const MODULOS_RESIDENTE = [
+  // Mi casa
+  { clave: 'invitados', t: 'Invitados', i: '✉️', vista: true, grupo: 'Mi casa', roles: AMBOS, sub: 'Invita y mira quién llegó' },
+  { clave: 'pase', t: 'Mi pase de acceso', i: '🎫', vista: true, grupo: 'Mi casa', roles: AMBOS },
+  { clave: 'cuenta', t: 'Estado de cuenta', i: '🧾', vista: true, grupo: 'Mi casa', roles: ['propietario'], contador: true },
+  { clave: 'familia', t: 'Núcleo familiar', i: '👪', vista: true, grupo: 'Mi casa', roles: AMBOS },
+  { clave: 'perfil', t: 'Mi perfil', i: '👤', vista: true, grupo: 'Mi casa', roles: AMBOS },
+  { clave: 'servicios', t: 'Mis servicios', i: '💡', vista: true, grupo: 'Mi casa', roles: AMBOS },
+  { clave: 'empleados', t: 'Mis empleados', i: '🧰', vista: true, grupo: 'Mi casa', roles: ['propietario'], cond: 'empleados' },
+  // Seguridad
+  { clave: 'garita', t: 'Garita', i: '🚨', grupo: 'Seguridad', roles: AMBOS, sub: 'Llamar o WhatsApp' },
+  { clave: 'avisos-seguridad', t: 'Avisos de seguridad', corto: 'Avisos', i: '📢', vista: true, grupo: 'Seguridad', roles: AMBOS, contador: true },
+  { clave: 'denuncias', t: 'Mis denuncias', corto: 'Denuncias', i: '📣', vista: true, grupo: 'Seguridad', roles: AMBOS, sub: 'Con fotos y seguimiento' },
+  { clave: 'basura', t: 'Aviso de la basura', i: 'camion-basura', vista: true, grupo: 'Seguridad', roles: AMBOS },
+  // Comunidad
+  { clave: 'agenda', t: 'Agenda de actividades', corto: 'Actividades', i: '🗓️', vista: true, grupo: 'Comunidad', roles: AMBOS, contador: true },
+  { clave: 'actividades', t: 'Actividades realizadas', corto: 'Fotos de actividades', i: '📸', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  { clave: 'proveedores', t: 'Comida y servicios (proveedores)', corto: 'Comida y servicios', i: '🍕', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  { clave: 'directiva', t: 'Junta Directiva', i: '🏛️', grupo: 'Comunidad', roles: AMBOS, cond: 'directiva' },
+  { clave: 'normativas', t: 'Normativas', i: '📜', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  { clave: 'informes', t: 'Informes y finanzas', i: '📊', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  { clave: 'historia', t: 'Nuestra historia', i: '📖', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  { clave: 'contactos', t: 'Contactos de interés', i: '📞', vista: true, grupo: 'Comunidad', roles: AMBOS },
+  // Herramientas
+  { clave: 'energia', t: 'Energía', i: '⚡', grupo: 'Herramientas', roles: AMBOS },
+  { clave: 'clima', t: 'Clima', i: '🌤️', grupo: 'Herramientas', roles: AMBOS },
+  { clave: 'recordatorios', t: 'Recordatorios', i: '🔔', grupo: 'Herramientas', roles: AMBOS, sub: 'En tu celular' },
+  { clave: 'guia', t: 'Aprende a usar tu portal', i: '📘', grupo: 'Herramientas', roles: AMBOS },
+];
+const POR_CLAVE_RESIDENTE = new Map(MODULOS_RESIDENTE.map((m) => [m.clave, m]));
+
+export const esResidente = (rol) => RESIDENTES.includes(rol);
+// Cada portal tiene su registro (algunas claves se repiten: agenda, clima…).
+export const registroDe = (rol) => (esResidente(rol) ? MODULOS_RESIDENTE : MODULOS_INICIO);
+export const porClaveDe = (rol) => (esResidente(rol) ? POR_CLAVE_RESIDENTE : POR_CLAVE);
+export const gruposDe = (rol) => (esResidente(rol) ? GRUPOS_RESIDENTE : GRUPOS);
+
 // Máximo de recuadros anclados en el Inicio.
 export const MAXIMO = 10;
 export const TAMANOS = ['normal', 'ancho'];
@@ -93,19 +144,22 @@ export const TAMANOS = ['normal', 'ancho'];
 // Hace falta estar en la lista de roles Y poder leer su módulo en «Permisos por rol».
 export function puedeVerModulo(rol, m) {
   if (!m || !rol) return false;
+  // Los residentes no están en la matriz de permisos: basta su rol.
+  if (esResidente(rol)) return MODULOS_RESIDENTE.includes(m) && m.roles.includes(rol);
+  if (!MODULOS_INICIO.includes(m)) return false;
   if (rol === 'admin') return true;
   if (!m.roles.includes(rol)) return false;
   return m.permiso ? puede(rol, m.permiso, 'leer') : true;
 }
 
 export function modulosPermitidos(rol) {
-  return MODULOS_INICIO.filter((m) => puedeVerModulo(rol, m));
+  return registroDe(rol).filter((m) => puedeVerModulo(rol, m));
 }
 
 // Lo que el cliente necesita de cada módulo (sin roles ni permisos internos).
 export function paraCliente(m) {
   return {
     clave: m.clave, t: m.t, corto: m.corto || null, i: m.i, a: m.a || null, grupo: m.grupo,
-    tipo: m.a ? 'ruta' : 'ventana', contador: !!m.contador, sub: m.sub || null,
+    tipo: m.a ? 'ruta' : m.vista ? 'vista' : 'ventana', contador: !!m.contador, sub: m.sub || null,
   };
 }

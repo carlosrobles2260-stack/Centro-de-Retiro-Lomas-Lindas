@@ -4,7 +4,9 @@ import db, { SQL, hoyRD } from './db.js';
 import { puede } from './permisos.js';
 import { personasDentro } from './presencia.js';
 import { invitadosEsperadosHoy } from './esperados.js';
-import { POR_CLAVE, puedeVerModulo } from './modulosInicio.js';
+import { porClaveDe, puedeVerModulo, esResidente } from './modulosInicio.js';
+import { datosCuenta } from './cuenta.js';
+import { temasOcultos, sqlSinTemas } from './temas.js';
 
 const num = (x) => Number(x) || 0;
 const cuenta = async (sql, params = []) => num((await db.get(sql, params))?.n);
@@ -60,13 +62,39 @@ const CALCULOS = {
   },
 };
 
-// Contadores de las claves pedidas: solo las que el rol puede ver y que tienen
-// número. Lo que falle se omite (el recuadro sale sin número, no se rompe).
-export async function contadoresDe(rol, claves) {
+// Portal de residentes: su saldo, los avisos vigentes y la próxima actividad
+// (sin los temas de religión o política que haya desactivado en su perfil).
+const diaCorto = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }).replace('.', '');
+const CALCULOS_RESIDENTE = {
+  async cuenta(usuario) {
+    if (!usuario.propietario_id) return null;
+    const saldo = num((await datosCuenta(usuario.propietario_id)).saldo);
+    return saldo > 0 ? { sub: `Pendiente: ${dinero(saldo)}`, alerta: true } : { sub: 'Al día ✓' };
+  },
+  async 'avisos-seguridad'(usuario, hoy) {
+    const f = sqlSinTemas('a', await temasOcultos(usuario));
+    const n = await cuenta(`SELECT COUNT(*) AS n FROM avisos_seguridad a WHERE a.activo = 1 AND (a.vigente_hasta IS NULL OR a.vigente_hasta >= ?)${f.sql}`, [hoy, ...f.params]);
+    return n ? { sub: 'Toca para leerlos', num: n, numTxt: plural(n, 'aviso vigente', 'avisos vigentes') } : { sub: 'Sin avisos nuevos' };
+  },
+  async agenda(usuario, hoy) {
+    const f = sqlSinTemas('a', await temasOcultos(usuario));
+    const p = await db.get(`SELECT a.fecha FROM actividades_programadas a WHERE a.fecha >= ? AND a.cancelada = 0${f.sql} ORDER BY a.fecha, a.hora LIMIT 1`, [hoy, ...f.params]);
+    return p?.fecha ? { sub: `Próxima: ${diaCorto(String(p.fecha).slice(0, 10))}` } : null;
+  },
+};
+
+// Contadores de las claves pedidas: solo las que la persona puede ver y que
+// tienen número. Lo que falle se omite (el recuadro sale sin número, no se rompe).
+export async function contadoresDe(usuario, claves) {
   const hoy = hoyRD();
-  const pedidas = [...new Set(claves)].filter((c) => POR_CLAVE.get(c)?.contador && CALCULOS[c] && puedeVerModulo(rol, POR_CLAVE.get(c)));
+  const rol = usuario?.rol;
+  const POR_CLAVE = porClaveDe(rol);
+  const calculos = esResidente(rol) ? CALCULOS_RESIDENTE : CALCULOS;
+  const pedidas = [...new Set(claves)].filter((c) => POR_CLAVE.get(c)?.contador && calculos[c] && puedeVerModulo(rol, POR_CLAVE.get(c)));
   const pares = await Promise.all(pedidas.map(async (c) => {
-    try { return [c, await CALCULOS[c](rol, hoy)]; } catch { return [c, null]; }
+    try {
+      return [c, esResidente(rol) ? await calculos[c](usuario, hoy) : await calculos[c](rol, hoy)];
+    } catch { return [c, null]; }
   }));
   return Object.fromEntries(pares.filter(([, v]) => v));
 }
