@@ -928,7 +928,8 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
   // Solo los 6 más usados; el resto está en el menú ☰ (abrirMenu).
   const accesos = [
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    { c: 'invitados', t: 'Invitados', i: '✉️' },
+    // «Invitados» ya tiene su botón verde arriba: aquí va otra opción.
+    esInq ? { c: 'servicios', t: 'Mis servicios', i: '💡' } : { c: 'familia', t: 'Núcleo familiar', i: '👪' },
     esInq ? { c: 'familia', t: 'Núcleo familiar', i: '👪' } : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
     { c: 'denuncias', t: 'Denuncias', i: '📣' },
     { c: 'agenda', t: 'Agenda', i: '🗓️' },
@@ -944,8 +945,11 @@ function InicioResumen({ datos, ir, esInq, abrirMenu }) {
       <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
       <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
       <TarjetaBasuraInicio alAbrir={() => ir('basura')} />
-      <InvitarWhatsApp verInvitados={() => ir('invitados')} />
-      <InvitarGrupo verInvitados={() => ir('invitados')} />
+      {/* Un solo acceso a «Invitados» (ahí están WhatsApp, varios, escribir los datos y el tablero). */}
+      <button type="button" className="inv-wa-grande" onClick={() => ir('invitados')}>
+        <span className="inv-wa-ic" aria-hidden="true">✉️</span>
+        <span><strong>Invitados</strong><small>Invita a alguien y mira quién está dentro, quién no ha llegado y quién salió</small></span>
+      </button>
       <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
       <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
