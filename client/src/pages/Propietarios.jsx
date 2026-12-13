@@ -5,7 +5,7 @@ import EnvioAccesos from '../components/EnvioAccesos.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
-import { exportarExcel } from '../lib/exportar.js';
+import { exportarExcel, exportarPDF } from '../lib/exportar.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Telefono } from '../lib/telefonos.jsx';
 
@@ -74,40 +74,73 @@ export default function Propietarios() {
   // Excel de TODOS los que cumplen el filtro (no solo la página que se ve).
   const [exportando, setExportando] = useState(false);
   const [errorExcel, setErrorExcel] = useState('');
-  async function descargarExcel() {
-    setExportando(true);
+  // Lo que dicen los filtros elegidos, para el título del reporte y el nombre del archivo.
+  const filtrosElegidos = () => {
+    const t = [];
+    if (filtroLoc === '1') t.push(['localizables', 'localizables']);
+    if (filtroLoc === '0') t.push(['no localizables', 'no-localizables']);
+    if (filtroDeuda === 'con') t.push(['con deuda', 'con-deuda']);
+    if (filtroDeuda === 'sin') t.push(['al día', 'al-dia']);
+    if (conCorreo === '1') t.push(['con correo', 'con-correo']);
+    if (conCorreo === '0') t.push(['sin correo', 'sin-correo']);
+    if (conTel) t.push(['con teléfono', 'con-telefono']);
+    return t;
+  };
+  const unirConY = (l) => (l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
+  const ORDEN_TXT = { nombre: 'nombre', carnet: 'carnet', saldo: 'saldo pendiente', cedula: 'cédula' };
+
+  // Columnas del reporte: no se repite lo que ya dice el filtro (p. ej. «Localizable»
+  // cuando solo salen los localizables) y la deuda va como moneda.
+  function columnasReporte(pdf) {
+    const sino = (v) => (Number(v ?? 1) ? 'Sí' : 'No');
+    const telefonos = (_, f) => [...new Set([f.movil, f.telefono].map((x) => String(x || '').trim()).filter(Boolean))].join(' / ');
+    const app = (_, f) => (Number(f.cuentas_usando) > 0 ? 'Sí, entra' : Number(f.cuentas_acceso) > 0 ? 'Aún no entra' : 'No');
+    const cols = [
+      { key: 'carnet', label: 'Carnet', ancho: 8, anchoPdf: 14, alinear: 'center' },
+      { key: 'nombre', label: 'Propietario', ancho: 32, negrita: true },
+      { key: 'propiedad', label: 'Propiedad', ancho: 20, fmt: (v, f) => [v, f.tipo_propiedad ? etiquetaTipo(f.tipo_propiedad) : ''].filter(Boolean).join(' · ') },
+      { key: 'documento', label: 'Cédula', ancho: 15, anchoPdf: 26 },
+      { key: 'movil', label: 'Teléfono', ancho: 26, fmt: telefonos },
+    ];
+    if (conCorreo !== '0') cols.push({ key: 'email', label: 'Correo', ancho: 32 });
+    if (!filtroLoc) cols.push({ key: 'localizable', label: 'Localizable', ancho: 11, anchoPdf: 18, alinear: 'center', fmt: sino });
+    cols.push({ key: 'cuentas_usando', label: 'Usa la app', ancho: 16, anchoPdf: 24, fmt: app });
+    if (finanzas && filtroDeuda !== 'sin') {
+      cols.push(pdf
+        ? { key: 'saldo', label: 'Saldo pendiente', alinear: 'right', anchoPdf: 28, fmt: (v) => dinero(v) }
+        : { key: 'saldo', label: 'Saldo pendiente (RD$)', ancho: 18, fmt: (v) => Number(v) || 0, formato: '#,##0.00' });
+    }
+    return cols;
+  }
+
+  // Excel o PDF de TODOS los que cumplen el filtro (no solo la página que se ve).
+  async function exportar(tipo) {
+    setExportando(tipo);
     setErrorExcel('');
     try {
       const r = await api.get(`/propietarios?${paramsFiltros().toString()}`);
       const lista = Array.isArray(r) ? r : (r.datos || []);
-      const sino = (v) => (Number(v ?? 1) ? 'Sí' : 'No');
-      const columnas = [
-        { key: 'carnet', label: 'Carnet', ancho: 9 },
-        { key: 'nombre', label: 'Nombre', ancho: 34 },
-        { key: 'propiedad', label: 'Propiedad', ancho: 16 },
-        { key: 'tipo_propiedad', label: 'Tipo', ancho: 11, fmt: (v) => (v === 'solar' ? 'Solar' : v === 'edificado' ? 'Edificado' : v || '') },
-        { key: 'documento', label: 'Cédula', ancho: 15 },
-        { key: 'telefono', label: 'Teléfono', ancho: 15 },
-        { key: 'movil', label: 'Celular', ancho: 15 },
-        { key: 'email', label: 'Correo', ancho: 30 },
-        { key: 'localizable', label: 'Localizable', ancho: 11, fmt: sino },
-        { key: 'cuentas_acceso', label: 'Cuentas en la app', ancho: 10, fmt: (v) => Number(v) || 0 },
-      ];
-      if (finanzas) columnas.push({ key: 'saldo', label: 'Saldo pendiente (RD$)', ancho: 14, fmt: (v) => Number(v) || 0 });
+      const filtros = filtrosElegidos();
+      const titulo = filtros.length ? `Propietarios ${unirConY(filtros.map((f) => f[0]))}` : 'Todos los propietarios';
+      const hoy = new Date().toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santo_Domingo' });
+      const subtitulo = [
+        `${lista.length} ${lista.length === 1 ? 'propietario' : 'propietarios'}`,
+        busqueda ? `búsqueda «${busqueda}»` : null,
+        `ordenados por ${ORDEN_TXT[orden] || orden}${orden === 'saldo' ? (dir === 'desc' ? ' (mayor a menor)' : ' (menor a mayor)') : ''}`,
+        hoy,
+      ].filter(Boolean).join(' · ');
+      const totalSaldo = lista.reduce((s, f) => s + (Number(f.saldo) || 0), 0);
+      const pie = finanzas && filtroDeuda !== 'sin' ? `Total pendiente: ${dinero(totalSaldo)}` : null;
       // El nombre del archivo dice qué filtro se usó.
-      const partes = ['propietarios'];
-      if (conCorreo === '0') partes.push('sin-correo');
-      if (conCorreo === '1') partes.push('con-correo');
-      if (conTel) partes.push('con-telefono');
-      if (filtroLoc === '1') partes.push('localizables');
-      if (filtroLoc === '0') partes.push('no-localizables');
-      if (filtroDeuda === 'con') partes.push('con-deuda');
-      if (filtroDeuda === 'sin') partes.push('al-dia');
-      if (busqueda) partes.push('busqueda');
-      partes.push(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' }));
-      await exportarExcel({ nombre: partes.join('-'), hoja: 'Propietarios', columnas, filas: lista });
+      const nombre = ['propietarios', ...filtros.map((f) => f[1]), busqueda ? 'busqueda' : null,
+        new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' })].filter(Boolean).join('-');
+      if (tipo === 'pdf') {
+        await exportarPDF({ titulo, subtitulo, nombre, columnas: columnasReporte(true), filas: lista, pie, orientacion: 'landscape' });
+      } else {
+        await exportarExcel({ nombre, hoja: 'Propietarios', columnas: columnasReporte(false), filas: lista, titulo, subtitulo: pie ? `${subtitulo} · ${pie}` : subtitulo });
+      }
     } catch (e) {
-      setErrorExcel(`No se pudo crear el Excel (${e.message}). Revisa tu conexión a internet y vuelve a tocar «Excel».`);
+      setErrorExcel(`No se pudo crear el ${tipo === 'pdf' ? 'PDF' : 'Excel'} (${e.message}). Revisa tu conexión a internet y vuelve a intentarlo.`);
     } finally {
       setExportando(false);
     }
@@ -230,8 +263,11 @@ export default function Propietarios() {
           {!cargando && (
             <span className="filtros-conteo">{total} propietario{total === 1 ? '' : 's'}</span>
           )}
-          <button type="button" className="secundario" onClick={descargarExcel} disabled={exportando || cargando || !total} title="Descarga en Excel todos los propietarios de este filtro">
-            {exportando ? 'Preparando…' : '📥 Excel'}
+          <button type="button" className="secundario" onClick={() => exportar('excel')} disabled={!!exportando || cargando || !total} title="Descarga en Excel todos los propietarios de este filtro">
+            {exportando === 'excel' ? 'Preparando…' : '📥 Excel'}
+          </button>
+          <button type="button" className="secundario" onClick={() => exportar('pdf')} disabled={!!exportando || cargando || !total} title="PDF listo para imprimir o enviar: cada propietario en una línea">
+            {exportando === 'pdf' ? 'Preparando…' : '📄 PDF'}
           </button>
         </div>
       </div>

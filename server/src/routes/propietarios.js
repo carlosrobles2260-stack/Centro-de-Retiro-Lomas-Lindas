@@ -119,7 +119,9 @@ router.get('/', ah(async (req, res) => {
            (SELECT email FROM usuarios u WHERE u.propietario_id = p.id AND u.rol = 'propietario' AND u.activo = 1
                AND (u.relacion_titular = 'titular' OR u.relacion_titular IS NULL)
              ORDER BY CASE WHEN u.relacion_titular = 'titular' THEN 0 ELSE 1 END, u.id LIMIT 1) AS acceso_email,
-           (SELECT COUNT(*) FROM usuarios u WHERE u.propietario_id = p.id AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1) AS cuentas_acceso
+           (SELECT COUNT(*) FROM usuarios u WHERE u.propietario_id = p.id AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1) AS cuentas_acceso,
+           -- De esas cuentas, las que ya crearon su contraseña (entran a la app).
+           (SELECT COUNT(*) FROM usuarios u WHERE u.propietario_id = p.id AND u.rol IN ('propietario', 'inquilino') AND u.activo = 1 AND u.debe_cambiar = 0) AS cuentas_usando
     FROM propietarios p ${whereSql} ${orderSql}`;
 
   if (req.query.pagina !== undefined) {
