@@ -2111,3 +2111,15 @@ p.aviso-duplicado { margin-top: 6px; }
 .mc-acceso-sub { font-size: 12px; font-weight: 500; opacity: .95; line-height: 1.2; }
 @keyframes mc-latido { 0%, 100% { transform: scale(1); box-shadow: 0 4px 14px rgba(31, 157, 85, .35); } 50% { transform: scale(1.04); box-shadow: 0 6px 22px rgba(31, 157, 85, .55); } }
 @media (prefers-reduced-motion: reduce) { .mc-acceso.mc-acceso-destacado { animation: none; } }
+
+/* Inicio del portal en recuadros (13-dic-2026) */
+.mc-accesos .mc-acceso { position: relative; text-decoration: none; }
+.mc-acceso.mc-acceso-garita { background: #c0392b; color: #fff; border-color: #c0392b; }
+.mc-acceso.mc-acceso-wa { background: #25d366; color: #fff; border-color: #25d366; }
+.mc-acceso.mc-acceso-garita:hover, .mc-acceso.mc-acceso-wa:hover { filter: brightness(.95); }
+.mc-acceso-sub.alerta { color: #b42318; font-weight: 700; }
+.mc-acceso-num { position: absolute; top: 8px; right: 10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #c0392b; color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.mc-ventana { max-width: 460px; max-height: 88vh; overflow-y: auto; padding-bottom: 18px; }
+.mc-ventana-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mc-ventana-cab h3 { margin: 0; }
+.mc-ventana .card { box-shadow: none; border: 0; padding: 0; margin: 0 0 10px; }

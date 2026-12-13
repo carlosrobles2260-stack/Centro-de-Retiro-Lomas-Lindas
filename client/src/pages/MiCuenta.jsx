@@ -5,13 +5,13 @@ import Clima from '../components/Clima.jsx';
 import { useMisVisitasDia } from '../components/MisVisitasDia.jsx';
 import Energia from '../components/Energia.jsx';
 import Avisos, { ActivarNotificaciones } from '../components/Avisos.jsx';
-import Agenda, { ProximasActividades } from '../components/Agenda.jsx';
+import Agenda from '../components/Agenda.jsx';
 import { PreferenciasTemas } from '../components/Temas.jsx';
 import MisServicios from '../components/MisServicios.jsx';
 import VincularTelegram from '../components/VincularTelegram.jsx';
 import InstalarApp, { TarjetaInstalar } from '../components/InstalarApp.jsx';
-import DirectorioProveedores, { NovedadesProveedores } from '../components/Proveedores.jsx';
-import AvisoBasura, { TarjetaBasuraInicio } from '../components/AvisoBasura.jsx';
+import DirectorioProveedores from '../components/Proveedores.jsx';
+import AvisoBasura from '../components/AvisoBasura.jsx';
 import Denuncias from '../components/Denuncias.jsx';
 import NombreConContacto, { formatoTelefono } from '../components/NombreConContacto.jsx';
 import CampoTelefono from '../components/CampoTelefono.jsx';
@@ -23,7 +23,7 @@ import { ElegirDia, DiaCorregible, fechaLarga, hoyRD } from '../components/DiaVi
 import VisorCredencial from '../components/VisorCredencial.jsx';
 import { EnlaceVisor } from '../components/Visor.jsx';
 import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
-import AvisosSeguridad, { AvisosVigentes } from '../components/AvisosSeguridad.jsx';
+import AvisosSeguridad from '../components/AvisosSeguridad.jsx';
 import { Telefono, TextoConTelefonos, numeroParaMarcar, numeroWhatsApp } from '../lib/telefonos.jsx';
 import { dinero, fecha, Badge } from '../lib/format.jsx';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
@@ -899,83 +899,103 @@ function TarjetaSaldo({ datos }) {
   );
 }
 
-// Inicio: resumen y accesos rápidos.
-// Línea de la garita para reportar un incidente: llamar o escribir por WhatsApp
-// (con un mensaje ya iniciado que dice quién reporta y de qué propiedad).
-function ReportarGarita({ numero, propiedad, ir }) {
-  const { usuario } = useAuth();
-  if (!numero) return null;
-  const nombre = usuario?.nombre || '';
-  const wa = numeroWhatsApp(numero);
-  const texto = `Hola, garita. Soy ${nombre}${propiedad ? ` (${propiedad})` : ''}. Quiero reportar: `;
-  return (
-    <div className="card mc-garita">
-      <div className="mc-garita-txt">
-        <strong>🚨 Reportar a la garita</strong>
-        <span>Incidentes, ruidos, personas sospechosas o cualquier novedad · {numero}</span>
-      </div>
-      <div className="mc-garita-btns">
-        <a className="mc-garita-llamar" href={`tel:${numeroParaMarcar(numero)}`}>📞 Llamar</a>
-        {wa && <a className="mc-garita-wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-      </div>
-      {ir && <button type="button" className="av-link mc-garita-den" onClick={() => ir('denuncias')}>📣 ¿No es urgente? Haz una denuncia con fotos y seguimiento →</button>}
-    </div>
-  );
-}
-
+// Inicio: todo en recuadros (la garita, invitados, avisos, actividades…).
 function InicioResumen({ datos, ir, esInq, abrirMenu }) {
+  const { usuario } = useAuth();
   const [guia, setGuia] = useState(null); // { src, titulo } de la guía abierta dentro del portal
-  // Solo los 6 más usados; el resto está en el menú ☰ (abrirMenu).
-  const accesos = [
+  const [ventana, setVentana] = useState(null); // recuadro que se abre en una ventanita (energía, clima…)
+  // Datos chicos para el recuadro (cuántos avisos, cuándo es la próxima actividad).
+  const [avisos, setAvisos] = useState(null);
+  const [actividades, setActividades] = useState(null);
+  useEffect(() => {
+    api.get('/avisos-seguridad?vigentes=1').then((l) => setAvisos(Array.isArray(l) ? l : [])).catch(() => setAvisos([]));
+    api.get('/agenda?limite=1').then((l) => setActividades(Array.isArray(l) ? l : [])).catch(() => setActividades([]));
+  }, []);
+  const proxima = actividades?.[0];
+  const diaCorto = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }).replace('.', '');
+
+  // La garita: llamar y WhatsApp (con un mensaje ya iniciado: quién reporta y de qué propiedad).
+  const garita = datos.garita;
+  const wa = garita ? numeroWhatsApp(garita) : null;
+  const propiedad = datos.propietario?.propiedad;
+  const textoGarita = `Hola, garita. Soy ${usuario?.nombre || ''}${propiedad ? ` (${propiedad})` : ''}. Quiero reportar: `;
+
+  // Todo el Inicio en recuadros; al tocarlo se abre esa opción.
+  const recuadros = [
+    { c: 'invitados', t: 'Invitados', i: '✉️', clase: 'mc-acceso-destacado', sub: 'Invita y mira quién llegó' },
+    garita && { href: `tel:${numeroParaMarcar(garita)}`, t: 'Llamar a la garita', i: '📞', clase: 'mc-acceso-garita', sub: garita },
+    wa && { href: `https://wa.me/${wa}?text=${encodeURIComponent(textoGarita)}`, externo: true, t: 'WhatsApp a la garita', i: '💬', clase: 'mc-acceso-wa', sub: 'Escribe tu reporte' },
     { c: 'pase', t: 'Mi pase de acceso', i: '🎫' },
-    // Resaltado: aquí se invita (WhatsApp, varios o escribiendo los datos) y se ve el tablero.
-    { c: 'invitados', t: 'Invitados', i: '✉️', destacado: true, sub: 'Invita y mira quién llegó' },
-    esInq ? { c: 'familia', t: 'Núcleo familiar', i: '👪' } : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾' },
-    { c: 'denuncias', t: 'Denuncias', i: '📣' },
-    { c: 'agenda', t: 'Agenda', i: '🗓️' },
+    esInq
+      ? { c: 'familia', t: 'Núcleo familiar', i: '👪' }
+      : { c: 'cuenta', t: 'Estado de cuenta', i: '🧾', sub: datos.saldo > 0 ? `Pendiente: ${dinero(datos.saldo)}` : 'Al día ✓', alerta: datos.saldo > 0 },
+    { c: 'avisos-seguridad', t: 'Avisos', i: '📢', sub: avisos == null ? '' : avisos.length ? 'Toca para leerlos' : 'Sin avisos nuevos', num: avisos?.length || 0 },
+    { c: 'agenda', t: 'Actividades', i: '🗓️', sub: proxima ? `Próxima: ${diaCorto(proxima.fecha)}` : '' },
+    { c: 'denuncias', t: 'Denuncias', i: '📣', sub: 'Con fotos y seguimiento' },
     { c: 'proveedores', t: 'Comida y servicios', i: '🍕' },
-  ];
+    { c: 'basura', t: 'Aviso de la basura', i: '🗑️' },
+    { v: 'energia', t: 'Energía', i: '⚡' },
+    { v: 'clima', t: 'Clima', i: '🌤️' },
+    datos.directiva?.miembros?.length > 0 && { v: 'directiva', t: 'Junta Directiva', i: '🏛️' },
+    { v: 'recordatorios', t: 'Recordatorios', i: '🔔', sub: 'En tu celular' },
+    { v: 'guia', t: 'Aprende a usar tu portal', i: '📘' },
+    { menu: true, t: 'Todas las opciones', i: '☰', sub: 'Perfil, normativas, contactos…' },
+  ].filter(Boolean);
+
+  const contenido = (r) => (
+    <>
+      <span className="mc-acceso-ic" aria-hidden="true">{r.i}</span>
+      <span>{r.t}</span>
+      {r.sub && <small className={`mc-acceso-sub ${r.alerta ? 'alerta' : ''}`}>{r.sub}</small>}
+      {r.num > 0 && <span className="mc-acceso-num" aria-label={`${r.num} nuevos`}>{r.num}</span>}
+    </>
+  );
+  const titulos = { energia: '⚡ Energía', clima: '🌤️ Clima', directiva: '🏛️ Junta Directiva', recordatorios: '🔔 Recordatorios', guia: '📘 Aprende a usar tu portal' };
+
   return (
     <>
-      {/* Instalar la app: visible en el Inicio hasta que la instale (antes solo al final del menú ☰). */}
+      {/* Instalar la app: visible en el Inicio hasta que la instale. */}
       <TarjetaInstalar />
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!esInq && <VotacionDirectiva />}
-      {!esInq && <TarjetaSaldo datos={datos} />}
-      <AvisosVigentes alVerTodo={() => ir('avisos-seguridad')} />
-      <NovedadesProveedores alVerTodo={() => ir('proveedores')} />
-      <TarjetaBasuraInicio alAbrir={() => ir('basura')} />
-      <ReportarGarita numero={datos.garita} propiedad={datos.propietario?.propiedad} ir={ir} />
-      <ProximasActividades alVerTodo={() => ir('agenda')} />
       <div className="mc-accesos">
-        {accesos.map((a) => (
-          <button key={a.c} className={`mc-acceso card ${a.destacado ? 'mc-acceso-destacado' : ''}`} onClick={() => ir(a.c)}>
-            <span className="mc-acceso-ic" aria-hidden="true">{a.i}</span>
-            <span>{a.t}</span>
-            {a.sub && <small className="mc-acceso-sub">{a.sub}</small>}
-          </button>
-        ))}
+        {recuadros.map((r) => (r.href ? (
+          <a key={r.t} className={`mc-acceso card ${r.clase || ''}`} href={r.href} {...(r.externo ? { target: '_blank', rel: 'noreferrer' } : {})}>{contenido(r)}</a>
+        ) : (
+          <button key={r.t} type="button" className={`mc-acceso card ${r.clase || ''}`}
+            onClick={() => (r.menu ? abrirMenu() : r.v ? setVentana(r.v) : ir(r.c))}>{contenido(r)}</button>
+        )))}
       </div>
-      <button type="button" className="mc-ver-todo" onClick={abrirMenu}>☰ Ver todas las opciones <small>Perfil, familia, servicios, normativas, contactos…</small></button>
-      <Energia residente />
-      <Clima />
-      <DirectivaInicio directiva={datos.directiva} />
-      <div className="card mc-notif">
-        <strong>🔔 Recordatorios en tu celular</strong>
-        <p className="descripcion">{esInq ? 'Te avisamos de las actividades de la asociación y del pago de tus servicios.' : 'Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.'}</p>
-        <ActivarNotificaciones />
-      </div>
-      <VincularTelegram />
-      <div className="card mc-capacitacion">
-        <div>
-          <strong>Aprende a usar tu portal</strong>
-          <p className="descripcion">La guía breve tiene lo esencial: invitar por WhatsApp, tu pase, avisar a la garita{esInq ? '' : ' y tus cuotas'}. La guía con fotos explica todo el portal.</p>
+
+      {ventana && (
+        <div className="modal-fondo ph-fondo" role="dialog" aria-modal="true" onClick={() => setVentana(null)}>
+          <div className="modal ph-modal mc-ventana" onClick={(e) => e.stopPropagation()}>
+            <div className="mc-ventana-cab">
+              <h3>{titulos[ventana]}</h3>
+              <button type="button" className="secundario chico" onClick={() => setVentana(null)}>Cerrar</button>
+            </div>
+            {ventana === 'energia' && <Energia residente />}
+            {ventana === 'clima' && <Clima />}
+            {ventana === 'directiva' && <DirectivaInicio directiva={datos.directiva} />}
+            {ventana === 'recordatorios' && (
+              <>
+                <p className="descripcion">{esInq ? 'Te avisamos de las actividades de la asociación y del pago de tus servicios.' : 'Te avisamos de tus cuotas, las actividades de la asociación y el pago de tus servicios.'}</p>
+                <ActivarNotificaciones />
+                <VincularTelegram />
+              </>
+            )}
+            {ventana === 'guia' && (
+              <>
+                <p className="descripcion">La guía breve tiene lo esencial: invitar por WhatsApp, tu pase, avisar a la garita{esInq ? '' : ' y tus cuotas'}. La guía con fotos explica todo el portal.</p>
+                <div className="mc-cap-botones">
+                  <button type="button" className="primario-link" onClick={() => { setVentana(null); setGuia({ src: esInq ? '/guia-inquilino.html' : '/guia-propietario.html', titulo: 'Guía con fotos' }); }}>📘 Guía con fotos</button>
+                  <button type="button" className="secundario-link" onClick={() => { setVentana(null); setGuia({ src: esInq ? '/guia-breve.html?inquilino' : '/guia-breve.html', titulo: 'Guía breve' }); }}>Guía breve</button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-        <div className="mc-cap-botones">
-          <button type="button" className="primario-link" onClick={() => setGuia({ src: esInq ? '/guia-inquilino.html' : '/guia-propietario.html', titulo: 'Guía con fotos' })}>📘 Guía con fotos</button>
-          <button type="button" className="secundario-link" onClick={() => setGuia({ src: esInq ? '/guia-breve.html?inquilino' : '/guia-breve.html', titulo: 'Guía breve' })}>Guía breve</button>
-        </div>
-      </div>
+      )}
       {guia && <VisorCredencial src={guia.src} titulo={guia.titulo} alCerrar={() => setGuia(null)} />}
     </>
   );
