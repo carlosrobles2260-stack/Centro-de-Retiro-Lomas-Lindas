@@ -300,7 +300,8 @@ function VotacionDirectiva() {
 function ResumenInvitados({ lista }) {
   const acomp = lista.reduce((s, v) => s + (Number(v.acompanantes) || 0), 0);
   const adentro = lista.filter((v) => v.dentro);
-  const personasDentro = adentro.reduce((s, v) => s + 1 + (Number(v.acompanantes_dentro) || 0), 0);
+  const acompDentro = adentro.reduce((s, v) => s + (Number(v.acompanantes_dentro) || 0), 0);
+  const personasDentro = adentro.length + acompDentro;
   const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   // Entraron y ya salieron hoy (para saber quién vino y se fue).
   const salieron = lista.filter((v) => !v.dentro && v.ultima_salida && diaRDde(v.ultima_salida) === hoyRD()).length;
@@ -314,7 +315,9 @@ function ResumenInvitados({ lista }) {
       <div className={personasDentro > 0 ? 'activo' : ''}>
         <span className="mc-inv-resumen-num">{personasDentro}</span>
         <span>dentro ahora</span>
-        <small>{adentro.length > 0 ? pl(adentro.length, 'invitado', 'invitados') + ' en el residencial' : 'ninguno en el residencial'}</small>
+        <small>{adentro.length > 0
+          ? `${pl(adentro.length, 'invitado', 'invitados')}${acompDentro > 0 ? ` + ${pl(acompDentro, 'acompañante', 'acompañantes')}` : ''} en el residencial`
+          : 'ninguno en el residencial'}</small>
         {salieron > 0 && <small>👋 {salieron === 1 ? '1 ya salió hoy' : `${salieron} ya salieron hoy`}</small>}
       </div>
     </div>
@@ -516,7 +519,14 @@ function AutorizarInvitado() {
   // Entró y ya salió hoy (por el Portón o por la garita).
   const salioHoy = (v) => !v.dentro && !!v.ultima_salida && diaRDde(v.ultima_salida) === hoyInv;
   const secciones = [
-    { clave: 'dentro', titulo: '🟢 Dentro ahora', items: lista.filter((v) => v.dentro).sort(porNombre) },
+    {
+      clave: 'dentro', titulo: '🟢 Dentro ahora', items: lista.filter((v) => v.dentro).sort(porNombre),
+      // Cuadra con el recuadro de arriba: invitados + sus acompañantes = personas.
+      cuenta: (items) => {
+        const ac = items.reduce((t, v) => t + (Number(v.acompanantes_dentro) || 0), 0);
+        return ac > 0 ? `${items.length} ${items.length === 1 ? 'invitado' : 'invitados'} + ${ac} ${ac === 1 ? 'acompañante' : 'acompañantes'} = ${items.length + ac} personas` : items.length;
+      },
+    },
     {
       clave: 'salieron', titulo: '👋 Ya salieron hoy',
       items: lista.filter((v) => salioHoy(v) && !pasada(v)).sort((a, b) => fechaGuardada(b.ultima_salida) - fechaGuardada(a.ultima_salida)),
@@ -571,10 +581,16 @@ function AutorizarInvitado() {
               <span className="badge amarillo" title="Su enlace no muestra el código hasta que escriba su cédula y la placa. Recuérdale abrirlo, o escríbelos tú en «Ver».">⏳ Falta su cédula o placa</span>
             )}
             {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
+            {/* Entraron más acompañantes de los que autorizó: que lo sepa y lo corrija. */}
+            {v.dentro && Number(v.acompanantes_dentro) > (Number(v.acompanantes) || 0) && (
+              <span className="badge amarillo" title="La garita dejó pasar más acompañantes de los que autorizaste. Si está bien, toca «Agregar acompañantes» y pon el número real; si no, avisa a la garita.">⚠️ Autorizaste {Number(v.acompanantes) || 0}, entraron {v.acompanantes_dentro}</span>
+            )}
         </div>
         {/* Cuándo entró y cuándo salió (la última vez). */}
         {v.dentro && (v.dentro_desde || v.ultima_entrada) && (
-          <span className="mc-inv-movs">🟢 Entró {cuandoFue(v.dentro_desde || v.ultima_entrada)} · sigue dentro</span>
+          <span className="mc-inv-movs">🟢 Entró {cuandoFue(v.dentro_desde || v.ultima_entrada)}{Number(v.acompanantes_dentro) > 0
+            ? ` · dentro con ${v.acompanantes_dentro} ${Number(v.acompanantes_dentro) === 1 ? 'acompañante' : 'acompañantes'} (${1 + Number(v.acompanantes_dentro)} personas)`
+            : ' · sigue dentro (solo)'}</span>
         )}
         {!v.dentro && v.ultima_entrada && (
           <span className="mc-inv-movs">🕓 Entró {cuandoFue(v.ultima_entrada)}{v.ultima_salida ? ` · 👋 Salió ${cuandoFue(v.ultima_salida)}` : ' · ya no está dentro'}</span>
@@ -672,12 +688,12 @@ function AutorizarInvitado() {
           {secciones.map((sec) => sec.items.length > 0 && (
             sec.plegada ? (
               <details key={sec.clave} className="mc-inv-seccion-plegada">
-                <summary className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.items.length})</summary>
+                <summary className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</summary>
                 {sec.items.map(pintar)}
               </details>
             ) : (
               <section key={sec.clave}>
-                <h4 className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.items.length})</h4>
+                <h4 className={`mc-inv-seccion ${sec.clase || ''}`}>{sec.titulo} ({sec.cuenta ? sec.cuenta(sec.items) : sec.items.length})</h4>
                 {sec.ayuda && <p className="mc-inv-seccion-ayuda">{sec.ayuda}</p>}
                 {sec.items.map(pintar)}
               </section>
