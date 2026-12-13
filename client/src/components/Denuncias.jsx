@@ -39,9 +39,14 @@ function Formulario({ tipos, alCerrar, alGuardar, irA }) {
     setEstado('Enviando…');
     try {
       const r = await api.post('/denuncias', { ...f, fotos_base64: fotos });
-      for (let k = 0; k < videos.length; k++) {
-        await subirVideoA(`/api/denuncias/${r.id}/video`, videos[k], (pct) => setEstado(`Subiendo video ${k + 1} de ${videos.length}… ${pct}%`));
+      // La denuncia ya quedó enviada: si un video falla se avisa, pero no se
+      // vuelve a enviar (se duplicaría).
+      let fallaVideo = null;
+      for (let k = 0; k < videos.length && !fallaVideo; k++) {
+        try { await subirVideoA(`/api/denuncias/${r.id}/video`, videos[k], (pct) => setEstado(`Subiendo video ${k + 1} de ${videos.length}… ${pct}%`)); }
+        catch (err) { fallaVideo = err.message; }
       }
+      if (fallaVideo) alert(`✅ Tu denuncia se envió.\n\n⚠️ El video no se pudo subir: ${fallaVideo}\nSi es importante, llama a la garita: 809-350-4505.`);
       alGuardar();
     } catch (err) { setError(err.message); setEstado(null); }
   }

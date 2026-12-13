@@ -109,7 +109,10 @@ export async function subirVideoA(url, blob, alProgreso) {
     if (token) x.setRequestHeader('Authorization', `Bearer ${token}`);
     x.setRequestHeader('Content-Type', (blob.type || 'video/webm').split(';')[0]);
     x.upload.onprogress = (e) => { if (e.lengthComputable && alProgreso) alProgreso(Math.round((e.loaded / e.total) * 100)); };
-    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch { /* */ } x.status < 300 ? resolver(d.videos || []) : rechazar(new Error(d.error || 'No se pudo subir el video.')); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch { /* */ } x.status < 300 ? resolver(d.videos || [])
+      : rechazar(new Error(d.error || (x.status === 413
+        ? 'El video pesa demasiado (máximo 80 MB). Grábalo más corto, de menos de 1 minuto.'
+        : `No se pudo subir el video (error ${x.status}). Inténtalo de nuevo en un momento; si se repite, avisa a la oficina.`))); };
     x.onerror = () => rechazar(new Error('Se perdió la conexión al subir el video. Inténtalo de nuevo.'));
     x.send(blob);
   });

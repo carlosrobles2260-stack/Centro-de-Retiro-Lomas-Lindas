@@ -235,12 +235,17 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
       if (fotosNuevas.length) payload.fotos_base64 = fotosNuevas;
       const r = esNuevo ? await api.post('/incidentes', payload) : await api.put(`/incidentes/${incidente.id}`, payload);
       const id = esNuevo ? r?.id : incidente.id;
-      // Los videos se suben después, uno por uno, mostrando el avance.
-      for (let k = 0; k < videosNuevos.length; k++) {
+      // Los videos se suben después, uno por uno, mostrando el avance. Si uno
+      // falla, lo demás YA quedó guardado: se dice así y se cierra (repetir el
+      // guardado crearía un incidente duplicado).
+      let fallaVideo = null;
+      for (let k = 0; k < videosNuevos.length && !fallaVideo; k++) {
         setSubiendo({ n: k + 1, total: videosNuevos.length, pct: 0 });
-        await subirVideo(id, videosNuevos[k], (pct) => setSubiendo({ n: k + 1, total: videosNuevos.length, pct }));
+        try { await subirVideo(id, videosNuevos[k], (pct) => setSubiendo({ n: k + 1, total: videosNuevos.length, pct })); }
+        catch (e) { fallaVideo = `${videosNuevos.length > 1 ? `El video ${k + 1}` : 'El video'} no se subió: ${e.message}`; }
       }
       setSubiendo(null);
+      if (fallaVideo) alert(`✅ ${esNuevo ? 'El incidente se guardó' : 'Los cambios se guardaron'}${datos.respuesta?.trim() ? ', con la respuesta al residente' : ''}.\n\n⚠️ ${fallaVideo}\nPara agregarlo, toca «Editar» y vuelve a grabarlo.`);
       // Si se escribió una respuesta al residente y no quedó guardada, decirlo.
       const escrita = String(datos.respuesta || '').trim();
       if (!esNuevo && escrita && (r?.respuesta || '') !== escrita) {
