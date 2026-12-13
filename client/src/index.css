@@ -1956,3 +1956,29 @@ p.aviso-duplicado { margin-top: 6px; }
 @media (max-width: 560px) { .ea-lista { max-height: none; overflow: visible; } }
 /* Portal: cuándo entró y salió el invitado (v186). */
 .mc-inv-movs { display: block; font-size: 14px; color: var(--texto-suave, #5d6b63); margin: 2px 0 4px; }
+/* Registro de visitas: resumen del día (v188). */
+.rv-resumen h3 { margin: 0 0 10px; }
+.rv-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rv-cifra { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--fondo, #f6f4ef); color: inherit; border: 1px solid var(--borde, #ddd6c8); border-radius: 12px; padding: 10px 12px; font-weight: 500; }
+.rv-cifra.dentro { background: #eaf4ec; }
+.rv-cifra.sel { outline: 2px solid var(--verde, #2f6b4f); }
+.rv-cifra:disabled { opacity: .6; cursor: default; }
+.rv-num { font-size: 28px; font-weight: 700; color: var(--verde, #2f6b4f); line-height: 1.1; }
+.rv-cifra small { color: var(--texto-suave, #5d6b63); }
+.rv-nota { font-size: 14px; color: var(--texto-suave, #5d6b63); margin: 8px 0; }
+.rv-lista { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.rv-lista li { display: flex; flex-direction: column; gap: 2px; border-left: 3px solid var(--verde, #2f6b4f); padding: 4px 0 4px 10px; font-size: 15px; }
+.rv-lista li span { color: var(--texto-suave, #5d6b63); }
+.rv-lista li .rv-via { display: inline; font-size: 13px; }
+.rv-antes { margin-top: 10px; }
+.rv-antes summary { cursor: pointer; font-weight: 600; color: #8a5a00; }
+.mc-inv-hoy { grid-column: 1 / -1; margin: 4px 0 0; font-size: 15px; color: var(--texto, #233); }
+.mc-inv-hoy-antes { display: block; margin-top: 4px; font-size: 14px; color: #8a5a00; }
+.rv-cifra.total { background: #fff; }
+.rv-cifra.espera { background: #fdf6e7; }
+.rv-lista li.rv-sub { border: 0; padding: 4px 0 0; font-weight: 700; color: var(--texto, #233); }
+.mc-inv-hoy { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--borde, #e2e6ea); border-radius: 12px; padding: 10px 12px; }
+.mc-inv-hoy-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.mc-inv-hoy-cifras span { font-size: 15px; }
+.mc-inv-hoy-cifras b { font-size: 20px; color: var(--verde, #2f6b4f); margin-right: 4px; }
+.mc-inv-hoy small { color: var(--texto-suave, #5d6b63); font-size: 14px; }

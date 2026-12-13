@@ -303,8 +303,18 @@ function ResumenInvitados({ lista }) {
   const acompDentro = adentro.reduce((s, v) => s + (Number(v.acompanantes_dentro) || 0), 0);
   const personasDentro = adentro.length + acompDentro;
   const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  // Entraron y ya salieron hoy (para saber quién vino y se fue).
-  const salieron = lista.filter((v) => !v.dentro && v.ultima_salida && diaRDde(v.ultima_salida) === hoyRD()).length;
+  // De los que entraron hoy: cuántos ya salieron y cuántos siguen dentro
+  // (la misma cuenta que «Registro de visitas» en el ERP).
+  const hoy = hoyRD();
+  const entroHoy = (v) => !!v.ultima_entrada && diaRDde(v.ultima_entrada) === hoy;
+  const entraronHoy = lista.filter(entroHoy);
+  // Invitados para hoy (su día es hoy, o sin día y creados hoy) que no han entrado.
+  const paraHoy = (v) => (v.fecha_visita ? String(v.fecha_visita).slice(0, 10) === hoy : diaRDde(v.creado_en) === hoy);
+  const noIngresaron = lista.filter((v) => paraHoy(v) && !entroHoy(v) && !v.dentro).length;
+  const totalHoy = entraronHoy.length + noIngresaron;
+  const salieron = entraronHoy.filter((v) => !v.dentro).length;
+  const siguenHoy = entraronHoy.filter((v) => v.dentro).length;
+  const deAntes = adentro.filter((v) => diaRDde(v.dentro_desde || v.ultima_entrada) !== hoy).length;
   return (
     <div className="mc-inv-resumen">
       <div>
@@ -318,8 +328,22 @@ function ResumenInvitados({ lista }) {
         <small>{adentro.length > 0
           ? `${pl(adentro.length, 'invitado', 'invitados')}${acompDentro > 0 ? ` + ${pl(acompDentro, 'acompañante', 'acompañantes')}` : ''} en el residencial`
           : 'ninguno en el residencial'}</small>
-        {salieron > 0 && <small>👋 {salieron === 1 ? '1 ya salió hoy' : `${salieron} ya salieron hoy`}</small>}
       </div>
+      {(totalHoy > 0 || deAntes > 0) && (
+        <div className="mc-inv-hoy">
+          <strong>📊 Hoy</strong>
+          {totalHoy > 0 && (
+            <div className="mc-inv-hoy-cifras">
+              <span><b>{totalHoy}</b> total de invitados</span>
+              <span><b>{entraronHoy.length}</b> ⬇️ entraron</span>
+              <span><b>{salieron}</b> 👋 salieron</span>
+              <span><b>{noIngresaron}</b> ⏳ no ingresaron</span>
+            </div>
+          )}
+          {entraronHoy.length > 0 && <small>De los que entraron: 🟢 {siguenHoy} {siguenHoy === 1 ? 'sigue' : 'siguen'} dentro y 👋 {salieron} {salieron === 1 ? 'ya salió' : 'ya salieron'}.</small>}
+          {deAntes > 0 && <span className="mc-inv-hoy-antes">⚠️ {pl(deAntes, 'invitado aparece', 'invitados aparecen')} dentro desde otro día: casi siempre se fueron sin escanear al salir. Si ya no están, avisa a la garita para que marque su salida.</span>}
+        </div>
+      )}
     </div>
   );
 }

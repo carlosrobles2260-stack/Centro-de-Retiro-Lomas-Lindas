@@ -5,6 +5,10 @@ import { avisarLlegadaVisita } from '../avisoVisita.js';
 import { abrirBarreraPara, normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
 import { responderLista } from '../paginar.js';
+import { filtrarFilas, paginarEnMemoria } from '../buscar.js';
+import { filasPorton, ordenarVisitas, resumenDia } from '../visitasPorton.js';
+import { diaRDde } from '../acompanantes.js';
+import { invitadosEsperadosHoy } from '../esperados.js';
 import { revisarEntradaManual, revisarDoble, SOLO_DEL_PROPIETARIO } from '../reglasInvitacion.js';
 
 const router = Router();
@@ -50,11 +54,43 @@ router.get('/', ah(async (req, res) => {
   // «Carlos»). Nombre, cédula (con o sin guiones), placa («a 123» encuentra
   // A123456), propietario o casa.
   const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
+  const conDigitos = (filas) => filas.map((f) => ({ ...f, documento_digitos: String(f.visitante_documento || '').replace(/-/g, '') }));
+  // «Todos», «Dentro» y «Finalizada» suman también las entradas y salidas con
+  // el QR del Portón (ver visitasPorton.js): así cuadra con el portal del
+  // propietario y con «Personas dentro».
+  const estado = req.query.estado || '';
+  if (!estado || estado === 'dentro' || estado === 'finalizada') {
+    const garita = (await db.all(SELECT_VISITA + where, params)).map((f) => ({ ...f, origen: 'garita' }));
+    const porton = (await filasPorton()).filter((f) => (!estado || f.estado === estado)
+      && (!req.query.tipo || f.visitante_tipo === req.query.tipo)
+      && (!req.query.fecha || diaRDde(f.creado_en) === req.query.fecha));
+    const filas = filtrarFilas(conDigitos(ordenarVisitas([...garita, ...porton])), req.query.buscar);
+    return res.json(req.query.pagina === undefined ? filas : paginarEnMemoria(req, filas));
+  }
   // Lo más reciente primero, y cada día agrupado por propietario (los «sin
   // propietario», p. ej. empresas de servicio, al final de su día).
   await responderLista(req, res, SELECT_VISITA + where +
     ` ORDER BY ${SQL.diaRD('vi.creado_en')} DESC, CASE WHEN p.nombre IS NULL THEN 1 ELSE 0 END, p.nombre, vi.creado_en DESC`, params,
     (filas) => filas.map((f) => ({ ...f, documento_digitos: String(f.visitante_documento || '').replace(/-/g, '') })));
+}));
+
+// GET /api/visitas/resumen-dia?fecha=aaaa-mm-dd (hoy por defecto)
+// De los visitantes que entraron ese día (Portón + garita): cuántos salieron,
+// quiénes salieron y quiénes siguen dentro.
+router.get('/resumen-dia', ah(async (req, res) => {
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santo_Domingo' });
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.fecha || '')) ? req.query.fecha : hoy;
+  const garita = (await db.all(SELECT_VISITA + " WHERE vi.estado IN ('dentro', 'finalizada')", [])).map((f) => ({ ...f, origen: 'garita' }));
+  const porton = await filasPorton();
+  const r = resumenDia([...garita, ...porton], dia);
+  // Los que tenían invitación (o visita anotada) para ese día y no han entrado:
+  // la misma lista que «Invitados esperados hoy». Total = entraron + no ingresaron.
+  const esperados = await invitadosEsperadosHoy({ hoy: dia });
+  const noIngresaron = esperados.personas.map((p) => ({
+    visitante_id: p.id, nombre: p.nombre || 'Invitación sin abrir (aún no escribe su nombre)',
+    propietario: p.propietario_nombre, propiedad: p.propiedad, datos_completos: p.datos_completos, via: p.via, acompanantes: p.acompanantes,
+  }));
+  res.json({ ...r, no_ingresaron: noIngresaron.length, no_ingresaron_lista: noIngresaron, total: r.entraron + noIngresaron.length });
 }));
 
 // GET /api/visitas/:id

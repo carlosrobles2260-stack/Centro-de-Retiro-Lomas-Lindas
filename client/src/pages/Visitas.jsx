@@ -6,6 +6,7 @@ import EscanerQR from '../components/EscanerQR.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import PersonasDentro from '../components/PersonasDentro.jsx';
 import InvitadosEsperados from '../components/InvitadosEsperados.jsx';
+import ResumenDiaVisitas from '../components/ResumenDiaVisitas.jsx';
 import ElegirVisitante from '../components/ElegirVisitante.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { revisarDocumento } from '../lib/documento.js';
@@ -98,6 +99,7 @@ export default function Visitas() {
   const [pagina, setPagina] = useState(1);
   const [paginas, setPaginas] = useState(1);
   const [total, setTotal] = useState(0);
+  const [recarga, setRecarga] = useState(0); // refresca el resumen del día
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -113,6 +115,7 @@ export default function Visitas() {
     setPaginas(Array.isArray(r) ? 1 : (r.paginas || 1));
     setTotal(Array.isArray(r) ? lista.length : (r.total || 0));
     setCargando(false);
+    setRecarga((n) => n + 1);
   }, [filtroEstado, filtroTipo, buscar, pagina]);
 
   useEffect(() => { cargar(); }, [cargar]);
@@ -166,6 +169,14 @@ export default function Visitas() {
     catch (e) { alert(e.message); }
   }
 
+  // Visita por el Portón (QR): se fue sin escanear la salida. Se marca a mano,
+  // igual que «Marcar salida» en «Personas dentro» (sin abrir la barrera).
+  async function salidaPorton(v) {
+    if (!confirm(`¿Marcar la salida de ${v.visitante_nombre}${Number(v.acompanantes_dentro) > 0 ? ` y sus ${v.acompanantes_dentro} acompañantes` : ''}? Úsalo si se fue sin escanear el QR al salir.`)) return;
+    try { await api.post(`/acceso/visitante/${v.visitante_id}/salida-manual`, {}); cargar(); }
+    catch (e) { alert(e.message); }
+  }
+
   async function cambiarEstado(visita, estado) {
     let autorizado_por = visita.autorizado_por;
     if (estado === 'autorizada' && !autorizado_por) {
@@ -191,6 +202,7 @@ export default function Visitas() {
 
       <InvitadosEsperados enfocar={verEsperados} />
       <PersonasDentro />
+      <ResumenDiaVisitas recarga={recarga} onVer={(estado) => { setFiltroEstado(estado); setBuscar(''); }} />
 
       <div className="barra">
         <div className="filtros">
@@ -213,11 +225,9 @@ export default function Visitas() {
           <div className="cargando">Cargando...</div>
         ) : filas.length === 0 ? (
           <div className="vacio">
-            {filtroEstado === 'finalizada' || filtroEstado === 'dentro'
-              ? <>No hay visitas «{filtroEstado === 'dentro' ? 'Dentro' : 'Finalizada'}» anotadas en la garita.
-                  <br />Aquí solo salen las visitas que el guardia anota a mano{filtroEstado === 'finalizada' ? ' y a las que les toca «Registrar salida»' : ''}.
-                  Quien entra o sale con el código QR del Portón queda en «Control de acceso (QR)» → «Bitácora de accesos»; quién sigue dentro está arriba, en «👥 Personas dentro ahora».</>
-              : 'No hay visitas registradas con estos filtros. Cambia el estado o el tipo, o borra la búsqueda.'}
+            {filtroEstado === 'dentro' ? 'No hay nadie dentro ahora (ni por el Portón con QR ni anotado en la garita).'
+              : filtroEstado === 'finalizada' ? 'Todavía no hay visitas con salida en los últimos meses. Las salidas por el Portón (QR) y las que la garita marca con «Registrar salida» salen aquí.'
+              : 'No hay visitas con estos filtros. Cambia el estado o el tipo, o borra la búsqueda.'}
           </div>
         ) : (
           <div className="inc-lista">
@@ -227,7 +237,10 @@ export default function Visitas() {
               <article className="card inc-card">
                 <div className="inc-cab">
                   <span className="inc-tipo">{v.visitante_nombre}</span>
-                  <span className="inc-badges"><Badge estado={v.estado} /></span>
+                  <span className="inc-badges">
+                    {v.origen === 'porton' && <span className="badge azul" title="Entró con su código QR en el Portón">📲 Portón (QR)</span>}
+                    <Badge estado={v.estado} />
+                  </span>
                 </div>
                 <div className="inc-suave">
                   {TIPO_LABEL[v.visitante_tipo] || v.visitante_tipo}
@@ -238,11 +251,21 @@ export default function Visitas() {
                     ? <>{v.propietario_nombre}{v.propiedad ? ` · ${v.propiedad}` : ''}</>
                     : (v.visitante_tipo === 'servicio' ? 'Áreas comunes / Administración' : 'Sin propietario')}</span>
                   {v.motivo && <span>📝 {v.motivo}</span>}
+                  {v.origen === 'porton' && Number(v.acompanantes) > 0 && (
+                    <span>👥 Entró con {v.acompanantes} {Number(v.acompanantes) === 1 ? 'acompañante' : 'acompañantes'}{v.estado === 'dentro' && Number(v.acompanantes_dentro) !== Number(v.acompanantes) ? ` (siguen dentro ${v.acompanantes_dentro})` : ''}</span>
+                  )}
+                  {v.origen === 'porton' && v.estado === 'finalizada' && !v.fecha_salida && (
+                    <span>⬆️ Salida: no se escaneó (salió por la garita o volvió a entrar)</span>
+                  )}
                   {(v.fecha_entrada || v.fecha_salida) && (
                     <span>⬇️ Entrada: {v.fecha_entrada ? fechaHora(v.fecha_entrada) : '—'} · ⬆️ Salida: {v.fecha_salida ? fechaHora(v.fecha_salida) : '—'}</span>
                   )}
                 </div>
-                {((escribe && (ACCIONES[v.estado] || []).length > 0) || puedeEliminar) && (
+                {v.origen === 'porton' ? (escribe && v.estado === 'dentro' && (
+                  <div className="inc-acc">
+                    <button onClick={() => salidaPorton(v)}>Registrar salida</button>
+                  </div>
+                )) : ((escribe && (ACCIONES[v.estado] || []).length > 0) || puedeEliminar) && (
                   <div className="inc-acc">
                     {escribe && (ACCIONES[v.estado] || []).map((a) => (
                       <button key={a.estado} className={a.clase || ''} onClick={() => cambiarEstado(v, a.estado)}>

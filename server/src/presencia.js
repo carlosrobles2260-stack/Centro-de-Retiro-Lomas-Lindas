@@ -136,7 +136,7 @@ export async function personasDentro({ propietarioId = null } = {}) {
 // dos vías deja de contarse (con sus acompañantes).
 // Con `ids` se limita a esos visitantes.
 // Devuelve Map visitante_id -> { desde, acompanantes, propietario_id, via }.
-async function visitantesDentro(ids = null) {
+export async function visitantesDentro(ids = null) {
   if (ids && !ids.length) return new Map();
   const filtroA = ids ? ` AND a.sujeto_id IN (${enLista(ids)})` : '';
   const filtroV = ids ? ` AND v.visitante_id IN (${enLista(ids)})` : '';
