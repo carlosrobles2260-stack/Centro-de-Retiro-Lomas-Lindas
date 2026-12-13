@@ -107,7 +107,7 @@ router.get('/:id', ah(async (req, res) => {
 // POST /api/incidentes
 router.post('/', ah(async (req, res) => {
   const { tipo, descripcion, ubicacion, gravedad, estado, responsable_id, propietario_id, involucrado, foto_base64, fotos_base64 } = req.body || {};
-  if (!descripcion) return res.status(400).json({ error: 'La descripción es obligatoria' });
+  if (!String(descripcion || '').trim()) return res.status(400).json({ error: 'Falta contar qué pasó: toca «🎤 Dictar» en «Descripción» y cuéntalo con tu voz.' });
   const gps = leerGps(req.body?.gps);
   const fuera = distanciaFuera(await leerPerimetro(), gps);
   if (fuera != null) return res.status(400).json({ error: errorFuera(fuera) });

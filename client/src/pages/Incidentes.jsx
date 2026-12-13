@@ -290,8 +290,7 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
           </div>
         )}
 
-        {!esDenuncia && <>
-        <div className="fila">
+        {!esDenuncia && (
           <div className="campo">
             <label>Tipo</label>
             <select value={datos.tipo} onChange={(e) => set('tipo', e.target.value)}>
@@ -300,22 +299,24 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
               {tipos.map((t) => <option key={t.id} value={t.nombre}>{t.nombre}</option>)}
             </select>
           </div>
+        )}
+
+        <div className="fila">
+          {!esDenuncia && (
+            <div className="campo">
+              <label>Gravedad</label>
+              <select value={datos.gravedad} onChange={(e) => set('gravedad', e.target.value)}>
+                {GRAVEDADES.map((g) => <option key={g} value={g} style={{ textTransform: 'capitalize' }}>{g}</option>)}
+              </select>
+            </div>
+          )}
           <div className="campo">
-            <label>Gravedad</label>
-            <select value={datos.gravedad} onChange={(e) => set('gravedad', e.target.value)}>
-              {GRAVEDADES.map((g) => <option key={g} value={g} style={{ textTransform: 'capitalize' }}>{g}</option>)}
+            <label>¿Con quién fue?</label>
+            <select value={datos.involucrado} onChange={(e) => set('involucrado', e.target.value)}>
+              <option value="">Sin especificar</option>
+              {INVOLUCRADOS.map((o) => <option key={o.valor} value={o.valor}>{o.label}</option>)}
             </select>
           </div>
-        </div>
-
-        </>}
-
-        <div className="campo">
-          <label>¿Con quién fue el incidente?</label>
-          <select value={datos.involucrado} onChange={(e) => set('involucrado', e.target.value)}>
-            <option value="">Sin especificar</option>
-            {INVOLUCRADOS.map((o) => <option key={o.valor} value={o.valor}>{o.label}</option>)}
-          </select>
         </div>
 
         {!esDenuncia && (
@@ -325,28 +326,27 @@ function ModalIncidente({ incidente, empleados, propietarios, tipos, onCerrar, o
             placeholder="Qué pasó, dónde, quiénes estaban. Puedes tocar 🎤 Dictar y hablar." />
         </div>
         )}
-        <div className="fila">
-          <div className="campo">
-            <label>Propietario relacionado</label>
-            <select value={datos.propietario_id} onChange={(e) => elegirPropietario(e.target.value)}>
-              <option value="">Ninguno</option>
-              {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.propiedad ? ` · ${p.propiedad}` : ''}</option>)}
-            </select>
-          </div>
-          {!esDenuncia && (
+        <div className="campo">
+          <label>Propietario relacionado</label>
+          <select value={datos.propietario_id} onChange={(e) => elegirPropietario(e.target.value)}>
+            <option value="">Ninguno</option>
+            {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.propiedad ? ` · ${p.propiedad}` : ''}</option>)}
+          </select>
+        </div>
+        {!esDenuncia && (
           <div className="campo">
             <label>Lugar</label>
             <input value={datos.ubicacion} onChange={(e) => set('ubicacion', e.target.value)} placeholder="Dónde ocurrió" />
           </div>
-          )}
-        </div>
+        )}
         {!esDenuncia && <div className="campo"><label>Ubicación GPS</label><UbicacionGPS valor={gps} onChange={setGps} />
           {revisionGps && !revisionGps.ok && <p className="gps-fuera">{revisionGps.texto} {gpsIgual
             ? 'Se guardó antes de esta regla: puedes responder y cerrar sin cambiarla.'
             : 'No se podrá guardar: toca «Actualizar» con el GPS encendido, o «Quitar» y escribe el lugar.'}</p>}
         </div>}
 
-        <div className="fila">
+        {/* Responsable en su propia fila: los nombres largos no caben a media fila. */}
+        <div>
           <div className="campo">
             <label>Responsable</label>
             <select value={datos.responsable_id} onChange={(e) => set('responsable_id', e.target.value)}>

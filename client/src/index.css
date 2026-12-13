@@ -1318,6 +1318,10 @@ button.pv-chip.sel { background: var(--verde); color: #fff; border-color: var(--
 .dic-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .dic-boton { background: #eef4ff; color: #2b5aa8; border: 1px solid #c4d5f3; padding: 9px 16px; font-size: 15px; }
 .dic-boton.activo { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.dic-boton.grande { padding: 12px 22px; font-size: 17px; font-weight: 700; }
+.dic-corregir { background: #fff; color: #444; border: 1px solid #ccd; padding: 9px 14px; font-size: 15px; }
+.dic-corregir:hover { background: #f2f2f5; color: #222; }
+textarea.dic-solo-voz { background: #f7f9fc; cursor: pointer; }
 .dic-escucha { display: inline-flex; align-items: center; gap: 6px; color: var(--rojo); font-weight: 600; font-size: 14px; }
 .dic-escucha i, .vid-rec i { width: 10px; height: 10px; border-radius: 50%; background: var(--rojo); display: inline-block; animation: dic-latido 1s infinite; }
 @keyframes dic-latido { 50% { opacity: .25; } }
