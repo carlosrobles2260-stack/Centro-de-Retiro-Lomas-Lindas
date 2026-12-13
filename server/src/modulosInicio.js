@@ -26,7 +26,7 @@ export const GRUPOS = [
   { grupo: 'Flota y GPS', i: '🗺️' },
   { grupo: 'Administración y finanzas', i: '💼' },
   { grupo: 'Normativa y gobernanza', i: '📜' },
-  { grupo: 'Personal', i: '👷' },
+  { grupo: 'Personal', i: '👮‍♂️' },
   { grupo: 'Sistema', i: '⚙️' },
 ];
 
@@ -74,7 +74,7 @@ export const MODULOS_INICIO = [
   { clave: 'comentarios', t: 'Registro de comentarios', corto: 'Comentarios', i: '🗣️', a: '/comentarios', grupo: 'Normativa y gobernanza', permiso: null, roles: ['presidente', 'directiva'], sub: 'Solo la Directiva' },
   { clave: 'elecciones', t: 'Elecciones de la Directiva', corto: 'Elecciones', i: '🗳️', a: '/elecciones', grupo: 'Normativa y gobernanza', permiso: 'elecciones', roles: ['administracion'] },
   // Personal
-  { clave: 'empleados', t: 'Empleados', i: '👷', a: '/empleados', grupo: 'Personal', permiso: 'empleados', roles: ['administracion'], contador: true },
+  { clave: 'empleados', t: 'Empleados', i: '👮‍♂️', a: '/empleados', grupo: 'Personal', permiso: 'empleados', roles: ['administracion'], contador: true },
   { clave: 'nomina', t: 'Nómina', i: '💵', a: '/nomina', grupo: 'Personal', permiso: 'nomina', roles: FINANZAS },
   { clave: 'prestamos', t: 'Préstamos a empleados', i: '🤝', a: '/prestamos', grupo: 'Personal', permiso: 'prestamos', roles: ['administracion'] },
   { clave: 'acciones_personal', t: 'Acciones de personal', i: '📝', a: '/acciones-personal', grupo: 'Personal', permiso: 'acciones_personal', roles: ['administracion'] },
