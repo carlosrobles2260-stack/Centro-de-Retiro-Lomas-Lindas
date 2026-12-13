@@ -39,9 +39,21 @@ export async function generarTurnos({ rotacionId = null } = {}) {
       for (const t of await db.all(
         "SELECT fecha FROM turnos WHERE empleado_id = ? AND fecha >= ? AND estado <> 'cancelado' AND (rotacion_id IS NULL OR rotacion_id <> ?)",
         [r.empleado_id, hoy, r.id])) existentes.add(isoFecha(t.fecha));
+      // Días en que el supervisor ya puso a alguien a cubrir a esta persona
+      // («No viene X: … Lo cubre Y.»): ese turno pasa a ser el de su rotación
+      // en lugar de crearle uno nuevo (si no, saldría trabajando estando ausente).
+      const emp = await db.get('SELECT nombre FROM empleados WHERE id = ?', [r.empleado_id]);
+      const cubiertos = emp ? await db.all(
+        "SELECT id, fecha, tipo, hora_inicio FROM turnos WHERE fecha >= ? AND rotacion_id IS NULL AND estado <> 'cancelado' AND motivo LIKE ?",
+        [hoy, `No viene ${emp.nombre}%`]) : [];
       for (let f = (isoFecha(r.inicio) > hoy ? isoFecha(r.inicio) : hoy); f <= hasta; f = masDias(f, 1)) {
         const cod = codigoEn(r, f);
         if (cod === 'L' || existentes.has(f)) continue;
+        const cubre = cubiertos.find((t) => isoFecha(t.fecha) === f && (t.tipo === 'nocturno' || String(t.hora_inicio) >= '18:00') === (cod === 'N'));
+        if (cubre) {
+          await db.run('UPDATE turnos SET rotacion_id = ? WHERE id = ?', [r.id, cubre.id]);
+          continue;
+        }
         const [ini, fin, tipo] = HORARIO[cod];
         await db.run(
           "INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, rotacion_id, estado) VALUES (?, ?, ?, ?, ?, ?, 'auto', ?, 'programado')",
