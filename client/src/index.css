@@ -2352,3 +2352,8 @@ button.cl-cerrar { flex: none; background: none; border: 1px solid var(--borde, 
 /* Visitas de hoy: día de la invitación y botón «Ya no viene» (14-dic-2026) */
 .vh-dia-inv { display: block; font-size: 13px; color: var(--texto-suave, #667); margin-top: 4px; }
 .vh-noviene { color: var(--rojo, #c0392b); border-color: var(--rojo, #c0392b); }
+
+/* Turnos: el día de ayer se puede abrir para corregir (14-dic-2026) */
+.tc-celda.ayer { background: #eef0f2; }
+.tc-celda.ayer b { font-size: 11px; }
+.tc-pasado { background: #eef0f2; border-left: 4px solid #7a8691; padding: 8px 10px; border-radius: 8px; font-size: 14px; margin: 6px 0 10px; }

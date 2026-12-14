@@ -336,7 +336,8 @@ export default function Turnos() {
   const [error, setError] = useState(null);
 
   const cargar = () => {
-    api.get(`/turnos?desde=${hoyLocal()}&hasta=${masDias(hoyLocal(), 27)}`).then(setTurnos).catch((e) => setError(e.message));
+    // Desde ayer: el calendario deja corregir el día anterior.
+    api.get(`/turnos?desde=${masDias(hoyLocal(), -1)}&hasta=${masDias(hoyLocal(), 27)}`).then(setTurnos).catch((e) => setError(e.message));
     api.get('/turnos/rotaciones').then(setRotaciones).catch(() => {});
   };
   useEffect(() => {

@@ -49,8 +49,12 @@ function cortoBase(n, repetidos) {
 // ===== Calendario de 4 semanas =====
 export function CalendarioMes({ turnos, hayRot, elegido, onElegir }) {
   const hoy = hoyLocal();
+  // Ayer también se puede abrir, para corregir lo que no quedó bien (quién
+  // faltó, quién cubrió). Pedido de Carlos, 14-dic-2026 (Jhon salía trabajando
+  // el día 13 y ya no se podía corregir).
+  const ayer = masDias(hoy, -1);
   const ultimo = masDias(hoy, 27);
-  const inicio = masDias(hoy, -diaSemana(hoy));
+  const inicio = masDias(ayer, -diaSemana(ayer));
   const fin = masDias(ultimo, 6 - diaSemana(ultimo));
   const porDia = useMemo(() => {
     const m = {};
@@ -74,11 +78,11 @@ export function CalendarioMes({ turnos, hayRot, elegido, onElegir }) {
           if (lista.some((t) => t.estado === 'cancelado' && esNoche(t) === n && !puestoLleno(tanda, t.puesto))) return true;
           return hayRot && (!puestoLleno(tanda, 'jefe_garita') || !puestoLleno(tanda, 'patrulla'));
         });
-        const fuera = f < hoy || f > ultimo;
+        const fuera = f < ayer || f > ultimo;
         return (
           <button type="button" key={f} disabled={fuera} onClick={() => onElegir(f)}
-            className={`tc-celda ${f === elegido ? 'sel' : ''} ${f === hoy ? 'hoy' : ''} ${falta && !fuera ? 'falta' : ''}`}>
-            <b>{Number(f.slice(8))}</b>
+            className={`tc-celda ${f === elegido ? 'sel' : ''} ${f === hoy ? 'hoy' : ''} ${f === ayer ? 'ayer' : ''} ${falta && !fuera ? 'falta' : ''}`}>
+            <b>{f === ayer ? 'Ayer' : Number(f.slice(8))}</b>
             {!fuera && <small>☀️{dia} 🌙{noche}</small>}
             {!fuera && falta && <i title="Falta gente">⚠</i>}
           </button>
@@ -311,7 +315,10 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
 
   return (
     <div className="tc-dia">
-      <h3 className="tc-fecha">{fecha === hoyLocal() ? 'Hoy · ' : fecha === masDias(hoyLocal(), 1) ? 'Mañana · ' : ''}{fechaLarga(fecha)}</h3>
+      <h3 className="tc-fecha">{fecha === hoyLocal() ? 'Hoy · ' : fecha === masDias(hoyLocal(), 1) ? 'Mañana · ' : fecha === masDias(hoyLocal(), -1) ? 'Ayer · ' : ''}{fechaLarga(fecha)}</h3>
+      {fecha < hoyLocal() && escribe && (
+        <p className="tc-pasado">📝 <b>Este día ya pasó.</b> Úsalo solo para corregir lo que no quedó bien: quién faltó («✕ No puede») o quién cubrió («👤 Poner a alguien»). Queda en el historial.</p>
+      )}
       {aviso && <p className="ok-msg">{aviso}</p>}
       {error && <p className="error">{error}</p>}
       {marcadosIds.length > 1 && (
