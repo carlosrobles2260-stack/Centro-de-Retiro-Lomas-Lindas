@@ -184,6 +184,49 @@ router.post('/:id/cortar', ah(async (req, res) => {
   res.json({ ok: true, ids: [t.id, n.lastID], largos: [la, lb] });
 }));
 
+// Junta dos líneas por las puntas más cercanas, en el orden correcto (la
+// punta final de una con la inicial de la otra). Devuelve también a cuántos
+// metros estaban esas puntas.
+export function juntarLineas(a, b) {
+  const d = (p, q) => distanciaMetros(p[0], p[1], q[0], q[1]);
+  const fa = a[a.length - 1]; const ia = a[0]; const fb = b[b.length - 1]; const ib = b[0];
+  const opciones = [
+    { metros: d(fa, ib), linea: () => [a, b] },
+    { metros: d(fa, fb), linea: () => [a, [...b].reverse()] },
+    { metros: d(ia, fb), linea: () => [b, a] },
+    { metros: d(ia, ib), linea: () => [[...a].reverse(), b] },
+  ];
+  const mejor = opciones.sort((x, y) => x.metros - y.metros)[0];
+  const [p, q] = mejor.linea();
+  // Si las puntas casi coinciden, se deja un solo punto en la unión.
+  const puntos = mejor.metros < 1 ? [...p, ...q.slice(1)] : [...p, ...q];
+  return { puntos, metros: Math.round(mejor.metros) };
+}
+
+// POST /api/calles/:id/unir  { con } — une dos tramos de la misma calle en una
+// sola línea. Se queda el tramo :id (con su nombre o el del otro) y el otro se borra.
+router.post('/:id/unir', ah(async (req, res) => {
+  const a = await db.get('SELECT * FROM calles_tramos WHERE id = ?', [Number(req.params.id)]);
+  const b = await db.get('SELECT * FROM calles_tramos WHERE id = ?', [Number(req.body?.con)]);
+  if (!a || !b) return res.status(404).json({ error: 'Uno de los dos tramos ya no existe (puede que alguien lo borrara). Vuelve a abrir la pantalla.' });
+  if (a.id === b.id) return res.status(400).json({ error: 'Tocaste el mismo tramo. Toca OTRA línea: la que sigue a continuación de esta.' });
+  if (a.nombre && b.nombre && clave(a.nombre) !== clave(b.nombre)) {
+    return res.status(400).json({ error: `Son calles distintas: una es «${a.nombre}» y la otra «${b.nombre}». Si de verdad son la misma calle, ponle primero el mismo nombre a las dos y vuelve a unirlas.` });
+  }
+  const j = juntarLineas(JSON.parse(a.puntos), JSON.parse(b.puntos));
+  if (j.metros > 40) {
+    return res.status(400).json({ error: `Esos dos tramos no se tocan: sus puntas están a ${j.metros} m. Toca el tramo que sigue justo a continuación. Si falta un pedazo de calle entre los dos, dibújalo con «✏️ Dibujar una calle que no tiene línea».` });
+  }
+  if (j.puntos.length > MAX_PUNTOS) {
+    return res.status(400).json({ error: `Unidos tendrían ${j.puntos.length} bolitas (máximo ${MAX_PUNTOS}). Quita algunas con «✋ Corregir la forma» en uno de los dos tramos y vuelve a unirlos.` });
+  }
+  const largo = largoDe(j.puntos);
+  await db.run('UPDATE calles_tramos SET nombre = ?, puntos = ?, largo_m = ?, actualizado_por = ?, actualizado_en = ? WHERE id = ?',
+    [a.nombre || b.nombre, JSON.stringify(j.puntos), largo, quien(req), ahora(), a.id]);
+  await db.run('DELETE FROM calles_tramos WHERE id = ?', [b.id]);
+  res.json({ ok: true, id: a.id, largo_m: largo, nombre: a.nombre || b.nombre, separacion_m: j.metros });
+}));
+
 // DELETE /api/calles/:id — borra un tramo que no es calle (p. ej. una entrada
 // de casa o un parqueo que salió en el GPS).
 router.delete('/:id', ah(async (req, res) => {

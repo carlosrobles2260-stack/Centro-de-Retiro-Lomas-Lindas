@@ -136,3 +136,26 @@ test('corta un tramo en dos donde se tocó; las dos partes quedan con el nombre'
   assert.equal(r.estado, 400);
   assert.match(r.datos.error, /lejos/);
 });
+
+test('une dos tramos por las puntas más cercanas, en el orden correcto', async () => {
+  const nuevo = (nombre, puntos) => db.run('INSERT INTO calles_tramos (nombre, puntos, largo_m) VALUES (?, ?, 1)', [nombre, JSON.stringify(puntos)]);
+  // A va de sur a norte; B está dibujado al revés (de su punta norte hacia A).
+  const a = (await nuevo('Calle Unida', [[18.590, -70.12], [18.591, -70.12]])).lastID;
+  const b = (await nuevo(null, [[18.592, -70.12], [18.591005, -70.12]])).lastID;
+  let r = await pedir('POST', `/${a}/unir`, { con: b });
+  assert.equal(r.estado, 200, r.datos.error);
+  assert.equal(r.datos.nombre, 'Calle Unida'); // el que no tenía nombre toma el del otro
+  assert.ok(Math.abs(r.datos.largo_m - 221) <= 3, `largo ${r.datos.largo_m}`);
+  const t = await db.get('SELECT puntos FROM calles_tramos WHERE id = ?', [a]);
+  assert.deepEqual(JSON.parse(t.puntos), [[18.590, -70.12], [18.591, -70.12], [18.592, -70.12]]); // un solo punto en la unión
+  assert.equal(await db.get('SELECT id FROM calles_tramos WHERE id = ?', [b]), undefined);
+  // Lejos: no se unen. Con otro nombre: tampoco. El mismo tramo: tampoco.
+  const lejos = (await nuevo(null, [[18.600, -70.12], [18.601, -70.12]])).lastID;
+  r = await pedir('POST', `/${a}/unir`, { con: lejos });
+  assert.equal(r.estado, 400); assert.match(r.datos.error, /no se tocan/);
+  const otra = (await nuevo('Calle Otra', [[18.592, -70.12], [18.593, -70.12]])).lastID;
+  r = await pedir('POST', `/${a}/unir`, { con: otra });
+  assert.equal(r.estado, 400); assert.match(r.datos.error, /calles distintas/);
+  r = await pedir('POST', `/${a}/unir`, { con: a });
+  assert.equal(r.estado, 400);
+});

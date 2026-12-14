@@ -40,6 +40,8 @@ export default function Calles() {
   const corteRef = useRef(null);
   const [forma, setForma] = useState(null); // { id, puntos, sel, hist } mientras se corrige la forma de un tramo
   const [corte, setCorte] = useState(null); // { id } esperando el toque donde se corta
+  const unionRef = useRef(null);
+  const [union, setUnion] = useState(null); // { id } esperando el toque en el otro tramo
   const [datos, setDatos] = useState(null);
   const [sel, setSel] = useState(null);
   const [calleVista, setCalleVista] = useState(null);
@@ -54,6 +56,7 @@ export default function Calles() {
   useEffect(() => { dibujoRef.current = dibujo; }, [dibujo]);
   useEffect(() => { formaRef.current = forma; }, [forma]);
   useEffect(() => { corteRef.current = corte; }, [corte]);
+  useEffect(() => { unionRef.current = union; }, [union]);
   useEffect(() => {
     ajusteRef.current = ajuste;
     if (ajuste) foto.current?.fijar(ajuste.este, ajuste.norte);
@@ -64,7 +67,7 @@ export default function Calles() {
     foto.current = capaSatelite(m);
     capa.current = L.layerGroup().addTo(m);
     m.on('click', (e) => {
-      if (ajusteRef.current || corteRef.current) return;
+      if (ajusteRef.current || corteRef.current || unionRef.current) return;
       if (formaRef.current) { setForma((f) => ({ ...f, sel: null })); return; }
       if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
       setSel(null); setCalleVista(null);
@@ -101,6 +104,7 @@ export default function Calles() {
           L.DomEvent.stopPropagation(e);
           if (ajusteRef.current || formaRef.current) return;
           if (corteRef.current) { if (corteRef.current.id === t.id) cortar(e.latlng); return; }
+          if (unionRef.current) { unir(t.id); return; }
           if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
           setSel(t.id); setCalleVista(null); setTexto(t.nombre || ''); setOk(null); setError(null);
         })
@@ -153,9 +157,9 @@ export default function Calles() {
         m.fitBounds(todo, { padding: [20, 20] });
       }, 150);
     }
-  }, [tramos, nombres, color, sel, calleVista, dibujo, forma, corte]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tramos, nombres, color, sel, calleVista, dibujo, forma, corte, union]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chico = !!(tramoSel || dibujo || ajuste || forma || corte);
+  const chico = !!(tramoSel || dibujo || ajuste || forma || corte || union);
   useEffect(() => {
     const m = mapa.current; if (!m) return;
     m.invalidateSize();
@@ -269,6 +273,22 @@ export default function Calles() {
     } catch (e) { setError(e.message); } finally { setOcupado(false); }
   }
 
+  // ===== Unir dos tramos en una sola línea =====
+  async function unir(otro) {
+    const u = unionRef.current; if (!u) return;
+    if (otro === u.id) { setError('Ese es el mismo tramo. Toca la OTRA línea: la que sigue a continuación de la blanca.'); return; }
+    const juntos = tramos.filter((t) => t.id === u.id || t.id === otro).flatMap((t) => t.puntos);
+    setOcupado(true); setError(null); setOk(null);
+    try {
+      const r = await api.post(`/calles/${u.id}/unir`, { con: otro });
+      setUnion(null);
+      if (juntos.length) setTimeout(() => { mapa.current?.invalidateSize(); encuadrar(juntos); }, 200);
+      await cargar();
+      setSel(r.id); setTexto(r.nombre || '');
+      setOk(`🔗 Unidos: ahora es una sola línea de ${km(r.largo_m)}.${r.separacion_m > 3 ? ` Las puntas estaban a ${r.separacion_m} m: si la unión quedó torcida, arréglala con «✋ Corregir la forma».` : ''}`);
+    } catch (e) { setError(e.message); } finally { setOcupado(false); }
+  }
+
   // ===== Ajuste de la foto satelital =====
   async function empezarAjuste() {
     setSel(null); setCalleVista(null); setOk(null); setError(null);
@@ -324,7 +344,7 @@ export default function Calles() {
         <p className="ab-paso"><b>Toca una línea amarilla</b> del mapa. Debajo del mapa sale dónde escribir el nombre de su calle.</p>
       )}
 
-      <div ref={caja} className={`ab-mapa cl-mapa${tramoSel || dibujo || ajuste ? ' chico' : ''}`} />
+      <div ref={caja} className={`ab-mapa cl-mapa${chico ? ' chico' : ''}`} />
       <p className="ab-leyenda"><span className="cl-raya amarilla" /> Sin nombre <span className="cl-raya color" /> Con nombre (un color por calle)</p>
 
       {error && <p className="error">{error}</p>}
@@ -384,6 +404,16 @@ export default function Calles() {
         </div>
       )}
 
+      {union && (
+        <div className="cl-panel">
+          <div className="cl-dibujando">
+            <p><b>🔗 Ahora toca la OTRA línea</b>: el tramo que sigue a continuación del que está en blanco. Los dos quedan como una sola línea.</p>
+            <p>Si uno tiene nombre y el otro no, la línea unida se queda con el nombre.</p>
+          </div>
+          <button type="button" className="ab-boton" disabled={ocupado} onClick={() => { setUnion(null); setError(null); }}>Cancelar</button>
+        </div>
+      )}
+
       {dibujo && (
         <div className="cl-panel">
           <p><b>{dibujo.length}</b> {dibujo.length === 1 ? 'punto marcado' : 'puntos marcados'}.{dibujo.length < 2 ? ' Marca al menos 2 para poder terminar.' : ' Después de «Terminar» escribes el nombre.'}</p>
@@ -395,7 +425,7 @@ export default function Calles() {
         </div>
       )}
 
-      {!ajuste && !dibujo && !forma && !corte && tramoSel && (
+      {!ajuste && !dibujo && !forma && !corte && !union && tramoSel && (
         <div className="cl-panel">
           <div className="cl-cabeza">
             <p className="cl-titulo">
@@ -423,6 +453,7 @@ export default function Calles() {
             <button type="button" className="ab-boton" disabled={ocupado} onClick={empezarForma}>✋ Corregir la forma</button>
             <button type="button" className="ab-boton" disabled={ocupado} onClick={() => { setCorte({ id: tramoSel.id }); setOk(null); setError(null); }}>✂️ Cortar en dos</button>
           </div>
+          <button type="button" className="ab-boton" disabled={ocupado} onClick={() => { setUnion({ id: tramoSel.id }); setOk(null); setError(null); }}>🔗 Unir con otro tramo</button>
           <button type="button" className="ab-boton" onClick={siguiente}>➜ Siguiente sin nombre</button>
           <div className="cl-fila">
             {tramoSel.nombre && <button type="button" className="ab-boton" disabled={ocupado} onClick={() => guardar('')}>Quitar nombre</button>}
@@ -431,7 +462,7 @@ export default function Calles() {
         </div>
       )}
 
-      {!ajuste && !dibujo && !forma && !corte && !tramoSel && (
+      {!ajuste && !dibujo && !forma && !corte && !union && !tramoSel && (
         <>
           {tramos.some((t) => !t.nombre) && <button type="button" className="ab-boton verde" onClick={siguiente}>➜ Ir a un tramo sin nombre</button>}
           <button type="button" className="ab-boton" onClick={() => { setDibujo([]); setSel(null); setCalleVista(null); setOk(null); setError(null); }}>✏️ Dibujar una calle que no tiene línea</button>
