@@ -38,6 +38,22 @@ async function registrar({ turno_id = null, rotacion_id = null, accion, detalle,
     [turno_id, rotacion_id, accion, detalle || null, motivo || null, req.usuario?.id ?? null]);
 }
 
+// Turnos de la misma persona en el mismo día y la misma tanda (día o noche),
+// sin contar el turno t. Incluye los cancelados («no puede»).
+const esNoche = (t) => t.tipo === 'nocturno' || String(t.hora_inicio || '') >= '18:00';
+async function gemelosDe(empleadoId, fecha, noche, sinId = 0) {
+  return (await db.all('SELECT * FROM turnos WHERE fecha = ? AND empleado_id = ? AND id <> ?', [iso(fecha), empleadoId, sinId]))
+    .filter((o) => esNoche(o) === noche);
+}
+// Si la persona figura en esa tanda como que no puede (turno cancelado), no se
+// la vuelve a poner: saldría dos veces, una «sin cubrir» y otra trabajando
+// (pasó con Jhon, 14-dic-2026). Devuelve el mensaje con qué hacer, o null.
+async function figuraComoNoPuede(empleadoId, fecha, noche, sinId = 0) {
+  const c = (await gemelosDe(empleadoId, fecha, noche, sinId)).find((o) => o.estado === 'cancelado');
+  if (!c) return null;
+  return `${await nombreEmpleado(empleadoId)} ya figura en el turno ${noche ? 'de noche' : 'de día'} de ese día como que no puede${c.motivo ? ` («${String(c.motivo).slice(0, 80)}»)` : ''}. Si ahora sí puede, toca «👤 Poner a alguien» en ese puesto sin cubrir y elígelo a él.`;
+}
+
 // GET /api/turnos?desde=yyyy-mm-dd&hasta=yyyy-mm-dd (por defecto: hoy y 4 semanas)
 // Compatibilidad: ?fecha=yyyy-mm-dd devuelve los de ese día.
 router.get('/', ah(async (req, res) => {
@@ -122,6 +138,8 @@ router.post('/', ah(async (req, res) => {
   if (mismos.some((o) => esNocturno(o) === noche)) {
     return res.status(409).json({ error: `${await nombreEmpleado(b.empleado_id)} ya está en el turno ${noche ? 'de noche' : 'de día'} de ese día. No hace falta agregarlo otra vez.` });
   }
+  const noPuede = await figuraComoNoPuede(Number(b.empleado_id), b.fecha, noche);
+  if (noPuede) return res.status(409).json({ error: noPuede });
   const info = await db.run(
     "INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, notas, origen, estado, modificado_por, motivo) VALUES (?, ?, ?, ?, ?, ?, ?, 'manual', 'programado', ?, ?)",
     [b.empleado_id, b.fecha, puesto, ini, fin, HORARIO[cod][2], String(b.notas || '').trim() || null, req.usuario?.id ?? null, motivo]
@@ -351,6 +369,8 @@ router.put('/:id', ah(async (req, res) => {
   if (otros.some((o) => esNocturno(o) === noche)) {
     return res.status(409).json({ error: `${await nombreEmpleado(nuevo.empleado_id)} ya está en el turno ${noche ? 'de noche' : 'de día'} de ese día. Elige a otra persona.` });
   }
+  const noPuede = await figuraComoNoPuede(nuevo.empleado_id, t.fecha, noche, t.id);
+  if (noPuede) return res.status(409).json({ error: noPuede });
   await db.run("UPDATE turnos SET empleado_id = ?, puesto = ?, hora_inicio = ?, hora_fin = ?, tipo = ?, notas = ?, estado = 'programado', modificado_por = ?, motivo = ? WHERE id = ?",
     [nuevo.empleado_id, nuevo.puesto, nuevo.hora_inicio, nuevo.hora_fin, nuevo.tipo, nuevo.notas, req.usuario?.id ?? null, motivo, t.id]);
   const partes = [];
@@ -372,22 +392,31 @@ router.post('/:id/cancelar', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Quitar un turno puesto por error: solo los agregados a mano; los
-// automáticos se cancelan (si se borraran, la rotación los volvería a crear).
+// Quitar un turno puesto por error: los agregados a mano y los repetidos (la
+// misma persona dos veces en el mismo turno, aunque uno sea de la rotación:
+// pedido de Wilson, 14-dic-2026, con Jhon). Los demás de la rotación se
+// cancelan con «No puede» (si se borraran, la rotación los volvería a crear).
 // Si el turno solo tenía la nota de «agregado», se borra también esa nota:
 // fue un error y no pasó nada (pedido de Wilson, 13-dic-2026). Si ya tenía
 // otros cambios, esos se quedan y se anota que se quitó.
 router.delete('/:id', ah(async (req, res) => {
   const t = await db.get(`${SEL} WHERE t.id = ?`, [req.params.id]);
   if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
-  if (t.origen === 'auto') return res.status(400).json({ error: 'Este turno es de la rotación y no se puede quitar. Si la persona no viene, toca «✕ No puede».' });
+  const gemelos = await gemelosDe(t.empleado_id, t.fecha, esNoche(t), t.id);
+  if (t.origen === 'auto' && !gemelos.length) return res.status(400).json({ error: 'Este turno es de la rotación y no se puede quitar. Si la persona no viene, toca «✕ No puede».' });
+  // El que queda pasa a ser el de la rotación: así la rotación no vuelve a
+  // crear el que se quita.
+  if (t.rotacion_id && !gemelos.some((o) => o.rotacion_id === t.rotacion_id)) {
+    const queda = gemelos.find((o) => !o.rotacion_id);
+    if (queda) await db.run('UPDATE turnos SET rotacion_id = ? WHERE id = ?', [t.rotacion_id, queda.id]);
+  }
   const notas = await db.all('SELECT accion FROM turnos_cambios WHERE turno_id = ?', [t.id]);
-  const soloAgregado = notas.every((n) => n.accion === 'agregado');
+  const soloAgregado = t.origen !== 'auto' && notas.every((n) => n.accion === 'agregado');
   await db.run('DELETE FROM turnos WHERE id = ?', [t.id]);
   if (soloAgregado) {
     await db.run('DELETE FROM turnos_cambios WHERE turno_id = ?', [t.id]);
   } else {
-    await registrar({ turno_id: t.id, accion: 'quitado', detalle: `${fechaCorta(t.fecha)} · ${t.empleado_nombre} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: 'Quitado del turno', req });
+    await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'quitado', detalle: `${fechaCorta(t.fecha)} · ${t.empleado_nombre} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: gemelos.length ? 'Estaba repetido en el mismo turno' : 'Quitado del turno', req });
   }
   res.json({ ok: true, sin_historial: soloAgregado });
 }));

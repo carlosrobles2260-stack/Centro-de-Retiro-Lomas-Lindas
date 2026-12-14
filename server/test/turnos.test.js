@@ -177,3 +177,28 @@ test('no deja poner dos veces a la misma persona y se puede quitar un error sin 
   assert.equal(qa.status, 400);
   assert.match((await qa.json()).error, /No puede/);
 });
+
+test('repetido en el mismo turno (caso Jhon): se puede quitar y no se vuelve a crear', async () => {
+  const { generarTurnos } = await import('../src/turnosAuto.js');
+  const F = mas(hoyRDp(), 5);
+  const emp = (await db.run("INSERT INTO empleados (nombre, departamento, activo) VALUES ('Repetido Ficticio', 'seguridad', 1)")).lastID;
+  const rot = (await db.run("INSERT INTO rotaciones_turno (empleado_id, puesto, patron, inicio, activo) VALUES (?, 'patrulla', 'N', ?, 1)", [emp, F])).lastID;
+  // Turno de noche de la rotación y otro suyo en la misma noche marcado «no puede».
+  const auto = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, rotacion_id, estado, motivo) VALUES (?, ?, 'patrulla', '18:00', '07:00', 'nocturno', 'auto', ?, 'programado', 'Pasado al turno de noche')", [emp, F, rot])).lastID;
+  const sinCubrir = (await db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado, motivo) VALUES (?, ?, 'patrulla', '18:00', '07:00', 'nocturno', 'manual', 'cancelado', 'SIN CUBRIR: Repetido Ficticio no puede (accidente).')", [emp, F])).lastID;
+  // Quitar el repetido, aunque sea de la rotación.
+  const q = await llamar('DELETE', `/${auto}`);
+  assert.equal(q.estado, 200, q.datos.error);
+  assert.equal(await db.get('SELECT id FROM turnos WHERE id = ?', [auto]), undefined);
+  assert.equal((await db.get('SELECT rotacion_id FROM turnos WHERE id = ?', [sinCubrir])).rotacion_id, rot);
+  assert.match((await db.get("SELECT motivo FROM turnos_cambios WHERE accion = 'quitado' ORDER BY id DESC")).motivo, /repetido/);
+  // Ya no se le puede volver a agregar a esa noche: figura que no puede.
+  const otra = await llamar('POST', '', { empleado_id: emp, fecha: F, tipo: 'nocturno', motivo: 'x' });
+  assert.equal(otra.estado, 409);
+  assert.match(otra.datos.error, /no puede.*Poner a alguien/s);
+  // La rotación no lo vuelve a crear esa noche.
+  await generarTurnos({ rotacionId: rot });
+  assert.equal((await db.all("SELECT id FROM turnos WHERE empleado_id = ? AND fecha = ? AND estado <> 'cancelado'", [emp, F])).length, 0);
+  // Las noches siguientes sí las crea.
+  assert.ok(await db.get("SELECT id FROM turnos WHERE empleado_id = ? AND fecha = ? AND estado = 'programado'", [emp, mas(F, 1)]));
+});

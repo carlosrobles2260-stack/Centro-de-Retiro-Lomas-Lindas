@@ -155,8 +155,10 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
     await api.post('/turnos', { empleado_id: d.id, fecha, tipo: noche ? 'nocturno' : 'diurno', puesto, motivo: `Puesto vacío (${pos}) llenado desde el calendario` });
     setLlenar(null);
   }, `✓ ${corto(d.nombre)} queda de ${pos.toLowerCase()} en el turno de ${noche ? 'noche' : 'día'}.`);
-  const quitar = (t) => {
-    if (!window.confirm(`¿Quitar a ${corto(t.empleado_nombre)} de este turno?\n\nÚsalo solo si lo pusiste por error.`)) return;
+  const quitar = (t, repetido) => {
+    if (!window.confirm(repetido
+      ? `¿Quitar esta tarjeta de ${corto(t.empleado_nombre)}?\n\nEstá repetido: ya sale otra vez en este mismo turno.`
+      : `¿Quitar a ${corto(t.empleado_nombre)} de este turno?\n\nÚsalo solo si lo pusiste por error.`)) return;
     hacer(() => api.del(`/turnos/${t.id}`), `✓ ${corto(t.empleado_nombre)} quitado del turno.`);
   };
   const ponerEnHueco = (t, d) => hacer(async () => { await api.put(`/turnos/${t.id}`, { empleado_id: d.id, motivo: `Cubre a ${t.empleado_nombre}` }); setLlenar(null); }, `✓ ${corto(d.nombre)} cubre el turno.`);
@@ -179,6 +181,10 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
   const Tanda = ({ noche }) => {
     const lista = turnos.filter((t) => t.noche === noche).sort((a, b) => (ORDEN[a.puesto] ?? 9) - (ORDEN[b.puesto] ?? 9) || (a.estado === 'cancelado') - (b.estado === 'cancelado'));
     const activos = lista.filter((t) => t.estado !== 'cancelado');
+    // La misma persona dos veces en esta tanda (p. ej. Jhon: una «sin cubrir»
+    // y otra trabajando): la repetida se puede quitar.
+    const veces = {};
+    lista.forEach((t) => { veces[t.empleado_id] = (veces[t.empleado_id] || 0) + 1; });
     // Orden del servicio (Carlos): supervisor, jefe de garita, patrullero 1 y
     // patrullero 2. Los puestos que faltan se muestran vacíos en su lugar.
     const de = (p) => lista.filter((t) => t.puesto === p);
@@ -241,7 +247,9 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
                     <button type="button" className="tc-boton" disabled={ocupado} onClick={() => cambiarTanda(t)}>{noche ? '☀️ Pasar a día' : '🌙 Pasar a noche'}</button>
                     <button type="button" className="tc-boton rojo" disabled={ocupado} onClick={() => setMarcados((x) => ({ ...x, [t.id]: {} }))}>✕ No puede</button>
                   </div>
-                  {t.origen === 'manual' && (
+                  {veces[t.empleado_id] > 1 ? (
+                    <button type="button" className="tc-quitar" disabled={ocupado} onClick={() => quitar(t, true)}>🗑️ Quitar (está repetido)</button>
+                  ) : t.origen === 'manual' && (
                     <button type="button" className="tc-quitar" disabled={ocupado} onClick={() => quitar(t)}>🗑️ Quitar (lo puse por error)</button>
                   )}
                 </>
