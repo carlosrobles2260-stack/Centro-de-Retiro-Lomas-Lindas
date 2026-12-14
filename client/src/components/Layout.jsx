@@ -171,7 +171,7 @@ function LayoutInterno() {
         {ruta !== '/' && (
           <button type="button" className="mc-volver pp-volver" onClick={() => navegar('/')} aria-label="Volver al inicio">← Inicio</button>
         )}
-        <Outlet context={{ abrirMenu: () => setMenuAbierto(true) }} />
+        <Outlet />
       </main>
     </div>
   );

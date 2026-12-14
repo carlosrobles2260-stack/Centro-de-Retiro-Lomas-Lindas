@@ -52,7 +52,7 @@ function usePulsacionLarga(alLargo) {
 
 // alEditar(true|false): avisa al portal para que oculte lo de arriba
 // (instalar la app, turno, votación) mientras se edita.
-export default function InicioRecuadros({ tocar, abrirMenu, alEditar, textoRestablecer = 'Restablecer inicio del rol' }) {
+export default function InicioRecuadros({ tocar, alEditar, textoRestablecer = 'Restablecer inicio del rol' }) {
   const ini = useInicio();
   const [contadores, setContadores] = useState({});
   const [menuDe, setMenuDe] = useState(null); // clave del recuadro con el menú de pulsación larga
@@ -238,13 +238,6 @@ export default function InicioRecuadros({ tocar, abrirMenu, alEditar, textoResta
             </button>
           );
         })}
-        {abrirMenu && (
-          <button type="button" className="mc-acceso card" onClick={abrirMenu}>
-            <span className="mc-acceso-ic" aria-hidden="true">☰</span>
-            <span>Todas las opciones</span>
-            <small className="mc-acceso-sub">El menú completo</small>
-          </button>
-        )}
       </div>
       <div className="ini-pie">
         <button type="button" className="secundario" onClick={empezarEdicion}>✏️ Editar inicio</button>

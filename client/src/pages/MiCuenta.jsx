@@ -933,7 +933,7 @@ function TarjetaSaldo({ datos }) {
 // el mismo comportamiento que el portal del personal (lib/inicio.jsx).
 // Las ventanitas (garita, energía…) se abren aquí; el estado vive en MiCuenta
 // para que también se abran desde el menú ☰.
-function InicioResumen({ datos, ir, esInq, abrirMenu, ventana, setVentana }) {
+function InicioResumen({ datos, ir, esInq, ventana, setVentana }) {
   const { usuario } = useAuth();
   const [guia, setGuia] = useState(null); // { src, titulo } de la guía abierta dentro del portal
   const [editando, setEditando] = useState(false);
@@ -954,7 +954,7 @@ function InicioResumen({ datos, ir, esInq, abrirMenu, ventana, setVentana }) {
       {!editando && <TarjetaInstalar />}
       {/* Si hay una elección abierta, la votación va primero (solo propietarios). */}
       {!editando && !esInq && <VotacionDirectiva />}
-      <InicioRecuadros tocar={tocar} abrirMenu={abrirMenu} alEditar={setEditando} textoRestablecer="Restablecer inicio original" />
+      <InicioRecuadros tocar={tocar} alEditar={setEditando} textoRestablecer="Restablecer inicio original" />
 
       {ventana && (
         <div className="modal-fondo ph-fondo" role="dialog" aria-modal="true" onClick={() => setVentana(null)}>
@@ -1486,7 +1486,7 @@ function MiCuentaInterno() {
                 <h2 className="mc-vista-tit">{tituloVista}</h2>
               </div>
             )}
-            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} abrirMenu={() => setMenuAbierto(true)} ventana={ventana} setVentana={setVentana} />}
+            {vista === 'inicio' && <InicioResumen datos={datos} ir={ir} esInq={esInq} ventana={ventana} setVentana={setVentana} />}
             {vista === 'perfil' && <MiPerfil datos={datos} usuario={usuario} />}
             {vista === 'pase' && <PaseAcceso />}
             {vista === 'cuenta' && !esInq && <EstadoCuenta datos={datos} />}

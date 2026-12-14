@@ -3,7 +3,7 @@
 // nunca lo cambió, ve el inicio de su rol. Todo lo demás sigue en el menú ☰.
 // Catálogo, permisos e inicio vienen del servidor (lib/inicio.jsx).
 import { useEffect, useState } from 'react';
-import { useOutletContext, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { dinero, fechaHora, fecha, Badge } from '../lib/format.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -21,7 +21,6 @@ const CON_TURNO = ['seguridad', 'supervisor', 'jefe_garita', 'patrullero'];
 export default function Dashboard() {
   const { usuario } = useAuth();
   const navegar = useNavigate();
-  const { abrirMenu } = useOutletContext() || {};
   const ini = useInicio();
   const [params, setParams] = useSearchParams();
   const [editando, setEditando] = useState(false);
@@ -39,7 +38,7 @@ export default function Dashboard() {
       {!editando && <TarjetaInstalar />}
       {/* Lo urgente del personal de garita: su próximo turno (no sale si no tiene). */}
       {!editando && CON_TURNO.includes(usuario?.rol) && <MiProximoTurno />}
-      <InicioRecuadros tocar={tocar} abrirMenu={abrirMenu} alEditar={setEditando} />
+      <InicioRecuadros tocar={tocar} alEditar={setEditando} />
 
       {/* Ventanitas */}
       {ventana && (
