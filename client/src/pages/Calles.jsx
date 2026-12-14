@@ -45,7 +45,7 @@ export default function Calles() {
   useEffect(() => { dibujoRef.current = dibujo; }, [dibujo]);
 
   useEffect(() => {
-    const m = L.map(caja.current, { zoomControl: true }).setView(CENTRO, 16);
+    const m = L.map(caja.current, { zoomControl: true, zoomSnap: 0.25 }).setView(CENTRO, 16);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Imágenes © Esri', maxZoom: 19,
     }).addTo(m);
@@ -103,9 +103,23 @@ export default function Calles() {
     }
     if (tramos.length && !encuadrado.current && mapa.current) {
       encuadrado.current = true;
-      mapa.current.fitBounds(L.latLngBounds(tramos.flatMap((t) => t.puntos)), { padding: [20, 20] });
+      // Primero se mide el mapa ya dibujado; si no, encuadra con un tamaño
+      // viejo y las calles salen como una manchita.
+      const todo = L.latLngBounds(tramos.flatMap((t) => t.puntos));
+      setTimeout(() => {
+        const m = mapa.current; if (!m) return;
+        m.invalidateSize();
+        m.fitBounds(todo, { padding: [20, 20] });
+      }, 150);
     }
   }, [tramos, nombres, color, sel, calleVista, dibujo]);
+
+  const chico = !!(tramoSel || dibujo);
+  useEffect(() => {
+    const m = mapa.current; if (!m) return;
+    m.invalidateSize();
+    if (chico) caja.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [chico]);
 
   const encuadrar = (puntos) => mapa.current?.fitBounds(L.latLngBounds(puntos), { padding: [50, 50], maxZoom: 18 });
 
@@ -187,12 +201,15 @@ export default function Calles() {
       )}
 
       {dibujo ? (
-        <p className="ab-paso">✏️ Toca en el mapa <b>a lo largo de la calle que falta</b>, punto por punto (en cada curva y al final).</p>
+        <div className="cl-dibujando">
+          <p><b>✏️ Estás dibujando una calle NUEVA.</b> Toca en el mapa a lo largo de la calle que no tiene línea, punto por punto (en cada curva y al final).</p>
+          <p>¿Querías ponerle nombre a una línea amarilla? Toca <b>«✕ Salir de dibujar»</b> y después toca la línea.</p>
+        </div>
       ) : (
-        <p className="ab-paso">Toca una <b>línea amarilla</b> del mapa y escribe el nombre de su calle.</p>
+        <p className="ab-paso"><b>Toca una línea amarilla</b> del mapa. Debajo del mapa sale dónde escribir el nombre de su calle.</p>
       )}
 
-      <div ref={caja} className="ab-mapa" />
+      <div ref={caja} className={`ab-mapa cl-mapa${tramoSel || dibujo ? ' chico' : ''}`} />
       <p className="ab-leyenda"><span className="cl-raya amarilla" /> Sin nombre <span className="cl-raya color" /> Con nombre (un color por calle)</p>
 
       {error && <p className="error">{error}</p>}
@@ -200,11 +217,11 @@ export default function Calles() {
 
       {dibujo && (
         <div className="cl-panel">
-          <p><b>{dibujo.length}</b> {dibujo.length === 1 ? 'punto' : 'puntos'} marcados.</p>
+          <p><b>{dibujo.length}</b> {dibujo.length === 1 ? 'punto marcado' : 'puntos marcados'}.{dibujo.length < 2 ? ' Marca al menos 2 para poder terminar.' : ' Después de «Terminar» escribes el nombre.'}</p>
           <button type="button" className="ab-boton verde" disabled={ocupado || dibujo.length < 2} onClick={terminarDibujo}>✓ Terminar</button>
           <div className="cl-fila">
             <button type="button" className="ab-boton" disabled={!dibujo.length} onClick={() => setDibujo(dibujo.slice(0, -1))}>↩️ Deshacer punto</button>
-            <button type="button" className="ab-boton" onClick={() => setDibujo(null)}>Cancelar</button>
+            <button type="button" className="ab-boton" onClick={() => setDibujo(null)}>✕ Salir de dibujar</button>
           </div>
         </div>
       )}
@@ -244,12 +261,12 @@ export default function Calles() {
       {!dibujo && !tramoSel && (
         <>
           {tramos.some((t) => !t.nombre) && <button type="button" className="ab-boton verde" onClick={siguiente}>➜ Ir a un tramo sin nombre</button>}
-          <button type="button" className="ab-boton" onClick={() => { setDibujo([]); setSel(null); setCalleVista(null); setOk(null); setError(null); }}>✏️ Dibujar una calle que falta</button>
+          <button type="button" className="ab-boton" onClick={() => { setDibujo([]); setSel(null); setCalleVista(null); setOk(null); setError(null); }}>✏️ Dibujar una calle que no tiene línea</button>
         </>
       )}
 
       {datos && tramos.length === 0 && (
-        <p className="ab-alerta">Todavía no hay calles cargadas. Toca «✏️ Dibujar una calle que falta» para marcar la primera.</p>
+        <p className="ab-alerta">Todavía no hay calles cargadas. Toca «✏️ Dibujar una calle que no tiene línea» para marcar la primera.</p>
       )}
 
       {calles.length > 0 && (
