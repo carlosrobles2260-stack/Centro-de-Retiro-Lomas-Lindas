@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../lib/api.js';
+import { capaSatelite } from '../lib/satelite.js';
 
 const CENTRO = [18.566, -70.1226];
 const hora = (iso) => new Date(iso).toLocaleTimeString('es-DO', { timeZone: 'America/Santo_Domingo', hour: 'numeric', minute: '2-digit' });
@@ -36,9 +37,7 @@ export default function AvisoBasura() {
 
   useEffect(() => {
     const m = L.map(caja.current, { zoomControl: true }).setView(CENTRO, 16);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Imágenes © Esri', maxZoom: 19,
-    }).addTo(m);
+    capaSatelite(m);
     capaCasas.current = L.layerGroup().addTo(m);
     capaPunto.current = L.layerGroup().addTo(m);
     m.on('click', (e) => { setPunto([e.latlng.lat, e.latlng.lng]); setAviso(null); setError(null); });

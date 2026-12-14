@@ -21,6 +21,7 @@ import comentariosRoutes from './routes/comentarios.js';
 import usoRoutes from './routes/uso.js';
 import basuraAvisoRoutes from './routes/basuraAviso.js';
 import callesRoutes from './routes/calles.js';
+import mapaAjusteRoutes from './routes/mapaAjuste.js';
 import { sembrarInicioDefecto } from './inicio.js';
 import reportesRoutes from './routes/reportes.js';
 import bancosRoutes from './routes/bancos.js';
@@ -300,6 +301,8 @@ app.use('/api/uso', requiereAuth, requiereRol('admin'), usoRoutes);
 app.use('/api/basura-aviso', requiereAuth, requiereRol('administracion', 'supervisor', 'jefe_garita', 'patrullero', 'seguridad'), basuraAvisoRoutes);
 // Calles del residencial: les ponen nombre el supervisor y la oficina.
 app.use('/api/calles', requiereAuth, requiereRol('administracion', 'supervisor'), callesRoutes);
+// Ajuste de la foto satelital: lo leen todos los mapas; lo guardan supervisor y oficina.
+app.use('/api/mapa-ajuste', requiereAuth, mapaAjusteRoutes);
 app.use('/api/empleados', requiereAuth, permite('empleados'), empleadosRoutes);
 app.use('/api/prestamos-empleado', requiereAuth, permite('prestamos'), prestamosEmpleadoRoutes);
 app.use('/api/activos', requiereAuth, permite('activos'), activosRoutes);

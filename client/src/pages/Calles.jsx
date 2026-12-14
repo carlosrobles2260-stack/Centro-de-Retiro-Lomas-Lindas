@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../lib/api.js';
+import { capaSatelite, leerAjuste } from '../lib/satelite.js';
 
 const CENTRO = [18.566, -70.1226];
 const SIN_NOMBRE = '#ffd400';
@@ -31,6 +32,9 @@ export default function Calles() {
   const capa = useRef(null);
   const encuadrado = useRef(false);
   const dibujoRef = useRef(null);
+  const foto = useRef(null);
+  const ajusteRef = useRef(null);
+  const [ajuste, setAjuste] = useState(null); // { este, norte, paso, base } mientras se ajusta la foto
   const [datos, setDatos] = useState(null);
   const [sel, setSel] = useState(null);
   const [calleVista, setCalleVista] = useState(null);
@@ -43,14 +47,17 @@ export default function Calles() {
   const cargar = () => api.get('/calles').then(setDatos).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []);
   useEffect(() => { dibujoRef.current = dibujo; }, [dibujo]);
+  useEffect(() => {
+    ajusteRef.current = ajuste;
+    if (ajuste) foto.current?.fijar(ajuste.este, ajuste.norte);
+  }, [ajuste]);
 
   useEffect(() => {
     const m = L.map(caja.current, { zoomControl: true, zoomSnap: 0.25 }).setView(CENTRO, 16);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Imágenes © Esri', maxZoom: 19,
-    }).addTo(m);
+    foto.current = capaSatelite(m);
     capa.current = L.layerGroup().addTo(m);
     m.on('click', (e) => {
+      if (ajusteRef.current) return;
       if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
       setSel(null); setCalleVista(null);
     });
@@ -83,6 +90,7 @@ export default function Calles() {
       L.polyline(t.puntos, { color: '#000', weight: 26, opacity: 0.001 })
         .on('click', (e) => {
           L.DomEvent.stopPropagation(e);
+          if (ajusteRef.current) return;
           if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
           setSel(t.id); setCalleVista(null); setTexto(t.nombre || ''); setOk(null); setError(null);
         })
@@ -114,7 +122,7 @@ export default function Calles() {
     }
   }, [tramos, nombres, color, sel, calleVista, dibujo]);
 
-  const chico = !!(tramoSel || dibujo);
+  const chico = !!(tramoSel || dibujo || ajuste);
   useEffect(() => {
     const m = mapa.current; if (!m) return;
     m.invalidateSize();
@@ -181,6 +189,33 @@ export default function Calles() {
     } catch (e) { setError(e.message); } finally { setOcupado(false); }
   }
 
+  // ===== Ajuste de la foto satelital =====
+  async function empezarAjuste() {
+    setSel(null); setCalleVista(null); setOk(null); setError(null);
+    const a = await leerAjuste(true);
+    setAjuste({ este: a.este_m || 0, norte: a.norte_m || 0, paso: 1, base: a });
+  }
+  const mover = (de, dn) => setAjuste((a) => ({ ...a, este: Math.round((a.este + de * a.paso) * 10) / 10, norte: Math.round((a.norte + dn * a.paso) * 10) / 10 }));
+  function cancelarAjuste() {
+    foto.current?.fijar(ajuste.base.este_m || 0, ajuste.base.norte_m || 0);
+    setAjuste(null);
+  }
+  async function guardarAjuste() {
+    setOcupado(true); setError(null); setOk(null);
+    try {
+      await api.put('/mapa-ajuste', { este_m: ajuste.este, norte_m: ajuste.norte });
+      await leerAjuste(true);
+      setAjuste(null);
+      setOk('✓ Ajuste de la foto guardado. Sirve para todos los mapas con foto satelital (calles, aviso de la basura y perímetro).');
+    } catch (e) { setError(e.message); } finally { setOcupado(false); }
+  }
+  const textoAjuste = (a) => {
+    const partes = [];
+    if (a.este) partes.push(`${Math.abs(a.este)} m a la ${a.este > 0 ? 'derecha' : 'izquierda'}`);
+    if (a.norte) partes.push(`${Math.abs(a.norte)} m hacia ${a.norte > 0 ? 'arriba' : 'abajo'}`);
+    return partes.length ? `Foto movida ${partes.join(' y ')}.` : 'La foto está sin mover.';
+  };
+
   function verCalle(n) {
     setSel(null); setCalleVista(n); setError(null); setOk(null);
     encuadrar(tramos.filter((t) => t.nombre === n).flatMap((t) => t.puntos));
@@ -209,11 +244,42 @@ export default function Calles() {
         <p className="ab-paso"><b>Toca una línea amarilla</b> del mapa. Debajo del mapa sale dónde escribir el nombre de su calle.</p>
       )}
 
-      <div ref={caja} className={`ab-mapa cl-mapa${tramoSel || dibujo ? ' chico' : ''}`} />
+      <div ref={caja} className={`ab-mapa cl-mapa${tramoSel || dibujo || ajuste ? ' chico' : ''}`} />
       <p className="ab-leyenda"><span className="cl-raya amarilla" /> Sin nombre <span className="cl-raya color" /> Con nombre (un color por calle)</p>
 
       {error && <p className="error">{error}</p>}
       {ok && <p className="ok-msg">{ok}</p>}
+
+      {ajuste && (
+        <div className="cl-panel">
+          <p className="cl-titulo"><b>🛰️ Ajustar la foto satelital</b></p>
+          <p className="cl-sub">Acerca el mapa (➕) y mueve la foto con las flechas hasta que los caminos queden <b>debajo de las líneas</b>.</p>
+          <div className="cl-pad">
+            <span />
+            <button type="button" aria-label="Mover la foto hacia arriba" onClick={() => mover(0, 1)}>⬆️</button>
+            <span />
+            <button type="button" aria-label="Mover la foto a la izquierda" onClick={() => mover(-1, 0)}>⬅️</button>
+            <span className="cl-pad-centro">🛰️</span>
+            <button type="button" aria-label="Mover la foto a la derecha" onClick={() => mover(1, 0)}>➡️</button>
+            <span />
+            <button type="button" aria-label="Mover la foto hacia abajo" onClick={() => mover(0, -1)}>⬇️</button>
+            <span />
+          </div>
+          <div className="cl-chips cl-pasos">
+            <span>Cada toque mueve:</span>
+            {[1, 5].map((p) => (
+              <button key={p} type="button" className={`cl-chip${ajuste.paso === p ? ' activo' : ''}`} onClick={() => setAjuste((a) => ({ ...a, paso: p }))}>{p} m</button>
+            ))}
+          </div>
+          <p className="cl-sub"><b>{textoAjuste(ajuste)}</b></p>
+          {ajuste.base?.por && <p className="cl-sub">Último ajuste guardado por {ajuste.base.por}.</p>}
+          <button type="button" className="ab-boton verde" disabled={ocupado} onClick={guardarAjuste}>✓ Guardar</button>
+          <div className="cl-fila">
+            <button type="button" className="ab-boton" disabled={ocupado || (!ajuste.este && !ajuste.norte)} onClick={() => setAjuste((a) => ({ ...a, este: 0, norte: 0 }))}>↺ Volver a cero</button>
+            <button type="button" className="ab-boton" disabled={ocupado} onClick={cancelarAjuste}>Cancelar</button>
+          </div>
+        </div>
+      )}
 
       {dibujo && (
         <div className="cl-panel">
@@ -226,7 +292,7 @@ export default function Calles() {
         </div>
       )}
 
-      {!dibujo && tramoSel && (
+      {!ajuste && !dibujo && tramoSel && (
         <div className="cl-panel">
           <div className="cl-cabeza">
             <p className="cl-titulo">
@@ -258,10 +324,12 @@ export default function Calles() {
         </div>
       )}
 
-      {!dibujo && !tramoSel && (
+      {!ajuste && !dibujo && !tramoSel && (
         <>
           {tramos.some((t) => !t.nombre) && <button type="button" className="ab-boton verde" onClick={siguiente}>➜ Ir a un tramo sin nombre</button>}
           <button type="button" className="ab-boton" onClick={() => { setDibujo([]); setSel(null); setCalleVista(null); setOk(null); setError(null); }}>✏️ Dibujar una calle que no tiene línea</button>
+          <button type="button" className="ab-boton" onClick={empezarAjuste}>🛰️ Ajustar la foto satelital</button>
+          <p className="cl-sub">Si los caminos de la foto no quedan debajo de las líneas, es la foto la que está corrida: ajústala aquí una sola vez y sirve para todos los mapas.</p>
         </>
       )}
 

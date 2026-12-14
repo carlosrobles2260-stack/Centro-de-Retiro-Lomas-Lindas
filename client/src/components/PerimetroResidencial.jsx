@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { api } from '../lib/api.js';
+import { capaSatelite } from '../lib/satelite.js';
 
 const CENTRO = [18.566, -70.1226]; // Lomas Lindas, Pedro Brand (centro del recorrido de la patrulla)
 
@@ -49,9 +50,7 @@ function Editor({ inicial, onGuardado, onCerrar }) {
 
   useEffect(() => {
     const m = L.map(caja.current, { zoomControl: true }).setView(CENTRO, 16);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Imágenes © Esri', maxZoom: 19,
-    }).addTo(m);
+    capaSatelite(m);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.8 }).addTo(m);
     // Recorridos GPS de la patrulla (últimos 30 días): guía para trazar el límite.
     api.get('/rondas/recorridos').then((r) => {
