@@ -99,3 +99,40 @@ test('dibuja un tramo nuevo y borra uno que no es calle', async () => {
   r = await pedir('DELETE', '/99999');
   assert.equal(r.estado, 404);
 });
+
+test('corrige la forma de un tramo sin perder el nombre', async () => {
+  const id = (await tramo(18.570)).lastID;
+  await pedir('PUT', `/${id}`, { nombre: 'Calle Forma' });
+  let r = await pedir('PUT', `/${id}/forma`, { puntos: [[18.570, -70.12], [18.5705, -70.1203], [18.571, -70.12]] });
+  assert.equal(r.estado, 200, r.datos.error);
+  const t = await db.get('SELECT nombre, puntos, largo_m FROM calles_tramos WHERE id = ?', [id]);
+  assert.equal(t.nombre, 'Calle Forma');
+  assert.equal(JSON.parse(t.puntos).length, 3);
+  assert.ok(t.largo_m > 110 && t.largo_m < 130);
+  r = await pedir('PUT', `/${id}/forma`, { puntos: [[18.570, -70.12]] });
+  assert.equal(r.estado, 400);
+  assert.match(r.datos.error, /Deshacer/);
+});
+
+test('corta un tramo en dos donde se tocó; las dos partes quedan con el nombre', async () => {
+  // Recto de sur a norte, ~111 m.
+  const id = (await db.run('INSERT INTO calles_tramos (nombre, puntos, largo_m) VALUES (?, ?, 111)', ['Calle Corte', JSON.stringify([[18.580, -70.12], [18.581, -70.12]])])).lastID;
+  // Toque a ~40 m del inicio y 5 m al lado de la línea.
+  let r = await pedir('POST', `/${id}/cortar`, { lat: 18.58036, lng: -70.11995 });
+  assert.equal(r.estado, 200, r.datos.error);
+  const [a, b] = r.datos.ids;
+  assert.equal(a, id);
+  assert.ok(Math.abs(r.datos.largos[0] - 40) <= 2, `largo A ${r.datos.largos[0]}`);
+  assert.ok(Math.abs(r.datos.largos[1] - 71) <= 2, `largo B ${r.datos.largos[1]}`);
+  const pa = JSON.parse((await db.get('SELECT puntos FROM calles_tramos WHERE id = ?', [a])).puntos);
+  const tb = await db.get('SELECT nombre, puntos FROM calles_tramos WHERE id = ?', [b]);
+  assert.deepEqual(pa[pa.length - 1], JSON.parse(tb.puntos)[0]); // se tocan en el corte
+  assert.equal(tb.nombre, 'Calle Corte');
+  // En la punta no hay nada que cortar; lejos de la línea, tampoco.
+  r = await pedir('POST', `/${b}/cortar`, { lat: 18.58100, lng: -70.12 });
+  assert.equal(r.estado, 400);
+  assert.match(r.datos.error, /punta/);
+  r = await pedir('POST', `/${b}/cortar`, { lat: 18.5807, lng: -70.1210 });
+  assert.equal(r.estado, 400);
+  assert.match(r.datos.error, /lejos/);
+});

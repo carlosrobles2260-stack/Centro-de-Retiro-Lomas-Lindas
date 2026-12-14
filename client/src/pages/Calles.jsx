@@ -22,6 +22,7 @@ function medio(p) {
   const a = p[p.length / 2 - 1]; const b = p[p.length / 2];
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
+const redondo = (v) => Math.round(v * 1e6) / 1e6;
 function centro(p) {
   return [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
 }
@@ -35,6 +36,10 @@ export default function Calles() {
   const foto = useRef(null);
   const ajusteRef = useRef(null);
   const [ajuste, setAjuste] = useState(null); // { este, norte, paso, base } mientras se ajusta la foto
+  const formaRef = useRef(null);
+  const corteRef = useRef(null);
+  const [forma, setForma] = useState(null); // { id, puntos, sel, hist } mientras se corrige la forma de un tramo
+  const [corte, setCorte] = useState(null); // { id } esperando el toque donde se corta
   const [datos, setDatos] = useState(null);
   const [sel, setSel] = useState(null);
   const [calleVista, setCalleVista] = useState(null);
@@ -47,6 +52,8 @@ export default function Calles() {
   const cargar = () => api.get('/calles').then(setDatos).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []);
   useEffect(() => { dibujoRef.current = dibujo; }, [dibujo]);
+  useEffect(() => { formaRef.current = forma; }, [forma]);
+  useEffect(() => { corteRef.current = corte; }, [corte]);
   useEffect(() => {
     ajusteRef.current = ajuste;
     if (ajuste) foto.current?.fijar(ajuste.este, ajuste.norte);
@@ -57,7 +64,8 @@ export default function Calles() {
     foto.current = capaSatelite(m);
     capa.current = L.layerGroup().addTo(m);
     m.on('click', (e) => {
-      if (ajusteRef.current) return;
+      if (ajusteRef.current || corteRef.current) return;
+      if (formaRef.current) { setForma((f) => ({ ...f, sel: null })); return; }
       if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
       setSel(null); setCalleVista(null);
     });
@@ -80,6 +88,7 @@ export default function Calles() {
     const c = capa.current; if (!c) return;
     c.clearLayers();
     for (const t of tramos) {
+      if (forma && t.id === forma.id) continue; // se dibuja aparte, con sus puntos
       const elegido = t.id === sel || (calleVista && t.nombre === calleVista);
       if (elegido) L.polyline(t.puntos, { color: '#fff', weight: 12, opacity: 0.95, interactive: false }).addTo(c);
       L.polyline(t.puntos, {
@@ -90,7 +99,8 @@ export default function Calles() {
       L.polyline(t.puntos, { color: '#000', weight: 26, opacity: 0.001 })
         .on('click', (e) => {
           L.DomEvent.stopPropagation(e);
-          if (ajusteRef.current) return;
+          if (ajusteRef.current || formaRef.current) return;
+          if (corteRef.current) { if (corteRef.current.id === t.id) cortar(e.latlng); return; }
           if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
           setSel(t.id); setCalleVista(null); setTexto(t.nombre || ''); setOk(null); setError(null);
         })
@@ -104,6 +114,29 @@ export default function Calles() {
         interactive: false,
         icon: L.divIcon({ className: 'cl-etiqueta', html: `<span style="border-color:${color[n]}">${esc(n)}</span>`, iconSize: null }),
       }).addTo(c);
+    }
+    // Tramo cuya forma se está corrigiendo: línea naranja y bolitas que se arrastran.
+    if (forma) {
+      const ultimo = forma.puntos.length - 1;
+      const linea = L.polyline(forma.puntos, { color: '#fff', weight: 10, opacity: 0.9, interactive: false }).addTo(c);
+      const lineaColor = L.polyline(forma.puntos, { color: '#ff9f1c', weight: 6, opacity: 1, interactive: false }).addTo(c);
+      L.polyline(forma.puntos, { color: '#000', weight: 26, opacity: 0.001 })
+        .on('click', (e) => { L.DomEvent.stopPropagation(e); insertarPunto(e.latlng); })
+        .addTo(c);
+      forma.puntos.forEach((p, i) => {
+        const clase = `cl-vertice${forma.sel === i ? ' sel' : ''}${i === 0 || i === ultimo ? ' punta' : ''}`;
+        L.marker(p, { draggable: true, autoPan: true, icon: L.divIcon({ className: clase, iconSize: [30, 30], iconAnchor: [15, 15] }) })
+          .on('click', (e) => { L.DomEvent.stopPropagation(e); setForma((f) => ({ ...f, sel: i })); })
+          .on('drag', (e) => {
+            const ll = e.target.getLatLng(); const pts = formaRef.current.puntos.slice();
+            pts[i] = [ll.lat, ll.lng]; linea.setLatLngs(pts); lineaColor.setLatLngs(pts);
+          })
+          .on('dragend', (e) => {
+            const ll = e.target.getLatLng();
+            cambiarForma((pts) => pts.map((q, k) => (k === i ? [redondo(ll.lat), redondo(ll.lng)] : q)), i);
+          })
+          .addTo(c);
+      });
     }
     if (dibujo?.length) {
       L.polyline(dibujo, { color: '#fff', weight: 5, dashArray: '2 8', interactive: false }).addTo(c);
@@ -120,9 +153,9 @@ export default function Calles() {
         m.fitBounds(todo, { padding: [20, 20] });
       }, 150);
     }
-  }, [tramos, nombres, color, sel, calleVista, dibujo]);
+  }, [tramos, nombres, color, sel, calleVista, dibujo, forma, corte]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chico = !!(tramoSel || dibujo || ajuste);
+  const chico = !!(tramoSel || dibujo || ajuste || forma || corte);
   useEffect(() => {
     const m = mapa.current; if (!m) return;
     m.invalidateSize();
@@ -186,6 +219,53 @@ export default function Calles() {
       setOk(r.juntadas ? `✓ Se juntó con la calle «${r.nombre}».` : `✓ Ahora se llama «${r.nombre}».`);
       setCalleVista(r.nombre);
       await cargar();
+    } catch (e) { setError(e.message); } finally { setOcupado(false); }
+  }
+
+  // ===== Corregir la forma de un tramo =====
+  const cambiarForma = (fn, nuevoSel = null) => setForma((f) => ({ ...f, hist: [...f.hist, f.puntos], puntos: fn(f.puntos), sel: nuevoSel }));
+  function empezarForma() {
+    setForma({ id: tramoSel.id, puntos: tramoSel.puntos.map((p) => [...p]), sel: null, hist: [] });
+    setOk(null); setError(null);
+    // Se espera a que el panel cambie de tamaño para que todo el tramo quede a la vista.
+    const puntos = tramoSel.puntos;
+    setTimeout(() => { mapa.current?.invalidateSize(); encuadrar(puntos); }, 200);
+  }
+  // Toque sobre la línea naranja: agrega una bolita en el segmento más cercano.
+  function insertarPunto(ll) {
+    const m = mapa.current; if (!m) return;
+    const q = m.latLngToLayerPoint(ll);
+    cambiarForma((pts) => {
+      let mejor = 0; let dist = Infinity;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = L.LineUtil.pointToSegmentDistance(q, m.latLngToLayerPoint(pts[i]), m.latLngToLayerPoint(pts[i + 1]));
+        if (d < dist) { dist = d; mejor = i; }
+      }
+      return [...pts.slice(0, mejor + 1), [redondo(ll.lat), redondo(ll.lng)], ...pts.slice(mejor + 1)];
+    });
+  }
+  const borrarPunto = () => cambiarForma((pts) => pts.filter((_, k) => k !== forma.sel));
+  const deshacerForma = () => setForma((f) => (f.hist.length ? { ...f, puntos: f.hist[f.hist.length - 1], hist: f.hist.slice(0, -1), sel: null } : f));
+  async function guardarForma() {
+    setOcupado(true); setError(null); setOk(null);
+    try {
+      const r = await api.put(`/calles/${forma.id}/forma`, { puntos: forma.puntos });
+      setForma(null);
+      await cargar();
+      setOk(`✓ Forma guardada. El tramo mide ahora ${km(r.largo_m)}.`);
+    } catch (e) { setError(e.message); } finally { setOcupado(false); }
+  }
+
+  // ===== Cortar un tramo en dos =====
+  async function cortar(ll) {
+    const c = corteRef.current; if (!c) return;
+    setOcupado(true); setError(null); setOk(null);
+    try {
+      const r = await api.post(`/calles/${c.id}/cortar`, { lat: ll.lat, lng: ll.lng });
+      setCorte(null);
+      await cargar();
+      setSel(r.ids[0]);
+      setOk(`✂️ Cortado en dos: ${km(r.largos[0])} y ${km(r.largos[1])}. Las dos partes quedaron con el mismo nombre: si una es otra calle, tócala y cámbiale el nombre.`);
     } catch (e) { setError(e.message); } finally { setOcupado(false); }
   }
 
@@ -281,6 +361,29 @@ export default function Calles() {
         </div>
       )}
 
+      {forma && (
+        <div className="cl-panel">
+          <p className="cl-titulo"><b>✋ Corregir la forma</b></p>
+          <p className="cl-sub">• <b>Arrastra las bolitas</b> hasta el camino de la foto.<br />• Para <b>agregar</b> una bolita, toca la línea naranja.<br />• Para <b>borrar</b> una, tócala (se pone roja) y después «🗑️ Borrar punto».</p>
+          <button type="button" className="ab-boton verde" disabled={ocupado || !forma.hist.length} onClick={guardarForma}>✓ Guardar forma</button>
+          <div className="cl-fila">
+            <button type="button" className="ab-boton" disabled={ocupado || !forma.hist.length} onClick={deshacerForma}>↩️ Deshacer</button>
+            <button type="button" className="ab-boton rojo" disabled={ocupado || forma.sel === null || forma.puntos.length <= 2} onClick={borrarPunto}>🗑️ Borrar punto</button>
+          </div>
+          <button type="button" className="ab-boton" disabled={ocupado} onClick={() => setForma(null)}>Cancelar</button>
+        </div>
+      )}
+
+      {corte && (
+        <div className="cl-panel">
+          <div className="cl-dibujando">
+            <p><b>✂️ Toca encima de la línea</b>, en el sitio exacto donde quieres cortarla (por ejemplo, donde empieza la otra calle).</p>
+            <p>Acerca el mapa (➕) para tocar con precisión.</p>
+          </div>
+          <button type="button" className="ab-boton" disabled={ocupado} onClick={() => setCorte(null)}>Cancelar</button>
+        </div>
+      )}
+
       {dibujo && (
         <div className="cl-panel">
           <p><b>{dibujo.length}</b> {dibujo.length === 1 ? 'punto marcado' : 'puntos marcados'}.{dibujo.length < 2 ? ' Marca al menos 2 para poder terminar.' : ' Después de «Terminar» escribes el nombre.'}</p>
@@ -292,7 +395,7 @@ export default function Calles() {
         </div>
       )}
 
-      {!ajuste && !dibujo && tramoSel && (
+      {!ajuste && !dibujo && !forma && !corte && tramoSel && (
         <div className="cl-panel">
           <div className="cl-cabeza">
             <p className="cl-titulo">
@@ -316,6 +419,10 @@ export default function Calles() {
               </div>
             </>
           )}
+          <div className="cl-fila">
+            <button type="button" className="ab-boton" disabled={ocupado} onClick={empezarForma}>✋ Corregir la forma</button>
+            <button type="button" className="ab-boton" disabled={ocupado} onClick={() => { setCorte({ id: tramoSel.id }); setOk(null); setError(null); }}>✂️ Cortar en dos</button>
+          </div>
           <button type="button" className="ab-boton" onClick={siguiente}>➜ Siguiente sin nombre</button>
           <div className="cl-fila">
             {tramoSel.nombre && <button type="button" className="ab-boton" disabled={ocupado} onClick={() => guardar('')}>Quitar nombre</button>}
@@ -324,7 +431,7 @@ export default function Calles() {
         </div>
       )}
 
-      {!ajuste && !dibujo && !tramoSel && (
+      {!ajuste && !dibujo && !forma && !corte && !tramoSel && (
         <>
           {tramos.some((t) => !t.nombre) && <button type="button" className="ab-boton verde" onClick={siguiente}>➜ Ir a un tramo sin nombre</button>}
           <button type="button" className="ab-boton" onClick={() => { setDibujo([]); setSel(null); setCalleVista(null); setOk(null); setError(null); }}>✏️ Dibujar una calle que no tiene línea</button>

@@ -130,6 +130,60 @@ router.post('/', ah(async (req, res) => {
   res.json({ ok: true, id: n.lastID, largo_m: largo, nombre: r.nombre });
 }));
 
+// PUT /api/calles/:id/forma  { puntos } — corregir la forma del tramo a mano
+// (arrastrando sus puntos sobre el camino de la foto). El nombre no cambia.
+router.put('/:id/forma', ah(async (req, res) => {
+  const t = await db.get('SELECT id FROM calles_tramos WHERE id = ?', [Number(req.params.id)]);
+  if (!t) return res.status(404).json({ error: 'Ese tramo ya no existe (puede que alguien lo borrara). Vuelve a abrir la pantalla.' });
+  const p = puntosValidos(req.body?.puntos);
+  if (!p) return res.status(400).json({ error: `El tramo necesita al menos 2 puntos (máximo ${MAX_PUNTOS}). Toca «↩️ Deshacer» o «Cancelar» y vuelve a intentarlo.` });
+  const largo = largoDe(p);
+  if (largo < 5) return res.status(400).json({ error: 'Los puntos quedaron casi en el mismo sitio. Separa las puntas del tramo, una en cada extremo de la calle.' });
+  if (largo > 5000) return res.status(400).json({ error: 'El tramo quedó de más de 5 km: algún punto se fue muy lejos. Toca «↩️ Deshacer» hasta que vuelva a su sitio.' });
+  await db.run('UPDATE calles_tramos SET puntos = ?, largo_m = ?, actualizado_por = ?, actualizado_en = ? WHERE id = ?', [JSON.stringify(p), largo, quien(req), ahora(), t.id]);
+  res.json({ ok: true, largo_m: largo });
+}));
+
+// Punto de la línea más cercano a (lat, lng): en qué segmento cae, el punto
+// exacto sobre la línea y a cuántos metros quedó el toque.
+export function puntoMasCercano(puntos, lat, lng) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180); const ky = 110540;
+  const xy = (q) => [(q[1] - lng) * kx, (q[0] - lat) * ky];
+  let mejor = null;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const [ax, ay] = xy(puntos[i]); const [bx, by] = xy(puntos[i + 1]);
+    const dx = bx - ax; const dy = by - ay; const l2 = dx * dx + dy * dy || 1e-9;
+    const u = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2));
+    const px = ax + u * dx; const py = ay + u * dy;
+    const d = Math.hypot(px, py);
+    if (!mejor || d < mejor.metros) {
+      mejor = { i, metros: d, punto: [Math.round((lat + py / ky) * 1e6) / 1e6, Math.round((lng + px / kx) * 1e6) / 1e6] };
+    }
+  }
+  return mejor;
+}
+
+// POST /api/calles/:id/cortar  { lat, lng } — corta el tramo en dos donde se
+// tocó (p. ej. si un tramo abarca dos calles). Las dos partes quedan con el
+// mismo nombre; después se le puede poner otro a cada una.
+router.post('/:id/cortar', ah(async (req, res) => {
+  const t = await db.get('SELECT * FROM calles_tramos WHERE id = ?', [Number(req.params.id)]);
+  if (!t) return res.status(404).json({ error: 'Ese tramo ya no existe (puede que alguien lo borrara). Vuelve a abrir la pantalla.' });
+  const lat = Number(req.body?.lat); const lng = Number(req.body?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return res.status(400).json({ error: 'Toca encima de la línea, en el sitio donde quieres cortarla.' });
+  const puntos = JSON.parse(t.puntos);
+  const c = puntoMasCercano(puntos, lat, lng);
+  if (!c || c.metros > 30) return res.status(400).json({ error: 'Tocaste lejos de la línea. Acerca el mapa (➕) y toca justo encima del tramo, donde quieres cortarlo.' });
+  const a = [...puntos.slice(0, c.i + 1), c.punto];
+  const b = [c.punto, ...puntos.slice(c.i + 1)];
+  const la = largoDe(a); const lb = largoDe(b);
+  if (la < 5 || lb < 5) return res.status(400).json({ error: 'Ese sitio está casi en la punta del tramo: no queda nada que cortar. Toca más hacia el medio, donde empieza la otra calle.' });
+  await db.run('UPDATE calles_tramos SET puntos = ?, largo_m = ?, actualizado_por = ?, actualizado_en = ? WHERE id = ?', [JSON.stringify(a), la, quien(req), ahora(), t.id]);
+  const n = await db.run('INSERT INTO calles_tramos (nombre, puntos, largo_m, origen, actualizado_por, actualizado_en) VALUES (?, ?, ?, ?, ?, ?)',
+    [t.nombre, JSON.stringify(b), lb, t.origen, quien(req), ahora()]);
+  res.json({ ok: true, ids: [t.id, n.lastID], largos: [la, lb] });
+}));
+
 // DELETE /api/calles/:id — borra un tramo que no es calle (p. ej. una entrada
 // de casa o un parqueo que salió en el GPS).
 router.delete('/:id', ah(async (req, res) => {
