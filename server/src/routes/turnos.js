@@ -54,6 +54,22 @@ async function figuraComoNoPuede(empleadoId, fecha, noche, sinId = 0) {
   return `${await nombreEmpleado(empleadoId)} ya figura en el turno ${noche ? 'de noche' : 'de día'} de ese día como que no puede${c.motivo ? ` («${String(c.motivo).slice(0, 80)}»)` : ''}. Si ahora sí puede, toca «👤 Poner a alguien» en ese puesto sin cubrir y elígelo a él.`;
 }
 
+// Borra un turno repetido (la misma persona ya sale en esa tanda). El que queda
+// pasa a ser el de la rotación, así la rotación no vuelve a crear el borrado.
+async function borrarRepetido(t, gemelos, req, motivo = 'Estaba repetido en el mismo turno') {
+  if (t.rotacion_id && !gemelos.some((o) => o.rotacion_id === t.rotacion_id)) {
+    const queda = gemelos.find((o) => !o.rotacion_id);
+    if (queda) await db.run('UPDATE turnos SET rotacion_id = ? WHERE id = ?', [t.rotacion_id, queda.id]);
+  }
+  await db.run('DELETE FROM turnos WHERE id = ?', [t.id]);
+  await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'quitado', detalle: `${fechaCorta(t.fecha)} · ${t.empleado_nombre || await nombreEmpleado(t.empleado_id)} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo, req });
+}
+// Si la persona ya figura «sin cubrir» en esa tanda, marcarla otra vez dejaría
+// dos huecos suyos (pasó con Jhon, 13-dic-2026): se borra el repetido.
+async function yaFiguraSinCubrir(t) {
+  return (await gemelosDe(t.empleado_id, t.fecha, esNoche(t), t.id)).filter((o) => o.estado === 'cancelado');
+}
+
 // GET /api/turnos?desde=yyyy-mm-dd&hasta=yyyy-mm-dd (por defecto: hoy y 4 semanas)
 // Compatibilidad: ?fecha=yyyy-mm-dd devuelve los de ese día.
 router.get('/', ah(async (req, res) => {
@@ -336,6 +352,8 @@ router.post('/ausencia', ah(async (req, res) => {
       await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cambio', detalle: `${fechaCorta(t.fecha)}: ${nombreAus} → ${n} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: razon, req });
       cubiertos += 1;
     } else {
+      const huecos = await yaFiguraSinCubrir(t);
+      if (huecos.length) { await borrarRepetido(t, huecos, req, `Repetido: ya figuraba sin cubrir en ese turno (${motivo})`); continue; }
       const razon = `SIN CUBRIR: ${nombreAus} no viene (${motivo}).`.slice(0, 300);
       await db.run("UPDATE turnos SET estado = 'cancelado', modificado_por = ?, motivo = ? WHERE id = ?", [req.usuario?.id ?? null, razon, t.id]);
       await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cancelado', detalle: `${fechaCorta(t.fecha)} · ${nombreAus} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo: razon, req });
@@ -387,6 +405,11 @@ router.post('/:id/cancelar', ah(async (req, res) => {
   if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
   const motivo = motivoDe(req.body);
   if (!motivo) return res.status(400).json({ error: 'Escribe la razón: queda en el historial.' });
+  const huecos = await yaFiguraSinCubrir(t);
+  if (huecos.length) {
+    await borrarRepetido(t, huecos, req, `Repetido: ya figuraba sin cubrir en ese turno (${motivo})`);
+    return res.json({ ok: true, repetido_quitado: true });
+  }
   await db.run("UPDATE turnos SET estado = 'cancelado', modificado_por = ?, motivo = ? WHERE id = ?", [req.usuario?.id ?? null, motivo, t.id]);
   await registrar({ turno_id: t.id, rotacion_id: t.rotacion_id, accion: 'cancelado', detalle: `${fechaCorta(t.fecha)} · ${t.empleado_nombre} · ${NOMBRE_PUESTO[t.puesto] || '—'} ${horas(t.hora_inicio, t.hora_fin)}`, motivo, req });
   res.json({ ok: true });
@@ -404,12 +427,7 @@ router.delete('/:id', ah(async (req, res) => {
   if (!t) return res.status(404).json({ error: 'Turno no encontrado.' });
   const gemelos = await gemelosDe(t.empleado_id, t.fecha, esNoche(t), t.id);
   if (t.origen === 'auto' && !gemelos.length) return res.status(400).json({ error: 'Este turno es de la rotación y no se puede quitar. Si la persona no viene, toca «✕ No puede».' });
-  // El que queda pasa a ser el de la rotación: así la rotación no vuelve a
-  // crear el que se quita.
-  if (t.rotacion_id && !gemelos.some((o) => o.rotacion_id === t.rotacion_id)) {
-    const queda = gemelos.find((o) => !o.rotacion_id);
-    if (queda) await db.run('UPDATE turnos SET rotacion_id = ? WHERE id = ?', [t.rotacion_id, queda.id]);
-  }
+  if (gemelos.length) { await borrarRepetido(t, gemelos, req); return res.json({ ok: true }); }
   const notas = await db.all('SELECT accion FROM turnos_cambios WHERE turno_id = ?', [t.id]);
   const soloAgregado = t.origen !== 'auto' && notas.every((n) => n.accion === 'agregado');
   await db.run('DELETE FROM turnos WHERE id = ?', [t.id]);

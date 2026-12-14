@@ -222,6 +222,9 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
                 {etiqueta}
                 <div className="tc-nombre">⚠️ Sin cubrir <small>era de {corto(t.empleado_nombre)}</small></div>
                 {t.motivo && <div className="tc-motivo">{t.motivo}</div>}
+                {escribe && veces[t.empleado_id] > 1 && llenar !== t.id && (
+                  <button type="button" className="tc-quitar" disabled={ocupado} onClick={() => quitar(t, true)}>🗑️ Quitar (está repetido)</button>
+                )}
                 {escribe && (llenar === t.id
                   ? elegirPersona(noche, (d) => ponerEnHueco(t, d))
                   : <button type="button" className="tc-boton" onClick={() => setLlenar(t.id)}>👤 Poner a alguien</button>)}

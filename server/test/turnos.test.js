@@ -202,3 +202,15 @@ test('repetido en el mismo turno (caso Jhon): se puede quitar y no se vuelve a c
   // Las noches siguientes sí las crea.
   assert.ok(await db.get("SELECT id FROM turnos WHERE empleado_id = ? AND fecha = ? AND estado = 'programado'", [emp, mas(F, 1)]));
 });
+
+test('ausencia sobre un turno donde la persona ya figura sin cubrir: no deja dos huecos suyos', async () => {
+  const e = (await db.run("INSERT INTO empleados (nombre, departamento, activo) VALUES ('Doble Hueco Ficticio', 'seguridad', 1)")).lastID;
+  const f = mas(hoyRDp(), 2);
+  const ins = (estado, motivo) => db.run("INSERT INTO turnos (empleado_id, fecha, puesto, hora_inicio, hora_fin, tipo, origen, estado, motivo) VALUES (?, ?, 'patrulla', '18:00', '07:00', 'nocturno', 'auto', ?, ?)", [e, f, estado, motivo]);
+  await ins('cancelado', 'SIN CUBRIR: Doble Hueco Ficticio no puede (accidente).');
+  const activo = (await ins('programado', 'Pasado al turno de noche')).lastID;
+  const r = await llamar('POST', '/ausencia', { empleado_id: e, desde: f, hasta: f, motivo: 'accidente', asignaciones: { [activo]: null } });
+  assert.equal(r.estado, 200, r.datos.error);
+  const quedan = await db.all('SELECT estado FROM turnos WHERE empleado_id = ? AND fecha = ?', [e, f]);
+  assert.deepEqual(quedan.map((t) => t.estado), ['cancelado']); // un solo hueco
+});
