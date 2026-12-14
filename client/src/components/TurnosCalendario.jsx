@@ -17,6 +17,16 @@ const ORDEN_SERVICIO = ['supervisor', 'jefe_garita', 'patrulla'];
 // Cada turno (día y noche) lleva 1 jefe de garita y 2 patrulleros.
 const PATRULLEROS = 2;
 const MOTIVOS = ['🚑 Accidente', '🤒 Enfermo', '📝 Permiso', '🏖️ Vacaciones', '❓ No llegó'];
+// Si el turno ya tiene su jefe de garita y sus 2 patrulleros, quien no vino no
+// deja un hueco: sale como nota gris, sin rojo ni ⚠ (pedido de Carlos,
+// 13-dic-2026: Jhon salía «Sin cubrir» en un turno que estaba completo).
+// El supervisor y «otro» no son obligatorios: tampoco dejan hueco.
+function puestoLleno(activos, puesto) {
+  if (puesto === 'jefe_garita') return activos.some((t) => t.puesto === 'jefe_garita');
+  if (puesto === 'patrulla') return activos.filter((t) => t.puesto === 'patrulla').length >= PATRULLEROS;
+  return true;
+}
+const motivoCorto = (m) => (/\(([^)]+)\)\.?$/.exec(m || '') || /: (.+?)\. Lo cubre/.exec(m || '') || [])[1] || null;
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 const masDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -57,12 +67,13 @@ export function CalendarioMes({ turnos, hayRot, elegido, onElegir }) {
         const activos = lista.filter((t) => t.estado !== 'cancelado');
         const dia = activos.filter((t) => !esNoche(t)).length;
         const noche = activos.filter(esNoche).length;
-        const falta = lista.some((t) => t.estado === 'cancelado')
-          // Cada turno necesita 1 jefe de garita y 2 patrulleros.
-          || (hayRot && [false, true].some((n) => {
-            const tanda = activos.filter((t) => esNoche(t) === n);
-            return !tanda.some((t) => t.puesto === 'jefe_garita') || tanda.filter((t) => t.puesto === 'patrulla').length < PATRULLEROS;
-          }));
+        // Falta gente si un turno quedó con un puesto vacío (alguien no vino y
+        // nadie lo cubre), o, con rotación, si no tiene 1 jefe de garita y 2 patrulleros.
+        const falta = [false, true].some((n) => {
+          const tanda = activos.filter((t) => esNoche(t) === n);
+          if (lista.some((t) => t.estado === 'cancelado' && esNoche(t) === n && !puestoLleno(tanda, t.puesto))) return true;
+          return hayRot && (!puestoLleno(tanda, 'jefe_garita') || !puestoLleno(tanda, 'patrulla'));
+        });
         const fuera = f < hoy || f > ultimo;
         return (
           <button type="button" key={f} disabled={fuera} onClick={() => onElegir(f)}
@@ -179,12 +190,15 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
     </div>
   );
   const Tanda = ({ noche }) => {
-    const lista = turnos.filter((t) => t.noche === noche).sort((a, b) => (ORDEN[a.puesto] ?? 9) - (ORDEN[b.puesto] ?? 9) || (a.estado === 'cancelado') - (b.estado === 'cancelado'));
-    const activos = lista.filter((t) => t.estado !== 'cancelado');
+    const todaLista = turnos.filter((t) => t.noche === noche).sort((a, b) => (ORDEN[a.puesto] ?? 9) - (ORDEN[b.puesto] ?? 9) || (a.estado === 'cancelado') - (b.estado === 'cancelado'));
+    const activos = todaLista.filter((t) => t.estado !== 'cancelado');
+    // Quien no vino a un puesto que ya está completo: nota gris al final.
+    const noVinieron = todaLista.filter((t) => t.estado === 'cancelado' && puestoLleno(activos, t.puesto));
+    const lista = todaLista.filter((t) => !noVinieron.includes(t));
     // La misma persona dos veces en esta tanda (p. ej. Jhon: una «sin cubrir»
     // y otra trabajando): la repetida se puede quitar.
     const veces = {};
-    lista.forEach((t) => { veces[t.empleado_id] = (veces[t.empleado_id] || 0) + 1; });
+    todaLista.forEach((t) => { veces[t.empleado_id] = (veces[t.empleado_id] || 0) + 1; });
     // Orden del servicio (Carlos): supervisor, jefe de garita, patrullero 1 y
     // patrullero 2. Los puestos que faltan se muestran vacíos en su lugar.
     const de = (p) => lista.filter((t) => t.puesto === p);
@@ -283,6 +297,14 @@ export function DiaTurnos({ fecha, escribe, onCambio }) {
             </div>
           );
         })}
+        {noVinieron.map((t) => (
+          <div key={t.id} className="tc-novino">
+            <span>🚫 <b>{corto(t.empleado_nombre)}</b> no vino{motivoCorto(t.motivo) ? <>: {motivoCorto(t.motivo)}</> : ''}. <small>El turno está completo: no hace falta cubrirlo.</small></span>
+            {escribe && veces[t.empleado_id] > 1 && (
+              <button type="button" className="tc-quitar" disabled={ocupado} onClick={() => quitar(t, true)}>🗑️ Quitar (está repetido)</button>
+            )}
+          </div>
+        ))}
       </section>
     );
   };

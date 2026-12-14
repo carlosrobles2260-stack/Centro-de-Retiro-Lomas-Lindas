@@ -2265,6 +2265,9 @@ button.tc-boton.rojo { color: #b03a2e; border-color: #e5b3ad; }
 button.tc-boton.verde { background: var(--verde, #2e6b4a); color: #fff; border-color: var(--verde, #2e6b4a); }
 button.tc-boton.grande { width: 100%; margin-bottom: 10px; font-size: 17px; }
 .tc-marcado p { margin: 10px 0 0; font-weight: 700; }
+.tc-novino { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f1f1f1; color: #555; font-size: 14px; }
+.tc-novino small { display: block; color: #777; margin-top: 2px; }
+.tc-novino .tc-quitar { margin-top: 6px; }
 .tc-nota { font-weight: 400; font-size: 13px; color: var(--texto-suave, #667); }
 .tc-tarjeta.ausente { background: #f6eeee; border-style: dashed; }
 
