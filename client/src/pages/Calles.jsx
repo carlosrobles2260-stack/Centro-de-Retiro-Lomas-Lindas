@@ -32,6 +32,8 @@ export default function Calles() {
   const mapa = useRef(null);
   const capa = useRef(null);
   const encuadrado = useRef(false);
+  const etiquetas = useRef([]); // [{ nombre, marca, tramos, largo }]
+  const acomodarRef = useRef(() => {});
   const dibujoRef = useRef(null);
   const foto = useRef(null);
   const ajusteRef = useRef(null);
@@ -72,6 +74,8 @@ export default function Calles() {
       if (dibujoRef.current) { setDibujo([...dibujoRef.current, [e.latlng.lat, e.latlng.lng]]); return; }
       setSel(null); setCalleVista(null);
     });
+    // Al acercar o mover el mapa se decide qué nombres caben (pedido de Carlos, 14-dic-2026).
+    m.on('zoomend moveend resize', () => acomodarRef.current());
     mapa.current = m;
     return () => { m.remove(); mapa.current = null; };
   }, []);
@@ -110,15 +114,17 @@ export default function Calles() {
         })
         .addTo(c);
     }
-    // Una etiqueta por calle, en su tramo más largo.
-    for (const n of nombres) {
-      const mayor = tramos.filter((t) => t.nombre === n).sort((a, b) => b.largo_m - a.largo_m)[0];
-      if (!mayor) continue;
-      L.marker(medio(mayor.puntos), {
+    // Una etiqueta por calle. Cuáles se ven y dónde lo decide acomodarEtiquetas()
+    // según el zoom, para que no se monten unas sobre otras.
+    etiquetas.current = nombres.map((n) => {
+      const ts = tramos.filter((t) => t.nombre === n).sort((a, b) => b.largo_m - a.largo_m);
+      if (!ts.length) return null;
+      const marca = L.marker(medio(ts[0].puntos), {
         interactive: false,
         icon: L.divIcon({ className: 'cl-etiqueta', html: `<span style="border-color:${color[n]}">${esc(n)}</span>`, iconSize: null }),
       }).addTo(c);
-    }
+      return { nombre: n, marca, tramos: ts, largo: ts.reduce((x, t) => x + t.largo_m, 0) };
+    }).filter(Boolean);
     // Tramo cuya forma se está corrigiendo: línea naranja y bolitas que se arrastran.
     if (forma) {
       const ultimo = forma.puntos.length - 1;
@@ -158,6 +164,38 @@ export default function Calles() {
       }, 150);
     }
   }, [tramos, nombres, color, sel, calleVista, dibujo, forma, corte, union]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Nombres según el zoom, como en los mapas del teléfono:
+  // - De muy lejos (el residencial se ve pequeñito) no sale ninguno.
+  // - Al acercar salen primero las calles más largas, y las demás solo si caben
+  //   sin taparse con otra.
+  // - La calle tocada o elegida en la lista siempre muestra su nombre.
+  // - El nombre va en el tramo de la calle que se ve en pantalla.
+  acomodarRef.current = () => {
+    const m = mapa.current; if (!m || !etiquetas.current.length) return;
+    const vista = m.getBounds();
+    const todo = L.latLngBounds(tramos.flatMap((t) => t.puntos));
+    const a = m.latLngToContainerPoint(todo.getNorthWest()); const b = m.latLngToContainerPoint(todo.getSouthEast());
+    const lejos = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) < 260;
+    const fija = tramoSel?.nombre || calleVista;
+    const orden = [...etiquetas.current].sort((x, y) => (y.nombre === fija) - (x.nombre === fija) || y.largo - x.largo);
+    const puestas = [];
+    for (const e of orden) {
+      const el = e.marca.getElement(); if (!el) continue;
+      const visible = e.tramos.filter((t) => vista.contains(medio(t.puntos)));
+      const siempre = e.nombre === fija;
+      if ((lejos && !siempre) || !visible.length) { el.style.display = 'none'; continue; }
+      e.marca.setLatLng(medio(visible[0].puntos));
+      el.style.display = '';
+      const r = el.firstElementChild?.getBoundingClientRect();
+      const caja = m.getContainer().getBoundingClientRect();
+      const cortada = r && (r.left < caja.left || r.right > caja.right || r.top < caja.top || r.bottom > caja.bottom);
+      const choca = r && (cortada || puestas.some((q) => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 3 && r.bottom > q.top - 3));
+      if (choca && !siempre) { el.style.display = 'none'; continue; }
+      if (r) puestas.push(r);
+    }
+  };
+  useEffect(() => { acomodarRef.current(); }, [tramos, nombres, color, sel, calleVista, dibujo, forma, corte, union]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chico = !!(tramoSel || dibujo || ajuste || forma || corte || union);
   useEffect(() => {
