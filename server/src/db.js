@@ -1140,6 +1140,7 @@ const TIPOS_INCIDENCIA_BASE = [
   'Producción de ruidos',
   'Riñas',
   'Accidente',
+  'Choque o daño a vehículo',
   'Robo',
   'Violación de propiedad',
   'Verter residuos sólidos',
