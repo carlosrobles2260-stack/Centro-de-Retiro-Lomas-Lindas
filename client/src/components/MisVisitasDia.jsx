@@ -114,7 +114,8 @@ export function useMisVisitasDia({ lista, pintar: pintarCompleto, todas }) {
   } else if (m === 'hoy') {
     const dentro = lista.filter((v) => v.dentro).sort(porNombre);
     const salieron = lista.filter((v) => !v.dentro && vinoEl(v, hoy)).sort(porNombre);
-    const sinLlegar = lista.filter((v) => !v.dentro && !vinoEl(v, hoy) && diaDe(v) === hoy).sort(porNombre);
+    // «🚫 Ya no viene» (lo marca la garita o la oficina) no cuenta como sin llegar.
+    const sinLlegar = lista.filter((v) => !v.dentro && !vinoEl(v, hoy) && diaDe(v) === hoy && !v.no_viene_en).sort(porNombre);
     const acompDentro = dentro.reduce((t, v) => t + (Number(v.acompanantes_dentro) || 0), 0);
     const acompEspera = sinLlegar.reduce((t, v) => t + acomp(v), 0);
     const deAntes = dentro.filter((v) => diaRDde(v.dentro_desde || v.ultima_entrada) !== hoy).length;

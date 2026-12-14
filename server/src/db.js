@@ -796,6 +796,14 @@ if (!(await tieneColumna('visitantes', 'email'))) {
 if (!(await tieneColumna('visitantes', 'parentesco'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN parentesco TEXT');
 }
+// «🚫 Ya no viene» (pedido de Carlos, 14-dic-2026): la garita o la oficina
+// sacan de «sin llegar» a un invitado cuya visita se canceló.
+if (!(await tieneColumna('visitantes', 'no_viene_en'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN no_viene_en TEXT');
+}
+if (!(await tieneColumna('visitantes', 'no_viene_por'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN no_viene_por INTEGER');
+}
 if (!(await tieneColumna('incidentes', 'responsable_id'))) {
   await db.exec('ALTER TABLE incidentes ADD COLUMN responsable_id INTEGER REFERENCES empleados(id)');
 }

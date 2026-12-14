@@ -1,7 +1,7 @@
 // Rutas del control de acceso por QR dinámico.
 import { Router } from 'express';
 import { avisarLlegadaVisita } from '../avisoVisita.js';
-import db, { SQL } from '../db.js';
+import db, { SQL, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { generarCodigo } from '../db.js';
@@ -346,6 +346,24 @@ router.get('/esperados', ah(async (req, res) => {
   const fecha = String(req.query.fecha || '');
   if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return res.status(400).json({ error: 'La fecha no es válida. Elígela en el calendario (día, mes y año).' });
   res.json(await invitadosEsperadosHoy(fecha ? { hoy: fecha } : {}));
+}));
+
+// POST /api/acceso/visitante/:id/no-viene  { deshacer? }
+// «🚫 Ya no viene»: el propietario avisó que su visita se canceló. Deja de
+// salir en «sin llegar». Si llega de todos modos, su código sigue sirviendo.
+router.post('/visitante/:id/no-viene', requiereRol('seguridad', 'supervisor', 'jefe_garita', 'administracion'), ah(async (req, res) => {
+  const v = await db.get("SELECT id, nombre, nombre_pendiente FROM visitantes WHERE id = ? AND tipo = 'invitado'", [Number(req.params.id)]);
+  if (!v) return res.status(404).json({ error: 'No se encontró esa invitación. Toca «Actualizar»: puede que el propietario la haya borrado.' });
+  if (req.body?.deshacer) {
+    await db.run('UPDATE visitantes SET no_viene_en = NULL, no_viene_por = NULL WHERE id = ?', [v.id]);
+    return res.json({ ok: true, deshecho: true });
+  }
+  const yaEntro = await db.get(
+    `SELECT 1 AS si FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? AND direccion = 'entrada' AND ${SQL.diaRD('fecha')} = ?`,
+    [v.id, hoyRD()]);
+  if (yaEntro) return res.status(409).json({ error: 'Este invitado ya entró hoy, así que sí vino. Si ya se fue, toca «Marcar salida».' });
+  await db.run('UPDATE visitantes SET no_viene_en = ?, no_viene_por = ? WHERE id = ?', [new Date().toISOString(), req.usuario?.id ?? null, v.id]);
+  res.json({ ok: true });
 }));
 
 // GET /api/acceso/proximos -> visitas planificadas desde mañana, día por día.

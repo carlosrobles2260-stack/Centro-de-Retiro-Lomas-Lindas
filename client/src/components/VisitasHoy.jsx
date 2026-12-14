@@ -117,6 +117,22 @@ export default function VisitasHoy({ enfocar = false }) {
   const [marcando, setMarcando] = useState(null);
   const [pedirHora, ventanaHora] = usePedirHora();
   const [aviso, setAviso] = useState(null);
+  const [hecho, setHecho] = useState(null); // { texto, id } tras «Ya no viene», con «Deshacer»
+  // «🚫 Ya no viene» (pedido de Carlos, 14-dic-2026): el propietario avisó que
+  // su visita se canceló; sale de «sin llegar» sin esperar a que acabe el día.
+  async function noViene(p, nombre) {
+    if (!window.confirm(`¿${nombre} ya no viene hoy?\n\nSale de «Sin llegar». Si llega de todos modos, su código sigue sirviendo.`)) return;
+    setMarcando(`n${p.id}`); setAviso(null); setHecho(null);
+    try {
+      await api.post(`/acceso/visitante/${p.id}/no-viene`, {});
+      setHecho({ texto: `✓ ${nombre} ya no sale en «Sin llegar».`, id: p.id });
+    } catch (e) { setAviso(e.message); } finally { setMarcando(null); avisarCambioVisitas(); }
+  }
+  async function deshacerNoViene() {
+    const id = hecho?.id; if (!id) return;
+    setHecho(null);
+    try { await api.post(`/acceso/visitante/${id}/no-viene`, { deshacer: true }); } catch (e) { setAviso(e.message); } finally { avisarCambioVisitas(); }
+  }
   async function marcarSalidaAcomp(visitanteId, cantidad) {
     setMarcando(visitanteId); setAviso(null);
     try { await api.post(`/acceso/visitante/${visitanteId}/salida-acompanantes`, { cantidad }); }
@@ -215,6 +231,10 @@ export default function VisitasHoy({ enfocar = false }) {
   const acompDentro = suma('acompDentro');
   const acompEspera = suma('acompEspera');
   const elegir = (f) => setFiltro((x) => (x === f ? '' : f));
+  // Día de las invitaciones que se esperan (siempre hoy aquí): «lunes 14 de diciembre».
+  const diaInvitacion = esperados?.dia
+    ? new Date(`${esperados.dia}T12:00:00Z`).toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', '')
+    : null;
   const nombreGrupo = (g) => (g.institucion && !g.nombre ? `🏛️ ${g.institucion}` : g.nombre || 'Sin propietario (servicio / áreas comunes)');
 
   return (
@@ -251,6 +271,7 @@ export default function VisitasHoy({ enfocar = false }) {
       )}
       {filtro && <p className="rv-nota">Mostrando solo {filtro === 'dentro' ? 'los que están dentro' : filtro === 'espera' ? 'los que aún no llegan' : 'los que ya salieron'}. <button type="button" className="enlace" onClick={() => setFiltro('')}>Ver todos</button></p>}
 
+      {hecho && <p className="ok-msg">{hecho.texto} <button type="button" className="enlace" onClick={deshacerNoViene}>↩️ Deshacer</button></p>}
       {todos.length > 0 && (
         <input type="search" className="lista-buscar" value={buscar} autoComplete="off"
           placeholder="🔍 Nombre, propietario o placa" onChange={(e) => setBuscar(e.target.value)} />
@@ -277,6 +298,7 @@ export default function VisitasHoy({ enfocar = false }) {
                     {g.vehiculos > 0 && <span className="dentro-suave">🚗 {g.vehiculos}</span>}
                     {g.viejo && <span className="dentro-viejo">⚠ alguien lleva más de un día dentro</span>}
                   </span>
+                  {g.nEspera > 0 && diaInvitacion && <span className="vh-dia-inv">📅 Invitación para hoy, {diaInvitacion}</span>}
                 </span>
                 <span className="dentro-num" title="Invitados de hoy (sin contar acompañantes)">{g.total}</span>
               </summary>
@@ -336,7 +358,12 @@ export default function VisitasHoy({ enfocar = false }) {
                     </div>
                     {p.telefono && <div className="vh-tel"><Telefono numero={p.telefono} /></div>}
                     {anota && p.via === 'invitacion' && (
-                      <button type="button" className="secundario yd-boton" onClick={() => setYaDentro(p)}>🚪 Marcar que ya entró</button>
+                      <div className="vh-acc">
+                        <button type="button" className="secundario yd-boton" onClick={() => setYaDentro(p)}>🚪 Marcar que ya entró</button>
+                        <button type="button" className="secundario yd-boton vh-noviene" disabled={marcando === `n${p.id}`} onClick={() => noViene(p, p.nombre)}>
+                          {marcando === `n${p.id}` ? 'Guardando…' : '🚫 Ya no viene'}
+                        </button>
+                      </div>
                     )}
                     {escribe && p.via === 'garita' && p.visita_id && (
                       <div className="vh-acc">
@@ -353,6 +380,18 @@ export default function VisitasHoy({ enfocar = false }) {
                     <div>⏳ <strong>{plural(g.sinNombre.length, 'invitación', 'invitaciones')} sin abrir</strong>
                       <span className="dentro-suave"> · {plural(g.sinNombre.reduce((n, p) => n + 1 + (Number(p.acompanantes) || 0), 0), 'persona', 'personas')}</span></div>
                     <div className="dentro-suave esperados-sub">El invitado aún no ha escrito su nombre ni sus datos en el enlace.</div>
+                    {anota && (
+                      <div className="vh-acc">
+                        {g.sinNombre.map((p) => {
+                          const quien = `La invitación sin abrir${p.acompanantes > 0 ? ` (+${p.acompanantes})` : ''} de ${nombreGrupo(g)}`;
+                          return (
+                            <button key={`n${p.id}`} type="button" className="secundario yd-boton vh-noviene" disabled={marcando === `n${p.id}`} onClick={() => noViene(p, quien)}>
+                              {marcando === `n${p.id}` ? 'Guardando…' : `🚫 Ya no viene${g.sinNombre.length > 1 ? ` (${1 + (Number(p.acompanantes) || 0)} pers.)` : ''}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </li>
                 )}
 
@@ -372,6 +411,7 @@ export default function VisitasHoy({ enfocar = false }) {
       <p className="dentro-nota">
         Toca un propietario para ver a sus invitados. Si un invitado se retrasa o no encuentra la entrada, toca 📞 para llamarlo o «WhatsApp» para escribirle (sale si el propietario anotó su número). Si alguien se fue sin escanear, toca «Marcar salida» y pon la hora en que salió.
         {anota && ' Si alguien ya está dentro pero aparece en «Aún no llegan» (entró en el carro de otro invitado, o sin sistema), toca «🚪 Marcar que ya entró».'}
+        {anota && ' Si el propietario avisa que su visita ya no viene, toca «🚫 Ya no viene». Los que no lleguen salen solos de la lista al terminar el día de su invitación.'}
         {faltanDatos > 0 && ` ${plural(faltanDatos, 'invitado no ha', 'invitados no han')} completado sus datos: al llegar, pídele que abra su enlace y los complete, o anótalos con «+ Registrar visita».`}
       </p>
       {ventanaHora}

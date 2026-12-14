@@ -105,7 +105,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita,
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita, no_viene_en,
             para_quien, nombre_borrador, abierto_en, grupo_id, (SELECT g.titulo FROM invitaciones_grupo g WHERE g.id = visitantes.grupo_id) AS grupo_titulo
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}

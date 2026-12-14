@@ -2,7 +2,9 @@
 // - Invitaciones de los propietarios para hoy (también las de «Invitar a
 //   varios»): fecha_visita = hoy, o sin fecha y creadas hoy.
 // - Visitas de hoy de la garita que siguen «pendientes» (sin repetir a nadie).
-// Quien ya entró hoy (por el Portón con QR o por la garita) deja de contarse.
+// Quien ya entró hoy (por el Portón con QR o por la garita) deja de contarse,
+// y también el invitado que la garita o la oficina marcaron «🚫 Ya no viene».
+// Al terminar el día de la invitación, quien no vino deja de salir solo.
 // Cada persona cuenta con sus acompañantes.
 import db, { SQL, hoyRD } from './db.js';
 import { ocultarDocumento } from './documento.js';
@@ -47,7 +49,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
     `SELECT v.id, v.nombre, v.documento, v.telefono, v.placa_vehiculo, v.acompanantes, v.datos_invitado_en,
             v.nombre_pendiente, v.propietario_id, v.grupo_id
        FROM visitantes v
-      WHERE v.tipo = 'invitado'
+      WHERE v.tipo = 'invitado' AND v.no_viene_en IS NULL
         AND (substr(v.fecha_visita, 1, 10) = ? OR (v.fecha_visita IS NULL AND ${SQL.diaRD('v.creado_en')} = ?))`,
     [hoy, hoy]
   )).filter((v) => !entraron.has(Number(v.id)));
@@ -88,7 +90,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
   });
 
   const total = invitados.reduce((n, v) => n + 1 + (Number(v.acompanantes) || 0), 0) + pendientes.length;
-  if (!detalle) return { total };
+  if (!detalle) return { total, dia: hoy };
 
   const idsProp = [...new Set([...invitados, ...pendientes].map((v) => v.propietario_id).filter((x) => x != null))];
   const props = idsProp.length
@@ -138,7 +140,7 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
     (a.propietario_nombre == null) - (b.propietario_nombre == null)
     || String(a.propietario_nombre || '').localeCompare(String(b.propietario_nombre || ''), 'es')
     || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
-  return { total, personas };
+  return { total, personas, dia: hoy };
 }
 
 // Visitas planificadas para los PRÓXIMOS días (desde mañana), día por día.
