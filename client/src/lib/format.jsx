@@ -16,6 +16,15 @@ export function fechaHora(iso) {
   return d.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+// Fecha y hora que el servidor guarda en UTC (CURRENT_TIMESTAMP, sin zona),
+// mostrada en hora de República Dominicana.
+export function fechaHoraServidor(f) {
+  if (!f) return '';
+  const s = String(f).replace(' ', 'T');
+  const t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z');
+  return Number.isNaN(t) ? '' : new Date(t).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 // Devuelve la clase de badge según el estado.
 const COLORES = {
   pendiente: 'amarillo', autorizada: 'azul', dentro: 'verde', finalizada: 'gris', rechazada: 'rojo',

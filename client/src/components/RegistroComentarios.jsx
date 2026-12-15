@@ -4,6 +4,7 @@ import { coincide, palabrasBusqueda } from '../lib/buscarTexto.js';
 import { archivoAImagenBase64 } from '../lib/imagen.js';
 import ElegirArchivo from './ElegirArchivo.jsx';
 import ElegirPropietario from './ElegirPropietario.jsx';
+import { fechaHoraServidor } from '../lib/format.jsx';
 
 // Registro de comentarios de los propietarios (pedido de Henry García).
 // Solo la Directiva. Lo anotado no se cambia: los errores se corrigen con una
@@ -22,12 +23,6 @@ function fechaBonita(f) {
   const h = Number(m[4]);
   return `${dia}, ${(h % 12) || 12}:${m[5]} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 }
-const fechaHoraServidor = (f) => {
-  if (!f) return '';
-  const s = String(f).replace(' ', 'T');
-  const t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z');
-  return Number.isNaN(t) ? '' : new Date(t).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-};
 const quienDijo = (c) => (c.propietario_nombre ? `${c.propietario_nombre}${c.propiedad ? ` · ${c.propiedad}` : ''}` : c.autor_texto || '—');
 
 // La captura es privada: se pide con la sesión y se muestra en una ventanita.

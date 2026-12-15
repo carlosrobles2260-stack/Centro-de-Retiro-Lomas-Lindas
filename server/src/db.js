@@ -624,6 +624,18 @@ CREATE TABLE IF NOT EXISTS traspasos_cargo (
   hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+-- Historial de la marca «Miembro de la Directiva» (15-dic-2026): quién la
+-- puso o la quitó y cuándo. Ver marcaDirectiva.js.
+CREATE TABLE IF NOT EXISTS marcas_directiva (
+  id                ${T.id},
+  usuario_id        INTEGER,
+  nombre            TEXT NOT NULL,
+  accion            TEXT NOT NULL,
+  hecho_por         INTEGER,
+  hecho_por_nombre  TEXT,
+  hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 -- Registro de comentarios de los propietarios (pedido de Henry García, solo
 -- la Directiva). Lo anotado NO se cambia: los errores se corrigen con notas.
 -- Solo el administrador puede borrar, dejando el motivo (queda guardado).

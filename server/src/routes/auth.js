@@ -11,6 +11,7 @@ import { enviarEmail } from '../notificaciones.js';
 import { enviarCorreoAcceso, CORREO_VALIDO } from '../correoAcceso.js';
 import { esRelacionValida, FALTA_RELACION, errorTitularRepetido, alDarAcceso, agregarAlNucleo, avisarAlTitular } from '../relacionTitular.js';
 import { cargoPorClave, esCorreoDeCargo, normalizarUsuario } from '../cargosDirectiva.js';
+import { registrarMarcaDirectiva } from '../marcaDirectiva.js';
 
 // Roles que existen en el sistema (evita crear usuarios con un rol mal escrito).
 // El rol genérico «seguridad» se retiró (2026-12): el vigilante del portón es el
@@ -298,6 +299,12 @@ router.post('/usuarios', requiereAuth, requiereRol('admin'), ah(async (req, res)
   if (empleadoId) {
     await db.run('UPDATE empleados SET usuario_id = ? WHERE id = ? AND usuario_id IS NULL', [info.lastID, empleadoId]);
   }
+  // Marca «Miembro de la Directiva» (antes del 15-dic-2026 se perdía al crear:
+  // solo se guardaba al editar). Queda en el historial y se avisa.
+  if (Number(req.body?.miembro_directiva) === 1) {
+    await db.run('UPDATE usuarios SET miembro_directiva = 1 WHERE id = ?', [info.lastID]);
+    await registrarMarcaDirectiva({ usuario_id: info.lastID, nombre, marcado: true, req });
+  }
   // Núcleo familiar + aviso al titular (si no es el titular).
   // Inquilino u ocupante: también se avisa al titular (sin núcleo familiar).
   const acceso = rolFinal === 'propietario'
@@ -356,6 +363,12 @@ router.post('/enlace/correo', requiereAuth, requiereRol('admin', 'administracion
 // GET /api/auth/traspasos  -> historial de traspasos de cargo (los últimos 200).
 router.get('/traspasos', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
   res.json(await db.all('SELECT * FROM traspasos_cargo ORDER BY hecho_en DESC, id DESC LIMIT 200'));
+}));
+
+// GET /api/auth/marcas-directiva -> quién puso o quitó la marca «Miembro de la
+// Directiva» y cuándo (los últimos 200).
+router.get('/marcas-directiva', requiereAuth, requiereRol('admin'), ah(async (req, res) => {
+  res.json(await db.all('SELECT * FROM marcas_directiva ORDER BY hecho_en DESC, id DESC LIMIT 200'));
 }));
 
 // POST /api/auth/usuarios/:id/traspaso  { titular }
@@ -456,8 +469,13 @@ router.put('/usuarios/:id', requiereAuth, requiereRol('admin'), ah(async (req, r
     await db.run('UPDATE usuarios SET debe_cambiar = 1 WHERE id = ?', [req.params.id]);
   }
   // Marca «Miembro de la Directiva» (solo cuentas personales; ver db.js).
+  // Si cambia, queda en el historial y se avisa (ver marcaDirectiva.js).
   if (req.body?.miembro_directiva !== undefined && !cargo) {
-    await db.run('UPDATE usuarios SET miembro_directiva = ? WHERE id = ?', [Number(req.body.miembro_directiva) === 1 ? 1 : 0, req.params.id]);
+    const marcado = Number(req.body.miembro_directiva) === 1;
+    if (marcado !== (Number(usuario.miembro_directiva) === 1)) {
+      await db.run('UPDATE usuarios SET miembro_directiva = ? WHERE id = ?', [marcado ? 1 : 0, req.params.id]);
+      await registrarMarcaDirectiva({ usuario_id: usuario.id, nombre: nombre ?? usuario.nombre, marcado, req });
+    }
   }
   await db.run('UPDATE usuarios SET relacion_titular = ? WHERE id = ?', [relFinal, req.params.id]);
   // Si con este cambio la persona recibe acceso a una propiedad que no tenía,

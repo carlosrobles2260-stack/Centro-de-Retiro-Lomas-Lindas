@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import DatosAcceso from '../components/DatosAcceso.jsx';
 import CrudModule from '../components/CrudModule.jsx';
-import { Badge, nombreConAlias } from '../lib/format.jsx';
+import { Badge, nombreConAlias, fechaHoraServidor } from '../lib/format.jsx';
 
 // Cuentas institucionales de la Directiva (una por cargo, rol fijo). El
 // usuario es el del cargo, no un correo personal. Ver server/src/cargosDirectiva.js.
@@ -259,7 +259,7 @@ export default function Usuarios() {
         { name: 'propietario_id', label: 'Propiedad vinculada (obligatoria para Propietario e Inquilino)', type: 'select', fuente: '/propietarios', labelKey: 'nombre' },
         { name: 'relacion_titular', label: 'Relación con el titular (obligatoria para Propietario)', type: 'select', opciones: RELACIONES, ayuda: 'Titular si es el dueño de la propiedad; Copropietario(a) si la propiedad es de varios dueños y el titular ya tiene cuenta; si no, su relación con el dueño. Si es familiar, queda también en el núcleo familiar, y al titular le llega un aviso para que sepa quién ve su cuenta. Para Inquilino u ocupante y el personal déjalo vacío: al titular también le llega un aviso, y el inquilino no ve sus cuotas ni sus datos.' },
         { name: 'activo', label: 'Activo (1 = sí, 0 = no)', type: 'number', defecto: 1 },
-        { name: 'miembro_directiva', label: 'Miembro de la Directiva (en su cuenta personal de propietario ve lo que la Directiva revisa, como los proveedores en evaluación). En las cuentas de cargo (presidencia, tesorería…) déjalo en «No».', type: 'select', defecto: 0, opciones: [{ valor: 0, label: 'No' }, { valor: 1, label: 'Sí, es miembro de la Directiva' }] },
+        { name: 'miembro_directiva', label: 'Miembro de la Directiva (en su cuenta personal de propietario ve lo que la Directiva revisa, como los proveedores en evaluación). En las cuentas de cargo (presidencia, tesorería…) déjalo en «No». Al cambiarla se avisa a la Presidencia y a la persona, y queda en el historial.', type: 'select', defecto: 0, opciones: [{ valor: 0, label: 'No' }, { valor: 1, label: 'Sí, es miembro de la Directiva' }] },
       ]}
     />
     {acceso && (
@@ -294,6 +294,7 @@ function textoAvisoTitular(a) {
 function CuentasDirectiva({ version, onTarjeta, onCambio }) {
   const [cuentas, setCuentas] = useState([]);
   const [traspasos, setTraspasos] = useState([]);
+  const [marcas, setMarcas] = useState([]);
 
   useEffect(() => {
     api.get('/auth/usuarios')
@@ -302,6 +303,7 @@ function CuentasDirectiva({ version, onTarjeta, onCambio }) {
         .sort((a, b) => CARGOS.findIndex((c) => c.clave === a.cargo_directiva) - CARGOS.findIndex((c) => c.clave === b.cargo_directiva))))
       .catch(() => setCuentas([]));
     api.get('/auth/traspasos').then(setTraspasos).catch(() => setTraspasos([]));
+    api.get('/auth/marcas-directiva').then(setMarcas).catch(() => setMarcas([]));
   }, [version]);
 
   if (!cuentas.length) return null;
@@ -368,11 +370,33 @@ function CuentasDirectiva({ version, onTarjeta, onCambio }) {
             <tbody>
               {traspasos.map((t) => (
                 <tr key={t.id}>
-                  <td data-label="Fecha">{String(t.hecho_en || '').slice(0, 10)}</td>
+                  <td data-label="Fecha">{fechaHoraServidor(t.hecho_en)}</td>
                   <td data-label="Cargo">{t.cargo}</td>
                   <td data-label="Antes">{t.titular_anterior || '—'}</td>
                   <td data-label="Ahora">{t.titular_nuevo}</td>
                   <td data-label="Hecho por">{t.hecho_por_nombre || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+      {marcas.length > 0 && (
+        <details className="cuotas-eliminadas">
+          <summary>Historial de la marca 👔 Directiva ({marcas.length})</summary>
+          <p className="nota-chica">
+            Cada vez que alguien pone o quita la marca «Miembro de la Directiva», queda aquí y se avisa a la
+            Presidencia y a la persona. Si ves a alguien que no es miembro, edítalo y pon «No».
+          </p>
+          <table className="tabla-resp">
+            <thead><tr><th>Fecha</th><th>Persona</th><th>Cambio</th><th>Hecho por</th></tr></thead>
+            <tbody>
+              {marcas.map((m) => (
+                <tr key={m.id}>
+                  <td data-label="Fecha">{fechaHoraServidor(m.hecho_en)}</td>
+                  <td data-label="Persona">{m.nombre}</td>
+                  <td data-label="Cambio">{m.accion === 'marcado' ? '✅ Marcado como miembro' : '➖ Marca quitada'}</td>
+                  <td data-label="Hecho por">{m.hecho_por_nombre || '—'}</td>
                 </tr>
               ))}
             </tbody>
