@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de la Oficina · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  /* Capturas de computadora: la foto va arriba, a todo lo ancho, y la explicación debajo. */
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:1fr;gap:14px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:12px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){ body{font-size:17px;} }
+  @media print{
+    body{background:#fff;font-size:11pt;line-height:1.4;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    /* Al imprimir: foto a la izquierda y explicación a la derecha, para que quepan varios pasos por hoja. */
+    .paso{border-color:#ccc;padding:9px 11px;margin:7px 0;gap:12px;grid-template-columns:104mm 1fr;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    .paso img{width:100%;max-height:none;}
+    ol.marcas li{margin:5px 0;}
+    .paso h3{margin:0 0 4px;}
+    .tip,.ojo{margin-top:8px;padding:7px 12px;font-size:10.5pt;}
+    section.parte{margin-top:16px;}
+    section.parte>h2{break-after:avoid;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+<style>
+  /* Capturas de computadora: en pantallas anchas la foto ocupa más espacio. */
+  @media screen and (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    .pg-cuerpo { max-width: 1260px; }
+    .pg-foto { flex: 0 0 62%; }
+    .pg-texto { font-size: 17px; }
+  }
+</style>
+  <!-- Ícono y nombre al «Agregar a inicio» desde esta página (7-dic-2026). -->
+  <meta name="apple-mobile-web-app-title" content="Lomas Lindas" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía de la Oficina (Administración)</h1><p>Cómo usar la plataforma de Lomas Lindas, paso a paso</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar</a><a href="#panel">2. Panel y menú</a><a href="#propietarios">3. Propietarios</a><a href="#cobros">4. Cuotas y cobros</a><a href="#finanzas">5. Bancos y finanzas</a><a href="#personal">6. Personal</a><a href="#proveedores">7. Proveedores y servicios</a><a href="#portal">8. Portal del propietario</a><a href="#accesos">9. Visitantes y accesos</a><a href="#incidentes">10. Incidentes</a><a href="#reportes">11. Reportes y avisos enviados</a><a href="#elecciones">12. Elecciones</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>; junto a la foto te digo qué hacer en cada uno, en orden.</p>
+    <p>Úsala mejor en la <b>computadora</b>. Empieza por <b>1</b>, <b>3</b> y <b>4</b>.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-oficina/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre la plataforma</h3>
+        <p>En el navegador (Chrome, Edge o Safari) escribe: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>correo</b> (tu usuario).</span></li>
+          <li><b class="m">2</b><span>Escribe tu <b>contraseña</b>. El ojito 👁️ te deja ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+        <div class="tip">«Mantener la sesión iniciada» evita escribir la contraseña cada vez. Desmárcalo si usas una computadora que comparten otras personas.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, la plataforma te pide cambiar la contraseña temporal que te dieron.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe la <b>contraseña temporal</b>.</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b> y repítela en la casilla de abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/02b-telegram.jpg" alt="Vincular Telegram">
+      <div>
+        <h3>📲 Vincula tu Telegram</h3>
+        <p>Se hace <b>una sola vez</b> y sirve para recuperar tu contraseña si se te olvida.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el panel, toca <b>Vincular Telegram</b>. Se abre Telegram con el bot <b>@Asoprololibot</b>: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <div class="tip">Si lo haces desde la computadora, se abre Telegram Web o la aplicación de escritorio. También puedes hacerlo luego desde el celular.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/02c-recuperar.jpg" alt="Recuperar la contraseña">
+      <div>
+        <h3>🔑 Si se te olvida la contraseña</h3>
+        <p>En la pantalla de entrada, toca <b>«¿Olvidaste tu contraseña?»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Recuperar por Telegram</b> y luego <b>Iniciar</b> en el bot. Te llega un botón para <b>crear una contraseña nueva</b> (sirve 1 hora).</span></li>
+        </ol>
+        <div class="ojo">🔒 Nadie de la oficina ni del bot te va a pedir tu contraseña. No la compartas.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="parte" id="panel">
+    <h2><span class="n">2</span> Tu panel y el menú</h2>
+    <div class="paso">
+      <img src="guia-oficina/03-panel.jpg" alt="Panel principal">
+      <div>
+        <h3>El panel principal</h3>
+        <p>Es lo primero que ves al entrar: el estado de la <b>energía</b> (Edesur), las <b>próximas actividades</b> y accesos rápidos.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Menú</b>: todas las pantallas, agrupadas por tema.</span></li>
+          <li><b class="m">2</b><span><b>Campanita 🔔</b>: tus avisos. El número rojo dice cuántos no has leído.</span></li>
+          <li><b class="m">3</b><span>Este botón <b>oculta o muestra</b> el menú para tener más espacio.</span></li>
+        </ol>
+        <div class="tip">⚡ Si hay un corte o un mantenimiento de Edesur, toca <b>Cambiar estado</b> en la tarjeta de energía: los residentes lo ven al momento.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/04-campanita.jpg" alt="Avisos de la campanita">
+      <div>
+        <h3>Tus avisos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca un aviso para abrir la pantalla correspondiente (por ejemplo, una denuncia nueva).</span></li>
+          <li><b class="m">2</b><span><b>Marcar todo como leído</b> limpia el número rojo.</span></li>
+        </ol>
+        <div class="tip">Activa las notificaciones del navegador cuando te lo pida: así te llegan los avisos aunque la plataforma esté cerrada.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/05-menu.jpg" alt="Menú lateral">
+      <div>
+        <h3>Abrir una pantalla</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca el <b>nombre del grupo</b> para abrirlo (todos empiezan cerrados).</span></li>
+          <li><b class="m">2</b><span>Toca la <b>pantalla</b> que quieres ver.</span></li>
+        </ol>
+        <div class="tip">Grupos que más usa la oficina: <b>Propietarios y residentes</b>, <b>Administración y finanzas</b>, <b>Seguridad y accesos</b>, <b>Normativa</b> y <b>Personal</b>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="parte" id="propietarios">
+    <h2><span class="n">3</span> Propietarios</h2>
+    <div class="paso">
+      <img src="guia-oficina/06-propietarios.jpg" alt="Lista de propietarios">
+      <div>
+        <h3>La lista de propietarios</h3>
+        <p>Menú → <b>Propietarios y residentes → Propietarios</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo propietario</b> para registrar uno.</span></li>
+          <li><b class="m">2</b><span><b>Buscar</b> por nombre, propiedad, carnet, documento o correo.</span></li>
+          <li><b class="m">3</b><span><b>Filtros</b>: con deuda o al día, localizables, con teléfono o correo, y el orden.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/07-tarjeta.jpg" alt="Tarjeta del propietario">
+      <div>
+        <h3>Los botones de cada propietario</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Cuenta</b>: abre su <b>estado de cuenta</b>.</span></li>
+          <li><b class="m">2</b><span><b>Enlace</b>: copia el <b>enlace privado</b> de su estado de cuenta, para mandárselo por WhatsApp o correo. Con ese enlace lo ve sin contraseña.</span></li>
+          <li><b class="m">3</b><span><b>Acceso</b>: le crea su cuenta y un <b>enlace de primer acceso</b> para entrar a la app (o <b>Restablecer</b>, si ya tenía).</span></li>
+          <li><b class="m">4</b><span><b>Editar</b>: corrige sus datos.</span></li>
+        </ol>
+        <div class="tip">📞 Toca el teléfono para llamar, o <b>WhatsApp</b> para escribirle.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/07b-ficha.jpg" alt="Ficha del propietario">
+      <div>
+        <h3>Los datos del propietario</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nombre completo</b> (obligatorio), carnet, documento y propiedad (solar o edificado).</span></li>
+          <li><b class="m">2</b><span><b>Móvil (celular)</b>: es el que se usa para WhatsApp y para recuperar su contraseña por Telegram.</span></li>
+        </ol>
+        <p>Más abajo: correo, dirección, si <b>vive fuera</b> del país (entonces se pide un <b>representante autorizado</b>), el contrato de Edesur (NIC) y las <b>fotos del frente</b> de la propiedad. Toca <b>Guardar</b>.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/08-estado-cuenta.jpg" alt="Estado de cuenta del propietario">
+      <div>
+        <h3>El estado de cuenta</h3>
+        <p>Es lo que ve el propietario con el botón <b>Cuenta</b> o con su <b>enlace privado</b>: su saldo, el detalle de las cuotas y las normas y reglamentos publicados.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/09-acceso.jpg" alt="Acceso del propietario">
+      <div>
+        <h3>Darle acceso a la app</h3>
+        <p>Al tocar <b>Acceso</b> y confirmar, sale el <b>enlace de primer acceso</b>. El propietario lo abre, crea su contraseña y entra directamente: <b>no tiene que escribir su usuario ni ninguna clave temporal</b>. Sirve una sola vez y vence en 7 días.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>código QR</b>: si está en la oficina, que lo escanee con la cámara de su celular.</span></li>
+          <li><b class="m">2</b><span><b>WhatsApp</b>: abre el chat con el mensaje y el enlace ya escritos (solo el texto; en el celular, mejor usa <b>📤 Compartir tarjeta</b>, que envía la tarjeta como imagen con el enlace debajo).</span></li>
+          <li><b class="m">3</b><span><b>Copiar mensaje</b>: copia el saludo, el enlace y su usuario, para pegarlo donde quieras.</span></li>
+          <li><b class="m">4</b><span><b>Imprimir tarjeta con QR</b>: una tarjeta con su nombre, el código, los pasos y cómo poner el icono de la app en su celular (Android y iPhone).</span></li>
+        </ol>
+        <p><b>📲 Copiar instrucciones para instalar la app</b> copia un mensaje listo para WhatsApp que explica cómo entrar con el enlace y poner el icono en el celular (Android y iPhone). Pégalo después del enlace.</p>
+        <p><b>🔳 Copiar solo el QR</b> copia únicamente el código, como imagen (para quien lo escaneará desde otra pantalla o impreso). <b>🖼️ Copiar tarjeta (imagen)</b> copia la tarjeta con el QR para pegarla en un chat (por ejemplo, WhatsApp Web); en el celular, <b>📤 Compartir tarjeta (imagen + enlace)</b> la envía a WhatsApp como imagen con el mensaje y el enlace debajo, para que la persona solo lo toque.</p>
+        <p>Más abajo, «¿No le funciona el enlace?» muestra la <b>clave temporal</b> con su botón <b>Copiar</b>, como plan B.</p>
+        <div class="ojo">🔒 Envía el enlace solo a la persona, nunca en un grupo. Si se vence o lo pierde, toca <b>Restablecer</b> y se genera otro (el anterior deja de servir).</div>
+        <div class="tip">🔑 <b>Acceso</b> y <b>Restablecer</b> son para el <b>titular</b> (el dueño de la ficha): nunca tocan la cuenta de su cónyuge, hijos o apoderado. Para ellos, el administrador crea la cuenta en <b>Usuarios</b> con su relación, y al titular le llega un aviso. En <b>Editar</b>, arriba, ves todas las <b>cuentas con acceso</b> a esa propiedad y puedes <b>Quitar acceso</b> a quien ya no deba entrar. Si una tarjeta dice <b>«👥 2 cuentas con acceso»</b>, tócala para verlas.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="parte" id="cobros">
+    <h2><span class="n">4</span> Cuotas y cobros</h2>
+    <div class="paso">
+      <img src="guia-oficina/10-cobrar.jpg" alt="Cuentas por cobrar">
+      <div>
+        <h3>Cuentas por cobrar</h3>
+        <p>Menú → <b>Administración y finanzas → Cuentas por cobrar</b>. Arriba ves el total por cobrar, lo vencido y la <b>antigüedad</b> del saldo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Emitir cuotas del mes</b>: crea la cuota de mantenimiento de todos los propietarios activos.</span></li>
+          <li><b class="m">2</b><span><b>Montos de cuota</b>: cuánto paga un <b>solar</b> y cuánto un <b>edificado</b>.</span></li>
+          <li><b class="m">3</b><span><b>Registrar pago</b> de ese propietario.</span></li>
+          <li><b class="m">4</b><span><b>Recordatorio</b>: le envía por correo un aviso con su saldo.</span></li>
+          <li><b class="m">5</b><span><b>Excel</b> o <b>PDF</b> de la lista.</span></li>
+        </ol>
+        <div class="tip"><b>Marcar vencidas</b> pasa a «vencida» las cuotas cuya fecha ya pasó.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/11-emitir.jpg" alt="Emitir cuotas del mes">
+      <div>
+        <h3>Emitir las cuotas del mes</h3>
+        <p>Se crea una cuota por propietario activo, con el monto según su tipo de propiedad. <b>No se duplica</b>: si ya tiene una con el mismo concepto, se salta.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Revisa el <b>concepto</b> (por ejemplo, «Cuota de mantenimiento diciembre de 2026») y, si quieres, la fecha de vencimiento.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Emitir cuotas</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/12-pago.jpg" alt="Registrar un pago">
+      <div>
+        <h3>Registrar un pago</h3>
+        <p>El abono se aplica solo a la cuota <b>más antigua</b> primero.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Monto</b> que pagó (viene lleno con el saldo total; cámbialo si pagó una parte).</span></li>
+          <li><b class="m">2</b><span><b>Método</b>: efectivo, transferencia, tarjeta o cheque.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Abonar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/13-facturas.jpg" alt="Facturas y cuotas">
+      <div>
+        <h3>Facturas y cuotas una por una</h3>
+        <p>Menú → <b>Administración y finanzas → Facturas y cuotas</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nueva factura</b>: un cobro suelto a un propietario (por ejemplo, una reparación).</span></li>
+          <li><b class="m">2</b><span>Filtra por estado: pendiente, pagada o vencida.</span></li>
+          <li><b class="m">3</b><span><b>Registrar pago</b> de esa factura.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="parte" id="finanzas">
+    <h2><span class="n">5</span> Bancos, gastos y estados financieros</h2>
+    <div class="paso">
+      <img src="guia-oficina/14-bancos.jpg" alt="Cuentas bancarias">
+      <div>
+        <h3>Cuentas bancarias e instrucciones de pago</h3>
+        <p>Menú → <b>Administración y finanzas → Cuentas bancarias</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nueva cuenta</b>: agrega cada cuenta de la asociación. Cada mes anota el <b>saldo de cierre</b> que dice el estado del banco.</span></li>
+          <li><b class="m">2</b><span><b>Instrucciones de pago</b>: lo que ve el propietario en «Cómo pagar tu cuota»: titular, qué hacer para avisar el pago, WhatsApp y correo de la oficina.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar instrucciones</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/15-gasto.jpg" alt="Registrar un gasto">
+      <div>
+        <h3>Registrar un gasto</h3>
+        <p>Menú → <b>Administración y finanzas → Gastos → + Nuevo</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Concepto</b>: qué se pagó.</span></li>
+          <li><b class="m">2</b><span><b>Categoría</b>: mantenimiento, personal, financieros o generales.</span></li>
+          <li><b class="m">3</b><span><b>Monto</b>. Luego la fecha y el proveedor.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/16-panel-financiero.jpg" alt="Panel financiero">
+      <div>
+        <h3>Panel financiero</h3>
+        <p>El resumen del mes: lo que se cobra, lo que entra y lo que se gasta (incluida la nómina), y el resultado. Lo ven también la Presidencia y la Directiva.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/17-estado.jpg" alt="Estado de ingresos y gastos">
+      <div>
+        <h3>Estado de ingresos y gastos</h3>
+        <p>El informe mensual: ingresos por cuotas, gastos por categoría y efectivo en cada banco.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>año</b> y los meses (desde / hasta).</span></li>
+          <li><b class="m">2</b><span><b>Excel</b> para trabajarlo.</span></li>
+          <li><b class="m">3</b><span><b>PDF</b> para presentarlo a la Directiva o a la asamblea.</span></li>
+        </ol>
+        <div class="tip">Si sale vacío, faltan los pagos de cuotas, los gastos o los saldos de los bancos de esos meses.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📦 Activos</h3>
+        <p>Menú → <b>Administración y finanzas → Activos</b>: el inventario de la asociación (equipos, vehículos, mobiliario) con su valor y la depreciación. Exporta el reporte en Excel o PDF.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="parte" id="personal">
+    <h2><span class="n">6</span> Personal</h2>
+    <div class="paso">
+      <img src="guia-oficina/18-empleados.jpg" alt="Empleados">
+      <div>
+        <h3>Empleados de la asociación</h3>
+        <p>Menú → <b>Personal → Empleados</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b> para registrar a una persona: puesto, departamento, teléfono, salario, contrato, banco y contacto de emergencia.</span></li>
+          <li><b class="m">2</b><span><b>Ficha</b>: todos sus datos, los activos que tiene asignados y el <b>cálculo de prestaciones</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Salarios, cédulas y cuentas bancarias son <b>datos privados</b>. No los copies a grupos ni los dejes en pantalla a la vista.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/19-nomina.jpg" alt="Nómina">
+      <div>
+        <h3>Nómina</h3>
+        <p>Menú → <b>Personal → Nómina</b>. Calcula la nómina del período con las deducciones de ley (<b>AFP, SFS e ISR</b>) y el descuento de los préstamos.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige la <b>periodicidad</b> (mensual, quincenal o semanal) y el período.</span></li>
+          <li><b class="m">2</b><span><b>Tasas de ley</b>: revisa los porcentajes cuando cambien.</span></li>
+        </ol>
+        <p>Luego toca <b>Descontar préstamos del período</b>, imprime el <b>Volante</b> de cada empleado y exporta en Excel o PDF.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/20-prestamo.jpg" alt="Nuevo préstamo">
+      <div>
+        <h3>Préstamos a empleados</h3>
+        <p>Menú → <b>Personal → Préstamos a empleados → + Nuevo préstamo</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>empleado</b>.</span></li>
+          <li><b class="m">2</b><span>Escribe el <b>monto</b> y la <b>cuota por período</b>. La cuota se descuenta sola en la nómina.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Registrar préstamo</b>.</span></li>
+        </ol>
+        <div class="tip"><b>Historial</b> muestra cada descuento hecho y el saldo que falta.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/21-accion.jpg" alt="Acción de personal">
+      <div>
+        <h3>Acciones de personal</h3>
+        <p>Vacaciones, permisos, licencias, amonestaciones y reconocimientos. Menú → <b>Personal → Acciones de personal → + Nuevo</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>empleado</b>.</span></li>
+          <li><b class="m">2</b><span>El <b>tipo de acción</b>, las fechas y el motivo (lo puedes dictar con 🎤).</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/22-turnos.jpg" alt="Turnos">
+      <div>
+        <h3>Turnos de seguridad</h3>
+        <p>Menú → <b>Personal → Turnos</b>. Los turnos (día y noche) se crean solos con la <b>rotación</b> de cada persona. Normalmente los maneja el <b>supervisor</b>; la oficina también puede.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Calendario</b>: quién trabaja cada día y cada noche. Al lado, <b>Rotaciones</b> para cargar o cambiar la rotación de una persona.</span></li>
+          <li><b class="m">2</b><span><b>Historial</b>: cada cambio, con la razón y quién lo hizo.</span></li>
+          <li><b class="m">3</b><span>Cambia de semana.</span></li>
+        </ol>
+        <div class="ojo">🕒 Los patrulleros y jefes de garita solo pueden usar la app <b>durante su turno</b> (desde 30 min antes hasta 1 h después). Si alguien trabaja un día extra, hay que agregarlo en Turnos para que pueda entrar.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="parte" id="proveedores">
+    <h2><span class="n">7</span> Proveedores de servicios y servicios de la asociación</h2>
+    <div class="paso">
+      <img src="guia-oficina/23-proveedores.jpg" alt="Proveedores de servicios">
+      <div>
+        <h3>El directorio de proveedores</h3>
+        <p>Menú → <b>Propietarios y residentes → Proveedores de servicios</b>. Son los plomeros, electricistas, técnicos y demás que la oficina recomienda a los residentes. Los residentes los <b>califican</b> después de cada servicio.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo proveedor</b>.</span></li>
+          <li><b class="m">2</b><span><b>Ordenar</b>: primero los que requieren atención (calificaciones bajas).</span></li>
+          <li><b class="m">3</b><span>Cada proveedor con su estado, teléfonos, estrellas y criterios: puntualidad, calidad, precio y limpieza.</span></li>
+          <li><b class="m">4</b><span><b>Ver comentarios</b> de los residentes.</span></li>
+        </ol>
+        <div class="tip">Cuando llega una calificación de <b>1 o 2 estrellas</b>, la oficina, la Directiva y la Presidencia reciben un aviso.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/24-proveedor-nuevo.jpg" alt="Nuevo proveedor">
+      <div>
+        <h3>Agregar un proveedor</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Empresa o nombre del técnico</b> y la persona de contacto.</span></li>
+          <li><b class="m">2</b><span><b>Teléfono</b> y <b>WhatsApp</b> (al menos uno).</span></li>
+          <li><b class="m">3</b><span>Marca los <b>servicios que ofrece</b>. Debajo: descripción (la ven los residentes), horario, estado y notas internas.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="tip">Estados: <b>Aprobado</b> (lo ven los residentes), <b>En evaluación</b> y <b>Suspendido</b> (no lo ven). Las <b>notas internas</b> solo las ven la oficina, la Directiva y la Presidencia.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/25-servicios.jpg" alt="Servicios de la asociación">
+      <div>
+        <h3>Servicios que paga la asociación</h3>
+        <p>Menú → <b>Administración y finanzas → Servicios de la asociación</b>: luz, agua, internet, teléfono… La oficina recibe un aviso <b>3 días antes</b> y el <b>día de pago</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Cuando lo pagues, toca <b>Marcar pagado</b>: ese mes no llegan más avisos.</span></li>
+          <li><b class="m">2</b><span><b>+ Agregar servicio</b>: empresa, contrato, día de pago y monto aproximado.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="parte" id="portal">
+    <h2><span class="n">8</span> Lo que ven los propietarios: normas, contactos, avisos y agenda</h2>
+    <div class="paso">
+      <img src="guia-oficina/26-documentos.jpg" alt="Normas y reglamentos">
+      <div>
+        <h3>Normas, reglamentos y contenido del portal</h3>
+        <p>Menú → <b>Normativa → Normas y reglamentos</b>. Lo que publiques aquí lo ve el propietario en su app: estatutos, reglamentos, resoluciones y actas. También las secciones <b>Historia</b>, <b>Actividades</b> y <b>Contactos de interés</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b> documento.</span></li>
+          <li><b class="m">2</b><span>Filtra por <b>categoría</b>.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/27-documento-nuevo.jpg" alt="Nuevo documento">
+      <div>
+        <h3>Publicar un documento</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>título</b>.</span></li>
+          <li><b class="m">2</b><span>La <b>categoría</b>. Para el directorio de teléfonos usa <b>Contactos de interés</b>.</span></li>
+          <li><b class="m">3</b><span>Sube el <b>PDF o la imagen</b> (hasta 15 MB), o escribe el texto más abajo.</span></li>
+        </ol>
+        <p>Al final elige el <b>Estado</b>: <b>Publicado</b> (lo ven los propietarios) o borrador. Toca <b>Guardar</b>.</p>
+        <div class="tip">📞 Los teléfonos que escribas en los contactos (809…, 911, *462) se vuelven <b>enlaces para llamar</b> en el celular del propietario.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/28-avisos.jpg" alt="Avisos de seguridad">
+      <div>
+        <h3>Avisos de seguridad</h3>
+        <p>Menú → <b>Seguridad y accesos → Avisos de seguridad</b>. Les llegan a todos los propietarios e inquilinos, a la campanita y al celular.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>📢 Publicar aviso</b>.</span></li>
+          <li><b class="m">2</b><span><b>Retirar aviso</b> cuando ya no haga falta.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/29-aviso-nuevo.jpg" alt="Nuevo aviso de seguridad">
+      <div>
+        <h3>Escribir el aviso</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>nivel</b>: informativo, precaución o urgente.</span></li>
+          <li><b class="m">2</b><span>El <b>título</b>, corto y claro.</span></li>
+          <li><b class="m">3</b><span>El <b>mensaje</b>: qué pasa y qué deben hacer (lo puedes dictar con 🎤).</span></li>
+          <li><b class="m">4</b><span>Toca <b>Publicar a los residentes</b>.</span></li>
+        </ol>
+        <div class="ojo">⚠️ Es un aviso general: <b>no pongas nombres de vecinos</b>.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/30-actividad.jpg" alt="Nueva actividad">
+      <div>
+        <h3>Programar una actividad</h3>
+        <p>Menú → <b>General → Agenda de actividades → + Nueva actividad</b>: misas, asambleas, jornadas de limpieza, caminatas…</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>título</b>.</span></li>
+          <li><b class="m">2</b><span>El <b>tipo</b> de actividad.</span></li>
+          <li><b class="m">3</b><span>La <b>fecha</b>, la hora, el lugar y los detalles.</span></li>
+          <li><b class="m">4</b><span>Toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="tip">Al guardarla, los residentes y el equipo de seguridad reciben un aviso, y otro recordatorio <b>un día antes</b> y el mismo día.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="parte" id="accesos">
+    <h2><span class="n">9</span> Visitantes, empleados de propietarios y accesos</h2>
+    <div class="paso">
+      <img src="guia-oficina/31-visitantes.jpg" alt="Visitantes">
+      <div>
+        <h3>Visitantes frecuentes</h3>
+        <p>Menú → <b>Propietarios y residentes → Visitantes</b>: familiares, invitados y proveedores de cada propietario. Cada uno tiene su <b>credencial con código QR</b> para el portón.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b> visitante.</span></li>
+          <li><b class="m">2</b><span><b>Credencial</b>: ver, enviar o imprimir su código QR.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/32-credencial.jpg" alt="Credencial con código QR">
+      <div>
+        <h3>La credencial</h3>
+        <p>Envíala por <b>correo</b> o <b>WhatsApp</b>, o toca <b>Imprimir credencial</b>. En el portón, la garita escanea el código.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/33-empleados-propietario.jpg" alt="Empleados de propietarios">
+      <div>
+        <h3>Empleados de los propietarios</h3>
+        <p>Menú → <b>Propietarios y residentes → Empleados de propietarios</b>: la empleada doméstica, el jardinero, el cuidador o el chofer de cada casa.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b>: nombre, puesto, propietario, documento, teléfono y foto.</span></li>
+          <li><b class="m">2</b><span><b>Ver credencial</b>: su carné con código QR.</span></li>
+        </ol>
+        <p>Abajo, <b>Accesos recientes</b> muestra las entradas y salidas registradas en el portón.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/34-control-acceso.jpg" alt="Control de acceso">
+      <div>
+        <h3>Control de acceso (portón)</h3>
+        <p>Menú → <b>Seguridad y accesos → Control de acceso (QR)</b>. Aquí se configura cómo se abre la barrera del portón y se ve la <b>bitácora de accesos</b>.</p>
+        <div class="ojo">⚙️ Los datos de la barrera (relé, tiempos) son técnicos: cámbialos solo con el técnico del portón.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="parte" id="incidentes">
+    <h2><span class="n">10</span> Incidentes y denuncias</h2>
+    <div class="paso">
+      <img src="guia-oficina/35-incidentes.jpg" alt="Incidentes y denuncias">
+      <div>
+        <h3>La bitácora de incidentes</h3>
+        <p>Menú → <b>Seguridad y accesos → Incidentes y denuncias</b>. Aquí ves lo que reporta seguridad y las <b>denuncias de los residentes</b> (📣).</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Reportar incidente</b>.</span></li>
+          <li><b class="m">2</b><span>Filtra por <b>estado</b> y <b>gravedad</b>.</span></li>
+          <li><b class="m">3</b><span><b>Solo denuncias de residentes</b>.</span></li>
+        </ol>
+        <p>Toca <b>Editar</b> en una denuncia para escribir la <b>nota interna</b> (el residente no la ve), la <b>respuesta al residente</b> y cambiar el estado. Al guardar, al propietario le llega la respuesta.</p>
+        <div class="ojo">🤫 El nombre de quien denuncia es <b>reservado</b>: solo lo ven la oficina y seguridad.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/36-tipos.jpg" alt="Tipos de incidencia">
+      <div>
+        <h3>Tipos de incidencia</h3>
+        <p>Menú → <b>Seguridad y accesos → Tipos de incidencia</b>: la lista de tipos que aparece al reportar.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>+ Nuevo</b> tipo.</span></li>
+          <li><b class="m">2</b><span><b>Editar</b> o desactivar uno que ya no se use.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="parte" id="reportes">
+    <h2><span class="n">11</span> Reportes y avisos enviados</h2>
+    <div class="paso">
+      <img src="guia-oficina/37-reportes.jpg" alt="Reportes">
+      <div>
+        <h3>Reportes</h3>
+        <p>Menú → <b>Administración y finanzas → Reportes</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el reporte: financiero, <b>estado de cuenta de propietarios</b>, visitas o bitácora de incidentes. Algunos piden las fechas.</span></li>
+          <li><b class="m">2</b><span><b>Exportar Excel</b>.</span></li>
+          <li><b class="m">3</b><span><b>Exportar PDF</b>.</span></li>
+        </ol>
+        <div class="tip">En pantalla puedes tocar el teléfono de cada propietario para llamarle o escribirle por WhatsApp.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-oficina/38-notificaciones.jpg" alt="Notificaciones">
+      <div>
+        <h3>Avisos enviados a los propietarios</h3>
+        <p>Menú → <b>Seguridad y accesos → Notificaciones</b>: cada correo enviado a un propietario (visitas, recordatorios de cuotas, incidentes) y su estado.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Reenviar</b> uno que quedó pendiente o falló.</span></li>
+        </ol>
+        <div class="tip">Arriba están el <b>correo saliente</b> y el <b>bot de Telegram</b>. Esa configuración la hace el administrador (ver la Guía del Administrador).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="parte" id="elecciones">
+    <h2><span class="n">12</span> Elecciones de la Directiva y otras pantallas</h2>
+    <div class="paso">
+      <img src="guia-oficina/39-elecciones.jpg" alt="Elecciones">
+      <div>
+        <h3>Elecciones de la Directiva</h3>
+        <p>Menú → <b>Gobernanza → Elecciones de la Directiva</b>. Los propietarios votan desde su app; el voto es <b>secreto</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Nueva elección</b>: título y período.</span></li>
+          <li><b class="m">2</b><span><b>Gestionar</b>: agrega las <b>planchas</b>, toca <b>Abrir votación</b> y, al terminar, <b>Cerrar elección</b> para ver el resultado.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>Otras pantallas de la oficina</h3>
+        <ul>
+          <li><b>Directiva</b> (General): los miembros actuales y la galería de presidentes.</li>
+          <li><b>Viajes al vertedero</b> (Seguridad y accesos): cada salida del camión de basura.</li>
+          <li><b>Mapa en tiempo real, Vehículos y Geocercas</b> (Flota y GPS): dónde está la patrulla y las zonas del residencial.</li>
+          <li><b>Capacitación</b>: estas guías y los cursos para el personal y los propietarios.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>📅 <b>Cada mes:</b> emite las cuotas, registra los pagos, los gastos y el saldo de cierre de cada banco.</li>
+      <li>🔑 <b>El enlace de primer acceso se envía solo a la persona</b> (chat privado, QR o tarjeta), nunca en un grupo.</li>
+      <li>🔒 <b>Datos privados</b> (cédulas, salarios, cuentas, teléfonos): no los copies ni los compartas fuera de la plataforma.</li>
+      <li>🤫 Nunca digas quién hizo una denuncia.</li>
+      <li>📢 En los avisos generales, <b>no pongas nombres de vecinos</b>.</li>
+      <li>🔔 Activa las notificaciones para enterarte de denuncias y calificaciones bajas.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía de la Oficina · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>
