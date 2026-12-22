@@ -108,6 +108,7 @@ seed-arbolito-nombre-2026.js
 seed-arbolito-foto-vinculo.js
 seed-rotaciones-patrulleros.js
 seed-calles-borrador.js
+seed-grupos-21-dic-2026.js
 "
 
 for SEED in $SEEDS; do
