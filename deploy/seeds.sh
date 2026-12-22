@@ -110,6 +110,7 @@ seed-rotaciones-patrulleros.js
 seed-calles-borrador.js
 seed-grupos-21-dic-2026.js
 seed-aviso-basura-detenida-2026-12.js
+seed-aviso-chapeo-lorie-2026-12.js
 "
 
 for SEED in $SEEDS; do
