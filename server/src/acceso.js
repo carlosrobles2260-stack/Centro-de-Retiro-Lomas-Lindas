@@ -361,25 +361,34 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 // accesos) y registro de la garita (tabla visitas).
 // → { ok, porton, garita, acompanantes } o null si no estaba dentro.
 // `fechaMs` (opcional): hora REAL en que salió (ver horaReal.js); sin ella, ahora.
-export async function registrarSalidaManual(visitanteId, usuarioId = null, fechaMs = null) {
+// `opciones.barrera`: cómo se marcó ('manual' a mano; 'auto24' la salida
+// automática a las 24 h, ver salidaAutomatica.js); `opciones.nota` queda en la
+// visita de la garita.
+export async function registrarSalidaManual(visitanteId, usuarioId = null, fechaMs = null, opciones = {}) {
+  const barrera = opciones.barrera || 'manual';
   const id = Number(visitanteId);
   const porton = await estaDentro('visitante', id);
   const quedan = await saldoAcompanantes(id);
-  const garita = await db.all("SELECT id FROM visitas WHERE visitante_id = ? AND estado = 'dentro'", [id]);
+  const garita = await db.all("SELECT id, notas FROM visitas WHERE visitante_id = ? AND estado = 'dentro'", [id]);
   if (!porton && !quedan && !garita.length) return null;
   const t = fechaMs || Date.now();
   if (porton) {
     await db.run(
       `INSERT INTO accesos (tipo_sujeto, sujeto_id, codigo, direccion, barrera, registrado_por, acompanantes, fecha)
-       SELECT 'visitante', id, codigo, 'salida', 'manual', ?, ?, ? FROM visitantes WHERE id = ?`,
-      [usuarioId, quedan, fechaAccesos(t), id]
+       SELECT 'visitante', id, codigo, 'salida', ?, ?, ?, ? FROM visitantes WHERE id = ?`,
+      [barrera, usuarioId, quedan, fechaAccesos(t), id]
     );
   } else if (quedan) {
     // Él ya había salido; solo quedaban sus acompañantes.
-    await db.run("INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, registrado_por, fecha) VALUES ('acompanantes', ?, 'salida', ?, ?, ?)", [id, quedan, usuarioId, fechaAccesos(t)]);
+    await db.run("INSERT INTO accesos (tipo_sujeto, sujeto_id, direccion, acompanantes, barrera, registrado_por, fecha) VALUES ('acompanantes', ?, 'salida', ?, ?, ?, ?)", [id, quedan, barrera === 'manual' ? null : barrera, usuarioId, fechaAccesos(t)]);
   }
   for (const v of garita) {
-    await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [new Date(t).toISOString(), v.id]);
+    if (opciones.nota) {
+      const notas = v.notas ? `${v.notas} · ${opciones.nota}` : opciones.nota;
+      await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ?, notas = ? WHERE id = ?", [new Date(t).toISOString(), notas, v.id]);
+    } else {
+      await db.run("UPDATE visitas SET estado = 'finalizada', fecha_salida = ? WHERE id = ?", [new Date(t).toISOString(), v.id]);
+    }
   }
   return { ok: true, porton, garita: garita.length, acompanantes: quedan };
 }

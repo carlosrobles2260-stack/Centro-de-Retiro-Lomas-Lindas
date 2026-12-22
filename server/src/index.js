@@ -392,6 +392,8 @@ app.listen(PORT, () => {
   import('./cuotasAuto.js').then((m) => m.iniciarCuotasAutomaticas()).catch((e) => console.warn('No se pudo iniciar la cuota automática:', e.message));
   import('./denunciasEscala.js').then((m) => m.iniciarEscalaDenuncias()).catch((e) => console.warn('No se pudo iniciar el aviso de denuncias sin atender:', e.message));
   import('./alertas.js').then((m) => m.iniciarAlertasAutomaticas()).catch((e) => console.warn('No se pudieron iniciar las alertas:', e.message));
+  // Invitados que llevan 24 h «dentro» sin salida registrada: salida automática (cada 10 min).
+  import('./salidaAutomatica.js').then((m) => m.iniciarSalidaAutomatica()).catch((e) => console.warn('No se pudo iniciar la salida automática de invitados:', e.message));
   // Inicia la sincronización periódica con el proveedor de GPS (si está activada).
   import('./gpsSync.js')
     .then((m) => m.iniciarSincronizacionAutomatica())
