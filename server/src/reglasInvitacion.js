@@ -24,11 +24,27 @@ export function revisarEntradaManual(v, hoy = hoyRD()) {
     return 'Esta invitación todavía no se ha abierto: el invitado no ha escrito su nombre. Pídele que abra el enlace que le envió el propietario y complete sus datos; después escanea su QR.';
   }
   const dia = v.fecha_visita ? String(v.fecha_visita).slice(0, 10) : null;
-  if (v.tipo === 'invitado' && dia && dia !== hoy) {
-    return `La invitación de ${v.nombre} es para el ${fechaLarga(dia)}, no para hoy. ` +
+  if (v.tipo === 'invitado' && dia && !valeElDia(v, hoy)) {
+    const fin = ultimoDiaVisita(v);
+    const cuando = fin !== dia ? `del ${fechaLarga(dia)} al ${fechaLarga(fin)}` : `para el ${fechaLarga(dia)}`;
+    return `La invitación de ${v.nombre} es ${cuando}, no para hoy. ` +
       'Llama al propietario: él puede cambiar el día desde su cuenta (Invitados › «Cambiar día»). Después búscalo aquí otra vez o escanea su QR.';
   }
   return null;
+}
+
+// Último día de la invitación (aaaa-mm-dd): «fecha_hasta» si se queda varios
+// días; si no, el día de la visita. null = invitación vieja sin día fijo.
+export function ultimoDiaVisita(v) {
+  const d = v?.fecha_visita ? String(v.fecha_visita).slice(0, 10) : null;
+  const h = v?.fecha_hasta ? String(v.fecha_hasta).slice(0, 10) : null;
+  return d && h && h > d ? h : d;
+}
+// ¿La invitación vale ese día? (del día de la visita al último día).
+export function valeElDia(v, dia = hoyRD()) {
+  const d = v?.fecha_visita ? String(v.fecha_visita).slice(0, 10) : null;
+  if (!d) return true;
+  return dia >= d && dia <= ultimoDiaVisita(v);
 }
 
 // ── Nadie se registra dos veces ─────────────────────────────────────────────
@@ -92,5 +108,24 @@ export function revisarFechaVisita(valor) {
   if (f < hoy) return { error: 'Ese día ya pasó. Elige «Hoy» o un día que venga.' };
   const limite = new Date(Date.parse(`${hoy}T12:00:00Z`) + MAX_DIAS_ANTES * 864e5).toISOString().slice(0, 10);
   if (f > limite) return { error: `Solo se puede invitar con hasta ${MAX_DIAS_ANTES} días de anticipación. Elige un día más cercano; después puedes cambiarlo con «Cambiar día».` };
+  return { valor: f };
+}
+
+// Hasta qué día se queda (invitado de varios días, p. ej. un fin de semana).
+// Vacío o el mismo día de la visita: un solo día (null).
+export const MAX_DIAS_ESTADIA = 15;
+export function revisarFechaHasta(valor, desde) {
+  if (valor === undefined || valor === null || valor === '') return { valor: null };
+  const f = String(valor).slice(0, 10);
+  const d = new Date(`${f}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== f) {
+    return { error: 'No se entendió hasta qué día se queda. Elige el día en el calendario o deja «Solo ese día».' };
+  }
+  if (f < desde) return { error: 'El día en que se va no puede ser antes del día en que llega. Elige el mismo día o uno después.' };
+  if (f === desde) return { valor: null };
+  const limite = new Date(Date.parse(`${desde}T12:00:00Z`) + (MAX_DIAS_ESTADIA - 1) * 864e5).toISOString().slice(0, 10);
+  if (f > limite) {
+    return { error: `Una invitación puede durar hasta ${MAX_DIAS_ESTADIA} días. ¿Se queda más? Invítalo por ${MAX_DIAS_ESTADIA} días y, cuando le falte poco, toca «Cambiar día» para alargarla.` };
+  }
   return { valor: f };
 }

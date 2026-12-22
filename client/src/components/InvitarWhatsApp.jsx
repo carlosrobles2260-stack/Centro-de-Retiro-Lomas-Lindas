@@ -10,7 +10,7 @@ import { useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { enviarPorWhatsApp, esAndroid } from '../lib/compartir.js';
 import { MAX_ACOMPANANTES, acotarAcompanantes, AVISO_MAXIMO } from '../lib/limites.js';
-import { ElegirDia, fechaLarga, hoyRD } from './DiaVisita.jsx';
+import { ElegirDia, hoyRD, textoDias } from './DiaVisita.jsx';
 
 export const credencialUrl = (codigo) => `${window.location.origin}/credencial/${codigo}`;
 
@@ -18,10 +18,10 @@ export const credencialUrl = (codigo) => `${window.location.origin}/credencial/$
 export const COMO_GUARDAR = 'Hazle una captura de pantalla al código y muéstrala en la garita con tu cédula: así entras aunque no tengas internet.';
 
 // Texto del mensaje de WhatsApp para una invitación sin nombre.
-export function mensajeInvitacion(codigo, acompanantes = 0, fecha = null) {
+export function mensajeInvitacion(codigo, acompanantes = 0, fecha = null, hasta = null) {
   const n = Number(acompanantes) || 0;
   const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
-  const dia = fecha ? ` el ${fechaLarga(fecha)}` : '';
+  const dia = fecha ? ` ${textoDias(fecha, hasta)}` : '';
   return `Hola 👋, te invito al Centro de Retiro Lomas Lindas${dia}.${con} Abre este enlace, escribe tu nombre, tu cédula y la placa del vehículo (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar. ${COMO_GUARDAR} ${credencialUrl(codigo)}`;
 }
 
@@ -31,6 +31,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   const [personas, setPersonas] = useState(0);
   const [para, setPara] = useState(''); // a quién se la manda (solo lo ve el propietario)
   const [dia, setDia] = useState(hoyRD);
+  const [hasta, setHasta] = useState(''); // último día, si se queda varios días
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(null); // { codigo, acompanantes }
   const [resultado, setResultado] = useState(null); // cómo terminó el envío (ver enviarPorWhatsApp)
@@ -38,14 +39,14 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
 
   async function mandar(datos) {
     setResultado(null);
-    setResultado(await enviarPorWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes, datos.fecha), { alVolver: alCrear }));
+    setResultado(await enviarPorWhatsApp(mensajeInvitacion(datos.codigo, datos.acompanantes, datos.fecha, datos.hasta), { alVolver: alCrear }));
   }
 
   async function enviar() {
     setEnviando(true); setError(null);
     try {
-      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas, fecha_visita: dia, para_quien: para });
-      const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0, fecha: r.fecha_visita || dia };
+      const r = await api.post('/mi-cuenta/invitados', { por_whatsapp: true, acompanantes: personas, fecha_visita: dia, fecha_hasta: hasta, para_quien: para });
+      const datos = { codigo: r.codigo, acompanantes: r.acompanantes || 0, fecha: r.fecha_visita || dia, hasta: r.fecha_hasta || null };
       setListo(datos);
       alCrear?.();
       setEnviando(false);
@@ -55,7 +56,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   }
 
   const panel = useRef(null);
-  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setPara(''); setDia(hoyRD()); setAbierto(false); setError(null); }
+  function reiniciar() { setListo(null); setResultado(null); setPersonas(0); setPara(''); setDia(hoyRD()); setHasta(''); setAbierto(false); setError(null); }
   // «Invitar a otra persona»: vuelve al formulario abierto (mismo día), listo
   // para tocar «Enviar por WhatsApp»; antes se cerraba y había que empezar de cero.
   function otraPersona() {
@@ -100,7 +101,7 @@ export default function InvitarWhatsApp({ alCrear, verInvitados }) {
   return (
     <div className="card inv-wa-panel" ref={panel}>
       <p className="inv-wa-tit">📲 Invitar por WhatsApp</p>
-      <ElegirDia valor={dia} onChange={setDia} />
+      <ElegirDia valor={dia} onChange={setDia} hasta={hasta} onHasta={setHasta} />
       {/* Así sabe a quién llamar si el invitado no completa sus datos. */}
       <label className="inv-wa-texto inv-wa-para" htmlFor="inv-wa-para">¿A quién se la mandas? <small>(opcional · solo tú lo ves)</small></label>
       <input id="inv-wa-para" className="inv-wa-para-input" value={para} maxLength={60} autoComplete="off"

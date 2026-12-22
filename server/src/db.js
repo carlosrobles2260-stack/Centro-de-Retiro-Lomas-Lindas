@@ -1089,6 +1089,12 @@ if (!(await tieneColumna('visitantes', 'abierto_en'))) {
 if (!(await tieneColumna('visitantes', 'fecha_visita'))) {
   await db.exec('ALTER TABLE visitantes ADD COLUMN fecha_visita TEXT');
 }
+// Último día de la visita (aaaa-mm-dd) si el invitado se queda varios días
+// (p. ej., un fin de semana). Vacío: solo fecha_visita. La invitación vence al
+// terminar ese día (ver salidaAutomatica.js).
+if (!(await tieneColumna('visitantes', 'fecha_hasta'))) {
+  await db.exec('ALTER TABLE visitantes ADD COLUMN fecha_hasta TEXT');
+}
 // Las sesiones iniciadas antes de esta fecha dejan de valer (traspaso de cargo).
 if (!(await tieneColumna('usuarios', 'sesiones_desde'))) {
   await db.exec('ALTER TABLE usuarios ADD COLUMN sesiones_desde TEXT');

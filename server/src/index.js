@@ -131,7 +131,10 @@ app.get('/credencial/:codigo', async (req, res) => {
     if (!v.es_empleado && v.tipo === 'invitado') {
       const hoy = hoyRD();
       const dia = v.fecha_visita ? String(v.fecha_visita).slice(0, 10) : hoy;
-      pase = { modo: 'dia', dia, vencida: dia < hoy, qr: dia < hoy ? null : await generarQrDataUrl(textoPaseDia(v.codigo, dia)) };
+      // Varios días (fin de semana): el QR de su primer día vale hasta el último.
+      const hasta = v.fecha_hasta && String(v.fecha_hasta).slice(0, 10) > dia ? String(v.fecha_hasta).slice(0, 10) : null;
+      const vencida = (hasta || dia) < hoy;
+      pase = { modo: 'dia', dia, hasta, vencida, qr: vencida ? null : await generarQrDataUrl(textoPaseDia(v.codigo, dia)) };
     } else {
       pase = { modo: 'offline', ...datosPaseOffline(v.es_empleado ? 'empleado' : 'visitante', v.codigo) };
     }

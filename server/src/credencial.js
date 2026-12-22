@@ -123,7 +123,7 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
     return `${cabeza}  <div class="invitado">📲 ¡Estás invitado!</div>
   <div class="nombre">${escape(v.nombre)}</div>
   ${v.propietario_nombre ? `<div class="dato">Te invita: <strong>${escape(v.propietario_nombre)}</strong></div>` : ''}
-  ${pase?.dia ? `<div class="dato" style="margin-top:4px">📅 Para el ${escape(fechaLarga(pase.dia))}</div>` : ''}
+  ${pase?.dia ? `<div class="dato" style="margin-top:4px">📅 ${pase.hasta ? `Del ${escape(fechaLarga(pase.dia))} al ${escape(fechaLarga(pase.hasta))}` : `Para el ${escape(fechaLarga(pase.dia))}`}</div>` : ''}
   ${Number(v.acompanantes) > 0 ? `<div class="dato" style="margin-top:6px;font-weight:700;color:#1f2a24">👥 Puedes venir con ${Number(v.acompanantes)} acompañante${Number(v.acompanantes) === 1 ? '' : 's'}</div>` : ''}
   <div class="paso">Falta un paso: escribe ${datos.puede_cedula && datos.puede_placa ? 'tu cédula y la placa del vehículo' : datos.puede_cedula ? 'tu cédula' : 'la placa del vehículo'} y toca «Guardar». Después aparece tu código para entrar.</div>
   <div class="vencida" style="font-size:13px">🚫 Esta pantalla todavía <u>no tiene código</u>: una foto o captura de ella no sirve en la garita.</div>
@@ -144,9 +144,10 @@ export function paginaCredencialHTML(v, { datos = null, pase = null } = {}) {
   // Invitado: QR fijo de su día.
   if (pase?.modo === 'dia') {
     const dia = fechaLarga(pase.dia);
+    const cuando = pase.hasta ? `del ${escape(dia)} al ${escape(fechaLarga(pase.hasta))}` : `el ${escape(dia)}`;
     const qr = pase.vencida
-      ? `<div class="vencida">📅 Esta invitación era para el ${escape(dia)} y ya pasó.<br />Pide a quien te invitó que cambie el día en su portal y te reenvíe este enlace.</div>`
-      : `<div class="dia">📅 Válido solo el ${escape(dia)}<small>Para entrar ese día</small></div>
+      ? `<div class="vencida">📅 Esta invitación era ${pase.hasta ? cuando : `para ${cuando}`} y ya pasó.<br />Pide a quien te invitó que cambie el día en su portal y te reenvíe este enlace.</div>`
+      : `<div class="dia">📅 ${pase.hasta ? `Válido ${cuando}` : `Válido solo ${cuando}`}<small>${pase.hasta ? 'Sirve para entrar y salir esos días' : 'Para entrar ese día'}</small></div>
   <div class="qrbox"><img class="qr" src="${pase.qr}" alt="Código QR de tu invitación" /></div>
   <div class="captura">📸 Hazle una <u>captura de pantalla</u> a este código: así entras aunque no tengas internet en la garita.</div>
   <a class="guardar-qr" href="${pase.qr}" download="pase-lomas-lindas-${escape(pase.dia)}.png">⬇️ Guardar el QR en mis fotos</a>`;

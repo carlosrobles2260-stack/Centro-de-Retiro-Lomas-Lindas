@@ -253,7 +253,11 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 
   // Si entró por el registro manual de la garita, escanear ahora es su SALIDA.
   const garitaDentro = pase.tipo === 'visitante' ? await visitasGaritaDentro(sujeto.id) : [];
-  const dentro = (await estaDentro(pase.tipo, sujeto.id)) || garitaDentro.length > 0;
+  let dentro = (await estaDentro(pase.tipo, sujeto.id)) || garitaDentro.length > 0;
+  // El sistema ya le marcó la salida al vencer su invitación, pero se está
+  // yendo ahora por el carril de salida: es su SALIDA (la confirma), no una
+  // entrada nueva. Ver salidaAutomatica.js.
+  if (!dentro && pase.tipo === 'visitante' && punto === 'salida' && await salidaAutomaticaReciente(sujeto.id)) dentro = true;
   // Pase fijo del invitado (captura o papel): vale solo su día y para entrar
   // una vez. Para SALIR siempre vale, aunque ya sea otro día.
   if (pase.dia) revisarPaseDia(pase, sujeto, dentro, punto);
@@ -361,8 +365,8 @@ export async function registrarAcceso(token, registradoPor = null, punto = null,
 // accesos) y registro de la garita (tabla visitas).
 // → { ok, porton, garita, acompanantes } o null si no estaba dentro.
 // `fechaMs` (opcional): hora REAL en que salió (ver horaReal.js); sin ella, ahora.
-// `opciones.barrera`: cómo se marcó ('manual' a mano; 'auto24' la salida
-// automática a las 24 h, ver salidaAutomatica.js); `opciones.nota` queda en la
+// `opciones.barrera`: cómo se marcó ('manual' a mano; 'auto' la salida
+// automática al vencer la invitación, ver salidaAutomatica.js); `opciones.nota` queda en la
 // visita de la garita.
 export async function registrarSalidaManual(visitanteId, usuarioId = null, fechaMs = null, opciones = {}) {
   const barrera = opciones.barrera || 'manual';
@@ -393,6 +397,18 @@ export async function registrarSalidaManual(visitanteId, usuarioId = null, fecha
   return { ok: true, porton, garita: garita.length, acompanantes: quedan };
 }
 
+// Salidas que marca el sistema (no la garita) al vencer la invitación.
+// 'auto24' es el nombre de la primera versión (24 horas).
+export const BARRERAS_AUTO = ['auto', 'auto24'];
+// ¿Su último movimiento es una salida automática de las últimas 24 horas?
+async function salidaAutomaticaReciente(visitanteId) {
+  const u = await db.get(
+    "SELECT direccion, barrera, fecha FROM accesos WHERE tipo_sujeto = 'visitante' AND sujeto_id = ? ORDER BY fecha DESC, id DESC LIMIT 1",
+    [visitanteId]
+  );
+  return !!u && u.direccion === 'salida' && BARRERAS_AUTO.includes(u.barrera) && Date.now() - msFecha(u.fecha) < 24 * 60 * 60 * 1000;
+}
+
 // Última entrada de un visitante (Portón o garita): la salida no puede ser antes.
 export async function ultimaEntrada(visitanteId) {
   const id = Number(visitanteId);
@@ -420,6 +436,11 @@ function revisarPaseDia(pase, sujeto, dentro, punto) {
     return; // salida: siempre se permite
   }
   const hoy = hoyRD();
+  // Invitado de varios días (fin de semana): el QR de su primer día sirve
+  // hasta su último día (fecha_hasta), por si sale y vuelve a entrar.
+  const primerDia = sujeto.fecha_visita ? String(sujeto.fecha_visita).slice(0, 10) : null;
+  const ultimoDia = sujeto.fecha_hasta && String(sujeto.fecha_hasta).slice(0, 10) > (primerDia || '') ? String(sujeto.fecha_hasta).slice(0, 10) : null;
+  if (pase.dia < hoy && ultimoDia && pase.dia === primerDia && hoy <= ultimoDia) return;
   if (pase.dia < hoy) {
     falla(`Este pase era para el ${fechaLarga(pase.dia)} y ya venció. Pide al propietario que cambie el día en su portal (Invitados › «Cambiar día») y le reenvíe el enlace.`);
   }

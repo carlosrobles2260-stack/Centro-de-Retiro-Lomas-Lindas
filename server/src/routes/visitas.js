@@ -155,7 +155,7 @@ router.post('/', ah(async (req, res) => {
   // no inventa visitas de un propietario. La visita queda a nombre de quien
   // invitó, no de otro propietario.
   if (!servicioNuevo) {
-    const v = await db.get('SELECT id, nombre, tipo, propietario_id, fecha_visita, nombre_pendiente, documento FROM visitantes WHERE id = ?', [visitante_id]);
+    const v = await db.get('SELECT id, nombre, tipo, propietario_id, fecha_visita, fecha_hasta, nombre_pendiente, documento FROM visitantes WHERE id = ?', [visitante_id]);
     const aviso = revisarEntradaManual(v);
     if (aviso) return res.status(v ? 409 : 404).json({ error: aviso });
     // Nadie entra dos veces (ni por el Portón y la garita a la vez).

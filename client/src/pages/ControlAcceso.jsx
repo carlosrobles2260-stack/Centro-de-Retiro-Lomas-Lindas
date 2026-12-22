@@ -17,8 +17,9 @@ const TIPO = { propietario: 'Propietario', inquilino: 'Inquilino', visitante: 'V
 // Configuración del acceso por QR y la barrera del portón + bitácora de accesos.
 // Cómo se registró el movimiento (columna «Barrera»).
 const BARRERA = { manual: 'Marcado a mano (sin abrir)', con_otro: 'En el carro de otro invitado' };
-// Salida que puso el sistema a las 24 h (la garita no la marcó): ver salidaAutomatica.js.
-const AUTO = 'auto24';
+// Salida que puso el sistema al vencer la invitación (la garita no la marcó):
+// ver salidaAutomatica.js. 'auto24' es el nombre de la primera versión.
+const AUTOS = ['auto', 'auto24'];
 
 export default function ControlAcceso() {
   const { usuario } = useAuth();
@@ -217,10 +218,10 @@ export default function ControlAcceso() {
                   <td>{fechaHora(a.fecha)}</td>
                   <td>{TIPO[a.tipo_sujeto] || a.tipo_sujeto}</td>
                   <td><span className={`badge ${a.direccion === 'entrada' ? 'verde' : 'gris'}`}>{a.direccion}</span></td>
-                  <td>{a.barrera === AUTO
-                    ? <span className="badge amarillo" title="Llevaba 24 horas dentro sin salida registrada: el sistema le marcó la salida. La garita no validó esta salida: si sabes que esa persona sigue dentro, avísale al supervisor.">🕛 Salida automática (24 h, sin validar)</span>
+                  <td>{AUTOS.includes(a.barrera)
+                    ? <span className="badge amarillo" title="Su invitación venció y seguía dentro sin salida registrada: el sistema le marcó la salida a las 11:59 p. m. de su último día. La garita no validó esta salida; si después escanea en el carril de salida, queda confirmada.">🕛 Salida automática (venció la invitación, sin validar)</span>
                     : (BARRERA[a.barrera] || a.barrera || '—')}</td>
-                  <td>{a.registrado_por_nombre || (a.barrera === AUTO ? 'Sistema' : '—')}</td>
+                  <td>{a.registrado_por_nombre || (AUTOS.includes(a.barrera) ? 'Sistema' : '—')}</td>
                 </tr>
               ))}
             </tbody>

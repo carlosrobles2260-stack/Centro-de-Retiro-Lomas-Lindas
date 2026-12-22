@@ -21,7 +21,7 @@ import { tomarContactoCompartido } from '../lib/contactoCompartido.js';
 import { VERSION } from '../lib/version.js';
 import InvitarWhatsApp, { mensajeInvitacion, COMO_GUARDAR } from '../components/InvitarWhatsApp.jsx';
 import InvitarGrupo, { MisEnlacesGrupo } from '../components/InvitarGrupo.jsx';
-import { ElegirDia, DiaCorregible, fechaLarga, hoyRD } from '../components/DiaVisita.jsx';
+import { ElegirDia, DiaCorregible, fechaLarga, hoyRD, textoDias, ultimoDia } from '../components/DiaVisita.jsx';
 import VisorCredencial from '../components/VisorCredencial.jsx';
 import { EnlaceVisor } from '../components/Visor.jsx';
 import { enviarPorWhatsApp, avisoEnvio } from '../lib/compartir.js';
@@ -340,7 +340,7 @@ function ResumenInvitados({ lista }) {
   const entroHoy = (v) => !!v.ultima_entrada && diaRDde(v.ultima_entrada) === hoy;
   const entraronHoy = lista.filter(entroHoy);
   // Invitados para hoy (su día es hoy, o sin día y creados hoy) que no han entrado.
-  const paraHoy = (v) => (v.fecha_visita ? String(v.fecha_visita).slice(0, 10) === hoy : diaRDde(v.creado_en) === hoy);
+  const paraHoy = (v) => (v.fecha_visita ? String(v.fecha_visita).slice(0, 10) <= hoy && ultimoDia(v.fecha_visita, v.fecha_hasta) >= hoy : diaRDde(v.creado_en) === hoy);
   const noIngresaron = lista.filter((v) => paraHoy(v) && !entroHoy(v) && !v.dentro).length;
   const totalHoy = entraronHoy.length + noIngresaron;
   const salieron = entraronHoy.filter((v) => !v.dentro).length;
@@ -495,7 +495,7 @@ function AcompanantesCorregibles({ ruta, valor, alGuardar }) {
 
 function AutorizarInvitado() {
   const [lista, setLista] = useState([]);
-  const [form, setForm] = useState({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
+  const [form, setForm] = useState({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD(), fecha_hasta: '' });
   const [nuevo, setNuevo] = useState(null);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -532,8 +532,8 @@ function AutorizarInvitado() {
     setEnviando(true); setError(null);
     try {
       const r = await api.post('/mi-cuenta/invitados', form);
-      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono, fecha: r.fecha_visita || form.fecha_visita });
-      setForm({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD() });
+      setNuevo({ nombre: form.nombre.trim(), codigo: r.codigo, acompanantes: r.acompanantes || 0, faltanDatos: !form.documento.trim() || !form.placa_vehiculo.trim(), telefono: form.telefono, fecha: r.fecha_visita || form.fecha_visita, hasta: r.fecha_hasta || null });
+      setForm({ nombre: '', documento: '', documento_tipo: '', telefono: '', placa_vehiculo: '', acompanantes: '', fecha_visita: hoyRD(), fecha_hasta: '' });
       setFormAbierto(false);
       cargar();
     } catch (err) { setError(err.message); }
@@ -550,13 +550,13 @@ function AutorizarInvitado() {
     setEnvio(null);
     setEnvio(avisoEnvio(await enviarPorWhatsApp(texto, { telefono: numeroWhatsApp(telefono) || '', alVolver: cargar }), que));
   }
-  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '', fecha = null) {
+  function compartir(nombre, codigo, acompanantes = 0, faltanDatos = false, telefono = '', fecha = null, hasta = null) {
     const n = Number(acompanantes) || 0;
     const con = n > 0 ? ` Puedes venir con ${n} acompañante${n === 1 ? '' : 's'}.` : '';
     // Si falta la cédula o la placa, el invitado puede completarlas en el enlace.
     // Sin esos datos el enlace no muestra el código (v149): primero los escribe.
     const completa = faltanDatos ? ' Antes de venir, abre el enlace, escribe tu cédula y la placa del vehículo (o marca «Vengo a pie») y toca «Guardar»: ahí aparece tu código para entrar.' : '';
-    const dia = fecha ? ` Vale solo el ${fechaLarga(fecha)}.` : '';
+    const dia = fecha ? (ultimoDia(fecha, hasta) !== String(fecha).slice(0, 10) ? ` Vale ${textoDias(fecha, hasta)}.` : ` Vale solo el ${fechaLarga(fecha)}.`) : '';
     const texto = `Hola ${nombre}, aquí está tu credencial de acceso al Centro de Retiro Lomas Lindas.${dia}${con}${completa} Abre el enlace: ${COMO_GUARDAR} ${credUrl(codigo)}`;
     enviar(texto, telefono);
   }
@@ -570,7 +570,7 @@ function AutorizarInvitado() {
   // invitaciones sin abrir) y, plegadas, las visitas de días pasados.
   const hoyInv = hoyRD();
   const sinAbrir = (v) => Number(v.nombre_pendiente) === 1;
-  const pasada = (v) => !!v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyInv;
+  const pasada = (v) => !!v.fecha_visita && ultimoDia(v.fecha_visita, v.fecha_hasta) < hoyInv;
   const completo = (v) => !sinAbrir(v) && !!v.documento && (!!v.placa_vehiculo || !!v.datos_invitado_en);
   const porNombre = (a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
   const porDia = (a, b) => String(a.fecha_visita || '9999').localeCompare(String(b.fecha_visita || '9999')) || porNombre(a, b);
@@ -631,11 +631,11 @@ function AutorizarInvitado() {
         {/* Las etiquetas van en su propia línea, separadas del nombre. */}
         <div className="mc-inv-etiquetas">
             <AcompanantesCorregibles ruta={`/mi-cuenta/invitados/${v.id}/acompanantes`} valor={v.acompanantes} alGuardar={cargar} />
-            <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} alGuardar={cargar} />
+            <DiaCorregible ruta={`/mi-cuenta/invitados/${v.id}/fecha`} valor={v.fecha_visita} valorHasta={v.fecha_hasta} alGuardar={cargar} />
             {v.grupo_id && <span className="badge azul">👥 {v.grupo_titulo || 'Invitación para varios'}</span>}
             {v.datos_invitado_en && !v.dentro && <span className="badge verde">✓ Completó sus datos</span>}
             {/* Sin cédula o sin vehículo su enlace aún no tiene código (v149). */}
-            {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
+            {Number(v.nombre_pendiente) !== 1 && !v.dentro && !v.ya_entro && !(v.fecha_visita && ultimoDia(v.fecha_visita, v.fecha_hasta) < hoyRD()) && !(v.documento && (v.placa_vehiculo || v.datos_invitado_en)) && (
               <span className="badge amarillo" title="Su enlace no muestra el código hasta que escriba su cédula y la placa. Recuérdale abrirlo, o escríbelos tú en «Ver».">⏳ Falta su cédula o placa</span>
             )}
             {v.dentro && <span className="badge verde">Dentro ahora{Number(v.acompanantes_dentro) > 0 ? ` (+${v.acompanantes_dentro})` : ''}</span>}
@@ -679,8 +679,8 @@ function AutorizarInvitado() {
       </div>
       <div className="mc-inv-item-acc">
         <button className="wa chico" onClick={() => (Number(v.nombre_pendiente) === 1
-          ? enviar(mensajeInvitacion(v.codigo, v.acompanantes, v.fecha_visita), v.telefono || '', 'la invitación')
-          : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono, v.fecha_visita))}>WhatsApp</button>
+          ? enviar(mensajeInvitacion(v.codigo, v.acompanantes, v.fecha_visita, v.fecha_hasta), v.telefono || '', 'la invitación')
+          : compartir(v.nombre, v.codigo, v.acompanantes, !v.documento || !v.placa_vehiculo, v.telefono, v.fecha_visita, v.fecha_hasta))}>WhatsApp</button>
         <button type="button" className="secundario chico"
           onClick={() => setViendo({ codigo: v.codigo, titulo: Number(v.nombre_pendiente) === 1 ? 'Invitación (esperando sus datos)' : `Credencial de ${v.nombre}` })}>Ver</button>
         <button className="peligro chico" aria-label={`Quitar a ${Number(v.nombre_pendiente) === 1 ? 'esta invitación' : v.nombre}`}
@@ -736,7 +736,7 @@ function AutorizarInvitado() {
           <div className="campo"><label htmlFor="inv-tel">Teléfono (opcional)</label><CampoTelefono id="inv-tel" value={form.telefono} onChange={(t) => set('telefono', t)} /></div>
           <div className="campo"><label>Placa del vehículo (opcional)</label><input value={form.placa_vehiculo} onChange={(e) => set('placa_vehiculo', e.target.value)} placeholder="Placa" /></div>
         </div>
-        <ElegirDia valor={form.fecha_visita} onChange={(f) => set('fecha_visita', f)} />
+        <ElegirDia valor={form.fecha_visita} onChange={(f) => set('fecha_visita', f)} hasta={form.fecha_hasta} onHasta={(f) => set('fecha_hasta', f)} />
         <div className="campo">
           <label>¿Cuántas personas vienen con él o ella? (sin contarlo)</label>
           <input type="number" inputMode="numeric" min="0" max={MAX_ACOMPANANTES} value={form.acompanantes} onChange={(e) => set('acompanantes', e.target.value)} placeholder="0 = viene solo" />
@@ -758,7 +758,7 @@ function AutorizarInvitado() {
             <p className="aviso-limite">⚠️ Envíale el <strong>enlace</strong>, no una foto: su código aparece cuando tu invitado escriba su cédula y la placa del vehículo. Si ya los sabes, puedes escribirlos tú en «Ver credencial».</p>
           )}
           <div className="mc-inv-acc">
-            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono, nuevo.fecha)}>Compartir por WhatsApp</button>
+            <button className="wa" onClick={() => compartir(nuevo.nombre, nuevo.codigo, nuevo.acompanantes, nuevo.faltanDatos, nuevo.telefono, nuevo.fecha, nuevo.hasta)}>Compartir por WhatsApp</button>
             <button className="secundario" onClick={() => copiar(nuevo.codigo)}>Copiar enlace</button>
             <button type="button" className="secundario" onClick={() => setViendo({ codigo: nuevo.codigo, titulo: `Credencial de ${nuevo.nombre}` })}>Ver credencial</button>
           </div>

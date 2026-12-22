@@ -3,7 +3,7 @@ import db, { generarCodigo, hoyRD } from '../db.js';
 import { ah } from '../async.js';
 import { requiereRol } from '../auth.js';
 import { datosCuenta } from '../cuenta.js';
-import { revisarFechaVisita } from '../reglasInvitacion.js';
+import { revisarFechaVisita, revisarFechaHasta } from '../reglasInvitacion.js';
 import { invitadosDentro, invitadosMovimientos, ms, bloqueoBorrarDentro } from '../presencia.js';
 import { normalizarPlaca } from '../acceso.js';
 import { normalizarDocumento, esPasaporte } from '../documento.js';
@@ -105,7 +105,7 @@ router.get('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req,
   const propId = req.usuario?.propietario_id;
   if (!propId) return res.status(403).json({ error: SIN_PROPIEDAD });
   const invitados = await db.all(
-    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita, no_viene_en,
+    `SELECT id, nombre, documento, telefono, placa_vehiculo, acompanantes, codigo, creado_en, datos_invitado_en, nombre_pendiente, fecha_visita, fecha_hasta, no_viene_en,
             para_quien, nombre_borrador, abierto_en, grupo_id, (SELECT g.titulo FROM invitaciones_grupo g WHERE g.id = visitantes.grupo_id) AS grupo_titulo
        FROM visitantes
       WHERE propietario_id = ? AND tipo = 'invitado'${deQuien(req).sql}
@@ -181,6 +181,9 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   }
   const fecha = revisarFechaVisita(req.body?.fecha_visita);
   if (fecha.error) return res.status(400).json({ error: fecha.error });
+  // Se queda varios días (p. ej., un fin de semana): hasta qué día vale.
+  const hasta = revisarFechaHasta(req.body?.fecha_hasta, fecha.valor);
+  if (hasta.error) return res.status(400).json({ error: hasta.error });
   // «Invitar por WhatsApp»: a quién se la manda y su WhatsApp (opcionales), para
   // saber a quién llamar si no completa sus datos.
   const para = porWhatsapp ? normalizarParaQuien(req.body?.para_quien) : { valor: null };
@@ -189,13 +192,13 @@ router.post('/invitados', requiereRol('propietario', 'inquilino'), ah(async (req
   if (telWa.error) return res.status(400).json({ error: telWa.error });
   const codigo = generarCodigo();
   const info = await db.run(
-    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita, invitado_por, para_quien)
-     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO visitantes (nombre, documento, telefono, tipo, propietario_id, placa_vehiculo, notas, codigo, inquilino_id, acompanantes, nombre_pendiente, fecha_visita, fecha_hasta, invitado_por, para_quien)
+     VALUES (?, ?, ?, 'invitado', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [porWhatsapp ? NOMBRE_PENDIENTE : String(nombre).trim(), porWhatsapp ? null : doc.valor, porWhatsapp ? telWa.valor : (telefono || null), propId,
       porWhatsapp ? null : normalizarPlaca(placa_vehiculo), notas || null, codigo, deQuien(req).valor, acompanantes, porWhatsapp ? 1 : 0, fecha.valor,
-      req.usuario.id, para.valor]
+      hasta.valor, req.usuario.id, para.valor]
   );
-  res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor });
+  res.status(201).json({ id: info.lastID, codigo, acompanantes, fecha_visita: fecha.valor, fecha_hasta: hasta.valor });
 }));
 
 // ===== Invitación para varios (v152, ver invitacionGrupo.js) =====
@@ -348,7 +351,8 @@ router.put('/invitados/:id/acompanantes', requiereRol('propietario', 'inquilino'
   res.json({ ok: true, acompanantes: n });
 }));
 
-// PUT /api/mi-cuenta/invitados/:id/fecha  { fecha_visita }
+// PUT /api/mi-cuenta/invitados/:id/fecha  { fecha_visita, fecha_hasta }
+// fecha_hasta: hasta qué día se queda (vacío = solo ese día).
 // Cambia el día de la visita (p. ej., venía el sábado y ahora viene el
 // domingo). El enlace es el mismo, pero el QR cambia: hay que reenviárselo
 // para que haga una captura nueva (la del día anterior ya no vale).
@@ -358,12 +362,14 @@ router.put('/invitados/:id/fecha', requiereRol('propietario', 'inquilino'), ah(a
   if (!req.body?.fecha_visita) return res.status(400).json({ error: 'Elige el día de la visita: «Hoy», «Mañana» u otro día en el calendario.' });
   const fecha = revisarFechaVisita(req.body.fecha_visita);
   if (fecha.error) return res.status(400).json({ error: fecha.error });
+  const hasta = revisarFechaHasta(req.body.fecha_hasta, fecha.valor);
+  if (hasta.error) return res.status(400).json({ error: hasta.error });
   const info = await db.run(
-    `UPDATE visitantes SET fecha_visita = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'` + deQuien(req).sql,
-    [fecha.valor, req.params.id, propId, ...deQuien(req).params]
+    `UPDATE visitantes SET fecha_visita = ?, fecha_hasta = ? WHERE id = ? AND propietario_id = ? AND tipo = 'invitado'` + deQuien(req).sql,
+    [fecha.valor, hasta.valor, req.params.id, propId, ...deQuien(req).params]
   );
   if (info.changes === 0) return res.status(404).json({ error: 'Ese invitado ya no está en tu lista (quizás lo quitaste). Cierra y vuelve a abrir «Invitados»; si hace falta, invítalo de nuevo.' });
-  res.json({ ok: true, fecha_visita: fecha.valor });
+  res.json({ ok: true, fecha_visita: fecha.valor, fecha_hasta: hasta.valor });
 }));
 
 // ===== Núcleo familiar: cónyuge e hijos del residente (con credencial de acceso) =====

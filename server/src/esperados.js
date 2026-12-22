@@ -47,12 +47,24 @@ export async function invitadosEsperadosHoy({ hoy = hoyRD(), detalle = true } = 
   const entraron = await entraronHoy(hoy);
   const invitadosHoy = (await db.all(
     `SELECT v.id, v.nombre, v.documento, v.telefono, v.placa_vehiculo, v.acompanantes, v.datos_invitado_en,
-            v.nombre_pendiente, v.propietario_id, v.grupo_id
+            v.nombre_pendiente, v.propietario_id, v.grupo_id, v.fecha_visita
        FROM visitantes v
       WHERE v.tipo = 'invitado' AND v.no_viene_en IS NULL
-        AND (substr(v.fecha_visita, 1, 10) = ? OR (v.fecha_visita IS NULL AND ${SQL.diaRD('v.creado_en')} = ?))`,
-    [hoy, hoy]
+        AND (substr(v.fecha_visita, 1, 10) = ? OR (v.fecha_visita IS NULL AND ${SQL.diaRD('v.creado_en')} = ?)
+             OR (substr(v.fecha_visita, 1, 10) < ? AND substr(v.fecha_hasta, 1, 10) >= ?))`,
+    [hoy, hoy, hoy, hoy]
   )).filter((v) => !entraron.has(Number(v.id)));
+  // Invitados de varios días (fin de semana) en su 2.º día o después: si ya
+  // entraron con esta invitación, no se les espera otra vez.
+  const seguidos = invitadosHoy.filter((v) => v.fecha_visita && String(v.fecha_visita).slice(0, 10) < hoy).map((v) => Number(v.id));
+  if (seguidos.length) {
+    const yaEntraron = new Set((await db.all(
+      `SELECT sujeto_id AS id FROM accesos WHERE tipo_sujeto = 'visitante' AND direccion = 'entrada' AND sujeto_id IN (${enLista(seguidos)})
+       UNION SELECT visitante_id AS id FROM visitas WHERE estado <> 'pendiente' AND visitante_id IN (${enLista(seguidos)})`,
+      [...seguidos, ...seguidos],
+    )).map((r) => Number(r.id)));
+    for (let i = invitadosHoy.length - 1; i >= 0; i--) if (yaEntraron.has(Number(invitadosHoy[i].id))) invitadosHoy.splice(i, 1);
+  }
   // Si entró con otra ficha (misma cédula), tampoco se espera.
   const idsEntraron = [...entraron];
   const cedulasDentro = new Set(idsEntraron.length

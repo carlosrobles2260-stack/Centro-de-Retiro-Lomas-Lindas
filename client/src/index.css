@@ -1692,6 +1692,8 @@ textarea.dic-solo-voz { background: #f7f9fc; cursor: pointer; }
 .dia-visita-opciones button { flex: 0 0 auto; padding: 8px 14px; font-weight: 700; }
 .dia-visita-opciones input[type=date] { width: auto; min-width: 150px; }
 .dia-visita-elegido { margin-top: 6px; font-size: 14px; color: #2f6e4f; font-weight: 700; }
+.dia-visita-hasta { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.dia-visita > span + .dia-visita-opciones + span { display: block; margin-top: 8px; }
 .dia-corregible { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .dia-corregible .badge.rojo { background: #fde8e8; color: #9b1c1c; }
 .mc-pase-vencido { margin: 8px 0; background: #fde8e8; color: #9b1c1c; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; text-align: center; }
