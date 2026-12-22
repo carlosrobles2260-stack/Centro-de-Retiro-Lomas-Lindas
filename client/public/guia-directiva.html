@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de la Directiva · Lomas Lindas</title>
+<style>
+  :root{--verde:#2f6e4f;--verde2:#255c41;--muy-claro:#e8f3ec;--arena:#f5f2eb;--oro:#e3b505;--fg:#1f2a24;--muted:#5d6b63;--borde:#e4e8e3;--rojo:#e53935;--bg:#f7f5f0;--surface:#fff;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px;}
+  header.top{background:linear-gradient(160deg,var(--verde),var(--verde2));color:#fff;}
+  header.top .wrap{padding:22px 16px;display:flex;align-items:center;gap:16px;}
+  header.top img{width:64px;height:64px;background:#fff;border-radius:14px;padding:6px;flex-shrink:0;}
+  header.top h1{margin:0;font-size:1.5rem;line-height:1.2;}
+  header.top p{margin:4px 0 0;opacity:.92;font-size:1rem;}
+  nav.indice{background:var(--surface);border-bottom:1px solid var(--borde);}
+  nav.indice .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+  nav.indice a{text-decoration:none;color:var(--verde);border:1px solid var(--borde);border-radius:20px;padding:6px 14px;font-weight:600;font-size:.95rem;background:#fff;}
+  main{padding:18px 0 40px;}
+  .intro{background:var(--muy-claro);border-radius:14px;padding:14px 18px;margin:6px 0 10px;}
+  .intro p{margin:6px 0;}
+  section.parte{margin-top:30px;}
+  section.parte>h2{color:var(--verde);font-size:1.45rem;margin:0 0 4px;display:flex;gap:10px;align-items:center;}
+  section.parte>h2 .n{background:var(--verde);color:#fff;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .paso{background:var(--surface);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:14px 0;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;break-inside:avoid;page-break-inside:avoid;}
+  .paso h3{margin:0 0 8px;font-size:1.2rem;color:var(--verde2);}
+  .paso img{width:100%;border-radius:14px;border:1px solid var(--borde);box-shadow:0 2px 10px rgba(0,0,0,.08);display:block;}
+  ol.marcas{list-style:none;padding:0;margin:8px 0 0;}
+  ol.marcas li{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  ol.marcas li b.m{flex:0 0 30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+  .tip{background:var(--muy-claro);border-left:5px solid var(--verde);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .ojo{background:#fff6dc;border-left:5px solid var(--oro);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:1rem;}
+  .solo-texto{grid-template-columns:1fr;}
+  .reglas{background:var(--surface);border:2px solid var(--verde);border-radius:16px;padding:16px 20px;margin-top:30px;break-inside:avoid;}
+  .reglas h2{margin:0 0 6px;color:var(--verde);}
+  .reglas li{margin:8px 0;}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;padding:20px 16px 34px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .paso{grid-template-columns:1fr;}
+    .paso img{max-width:330px;margin:0 auto;}
+  }
+  @media print{
+    body{background:#fff;font-size:13pt;}
+    nav.indice{display:none;}
+    header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .paso{grid-template-columns:62mm 1fr;border-color:#ccc;}
+    .paso.solo-texto{grid-template-columns:1fr;}
+    section.parte{break-before:page;}
+    section.parte.primera{break-before:auto;}
+    b.m,.tip,.ojo,section.parte>h2 .n{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+<link rel="stylesheet" href="/guia-paginas.css">
+  <!-- Ícono y nombre al «Agregar a inicio» desde esta página (7-dic-2026). -->
+  <meta name="apple-mobile-web-app-title" content="Lomas Lindas" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/icon-192.png" alt="">
+  <div><h1>Guía de la Directiva</h1><p>Cómo usar la app de Lomas Lindas para dar seguimiento y tomar decisiones</p></div>
+</div></header>
+<nav class="indice"><div class="wrap">
+  <a href="#entrar">1. Entrar</a><a href="#panel">2. Tu panel</a><a href="#finanzas">3. Finanzas</a><a href="#reportes">4. Reportes</a><a href="#propietarios">5. Propietarios</a><a href="#proveedores">6. Proveedores</a><a href="#agenda">7. Agenda</a><a href="#normas">8. Normas y Directiva</a><a href="#nomina">9. Nómina</a>
+</div></nav>
+
+<main><div class="wrap">
+  <div class="intro">
+    <p><b>¿Cómo leer esta guía?</b> En cada foto hay <b style="color:var(--rojo)">círculos rojos con un número</b>. Debajo de la foto te digo qué es cada número, en orden: primero el 1, después el 2…</p>
+    <p>Como <b>Directiva</b> tu cuenta es <b>de consulta</b>: ves las finanzas, los propietarios, los proveedores, las normas y la nómina, y además puedes <b>programar actividades</b> en la agenda. Los registros los hace la oficina.</p>
+  </div>
+
+  <!-- 1 -->
+  <section class="parte primera" id="entrar">
+    <h2><span class="n">1</span> Entrar por primera vez</h2>
+    <div class="paso">
+      <img src="guia-directiva/01-entrar.jpg" alt="Pantalla para entrar">
+      <div>
+        <h3>Abre la app</h3>
+        <p>En tu celular o computadora, entra a: <b>lomaslindas.duckdns.org</b></p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe tu <b>usuario</b> (tu correo). Está en la tarjeta que te entregó la oficina.</span></li>
+          <li><b class="m">2</b><span>Escribe la <b>contraseña</b> de la tarjeta. Toca el ojito 👁️ para ver lo que escribes.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Ingresar</b>.</span></li>
+        </ol>
+        <div class="tip">Deja marcado <b>«Mantener la sesión iniciada»</b> en tu celular personal para no escribir la contraseña cada vez. En una computadora compartida, desmárcalo.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/02-tu-clave.jpg" alt="Crear tu contraseña">
+      <div>
+        <h3>Crea tu propia contraseña</h3>
+        <p>La primera vez, la app te pide cambiar la contraseña de la tarjeta.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Escribe otra vez la contraseña de la tarjeta.</span></li>
+          <li><b class="m">2</b><span>Escribe una contraseña <b>nueva</b> y repítela abajo.</span></li>
+          <li><b class="m">3</b><span>Toca <b>Guardar y continuar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔒 Tu contraseña es <b>solo tuya</b>. Desde tu cuenta se ven las finanzas y los datos de los propietarios: no la compartas con nadie, ni siquiera con otro miembro de la Directiva.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/02b-telegram.jpg" alt="Vincular Telegram">
+      <div>
+        <h3>📲 Vincula tu Telegram</h3>
+        <p>Se hace <b>una sola vez</b> y sirve para recuperar tu contraseña si se te olvida.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En el panel, toca <b>Vincular Telegram</b>. Se abre Telegram con el bot <b>@Asoprololibot</b>: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te responde <b>«✅ Listo»</b> con tu nombre y la tarjeta desaparece del panel.</p>
+        <div class="tip">¿No tienes Telegram? Instálalo desde Play Store o App Store y vuelve a tocar el botón.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/02c-recuperar.jpg" alt="Recuperar la contraseña por Telegram">
+      <div>
+        <h3>🔑 Si se te olvida la contraseña</h3>
+        <p>En la pantalla de entrada, toca <b>«¿Olvidaste tu contraseña?»</b>.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Toca <b>Recuperar por Telegram</b>. Se abre el bot: toca <b>Iniciar</b>.</span></li>
+        </ol>
+        <p>El bot te manda el botón <b>«Crear contraseña nueva»</b>. Ese enlace sirve <b>1 hora</b> y una sola vez.</p>
+        <div class="ojo">🔒 Nadie de la oficina ni del bot te va a pedir tu contraseña.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>📲 Ponla en la pantalla de tu celular</h3>
+        <p>Así la abres como cualquier aplicación:</p>
+        <ul>
+          <li><b>Android:</b> toca <b>«📲 Instalar aplicación»</b>. Si no sale, toca los 3 puntitos <b>⋮</b> → <b>«Agregar a la pantalla principal»</b>.</li>
+          <li><b>iPhone:</b> toca compartir <b>⬆️</b> → <b>«Agregar a inicio»</b>. Antes de tocar «Agregar», revisa que salgan la montaña verde y el nombre <b>«Lomas Lindas»</b>; si no, «Cancelar», actualiza la página y repite.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="parte" id="panel">
+    <h2><span class="n">2</span> Tu panel y tus avisos</h2>
+    <div class="paso">
+      <img src="guia-directiva/03-panel.jpg" alt="Panel principal">
+      <div>
+        <h3>Lo primero que ves</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Próximas actividades</b> de la asociación. <b>«Ver agenda →»</b> te lleva al calendario completo.</span></li>
+          <li><b class="m">2</b><span><b>La campanita 🔔:</b> aquí llegan tus avisos. El número rojo dice cuántos son nuevos.</span></li>
+          <li><b class="m">3</b><span><b>El menú ☰:</b> desde aquí vas a todas las partes de la app.</span></li>
+        </ol>
+        <div class="tip">Arriba también ves el estado de la luz (⚡ Edesur) del circuito del residencial.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/03b-panel-finanzas.jpg" alt="Resumen del panel">
+      <div>
+        <h3>El resumen del mes</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Finanzas (mes actual):</b> lo que falta por cobrar, lo que entró, lo que se gastó y el balance del mes.</span></li>
+          <li><b class="m">2</b><span><b>Incidentes abiertos:</b> los casos de seguridad que todavía no se han cerrado.</span></li>
+        </ol>
+        <p>Más abajo, el <b>registro general</b>: propietarios y empleados activos y las rondas de hoy.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/04-campanita.jpg" alt="Avisos de la campanita">
+      <div>
+        <h3>Tus avisos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Calificación baja de un proveedor</b> (1 o 2 estrellas): te lleva al monitoreo de proveedores.</span></li>
+          <li><b class="m">2</b><span><b>Recordatorios de actividades:</b> te llegan un día antes y el mismo día.</span></li>
+        </ol>
+        <div class="tip">🔔 Toca <b>«Activar notificaciones»</b> y, cuando el celular pregunte, <b>Permitir</b>. Así te llegan los avisos aunque tengas la app cerrada. Si sale <b>«Las notificaciones están bloqueadas»</b>, actívalas en los ajustes del navegador (🔒 junto a la dirección → Notificaciones → Permitir).</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/05-menu.jpg" alt="Menú">
+      <div>
+        <h3>El menú ☰</h3>
+        <p>Las partes están en grupos. Toca el nombre del grupo para abrirlo.</p>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Proveedores de servicios</b>, en <b>«Propietarios y residentes»</b>.</span></li>
+          <li><b class="m">2</b><span><b>Panel financiero</b>, en <b>«Administración y finanzas»</b>.</span></li>
+          <li><b class="m">3</b><span><b>Reportes</b>, en el mismo grupo, para llevar a las reuniones.</span></li>
+        </ol>
+        <div class="tip">También tienes: <b>Agenda</b> y <b>Directiva</b> (grupo General), <b>Normas y reglamentos</b>, <b>Capacitación</b> y <b>Nómina</b> (grupo Personal).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="parte" id="finanzas">
+    <h2><span class="n">3</span> Finanzas: consultar las cuentas</h2>
+    <div class="intro" style="margin-top:10px">
+      <p>Las finanzas son <b>de consulta</b>: las cifras las registra la oficina (cuotas, pagos, gastos, bancos). Tú las revisas para dar seguimiento y tomar decisiones.</p>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/06-panel-financiero.jpg" alt="Panel financiero">
+      <div>
+        <h3>Panel financiero: el mes de un vistazo</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Por cobrar:</b> todas las cuotas que los propietarios deben.</span></li>
+          <li><b class="m">2</b><span><b>Vencido:</b> lo que ya pasó de su fecha de pago. Es lo primero a vigilar.</span></li>
+          <li><b class="m">3</b><span><b>Resultado del mes:</b> ingresos menos egresos (gastos + nómina). En rojo, el mes salió en pérdida.</span></li>
+        </ol>
+        <p>Más abajo está el <b>patrimonio</b>: el valor de los activos de la asociación.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/07-cuentas-por-cobrar.jpg" alt="Cuentas por cobrar">
+      <div>
+        <h3>Cuentas por cobrar</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Total por cobrar</b>, lo vencido y lo que está por vencer.</span></li>
+          <li><b class="m">2</b><span><b>Excel:</b> descarga la lista completa para trabajarla.</span></li>
+          <li><b class="m">3</b><span><b>PDF:</b> la lista lista para imprimir o compartir con la Directiva.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/07b-antiguedad.jpg" alt="Antigüedad del saldo">
+      <div>
+        <h3>¿Desde cuándo deben?</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Antigüedad del saldo:</b> cuánto está por vencer, cuánto tiene de 1 a 30 días, de 31 a 60 y más de 60 días.</span></li>
+        </ol>
+        <p>Debajo, cada propietario con saldo: cuántas cuotas debe, cuántas están vencidas, el saldo y los días de atraso.</p>
+        <div class="tip">💡 Las deudas de <b>más de 60 días</b> son las que conviene revisar en la reunión de la Directiva para decidir qué gestión hacer.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/08-facturas.jpg" alt="Facturas y cuotas">
+      <div>
+        <h3>Facturas y cuotas</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Filtra por estado: <b>pendiente</b>, <b>pagada</b> o <b>vencida</b>.</span></li>
+          <li><b class="m">2</b><span>Cada cuota muestra el propietario, el monto, lo pagado, lo pendiente y las fechas de emisión y vencimiento.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/09-estado-ingresos.jpg" alt="Estado de ingresos y gastos">
+      <div>
+        <h3>Estado de ingresos y gastos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el <b>año</b> y los meses <b>desde</b> y <b>hasta</b>.</span></li>
+          <li><b class="m">2</b><span><b>Excel</b> descarga el estado.</span></li>
+          <li><b class="m">3</b><span><b>PDF</b> lo deja listo para presentar en la asamblea.</span></li>
+        </ol>
+        <p>Muestra mes a mes los ingresos por cuotas, los gastos por categoría y el efectivo en cada banco. Marca <b>«Ver detalle de gastos»</b> para ver cada gasto.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/10-gastos.jpg" alt="Gastos">
+      <div>
+        <h3>Gastos y activos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>En <b>Gastos</b>, filtra por categoría: mantenimiento, personal, financieros o generales.</span></li>
+        </ol>
+        <p>En <b>Activos</b> ves el inventario de bienes de la asociación con su valor de compra y su valor actual (en libros), y puedes descargar el <b>reporte de depreciación</b> en Excel o PDF.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="parte" id="reportes">
+    <h2><span class="n">4</span> Reportes</h2>
+    <div class="paso">
+      <img src="guia-directiva/11-reportes.jpg" alt="Reportes">
+      <div>
+        <h3>Reportes para las reuniones</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige el reporte. Por ejemplo: <b>Reporte financiero</b> (por fechas) o <b>Estado de cuenta de propietarios</b>.</span></li>
+          <li><b class="m">2</b><span><b>Exportar Excel</b>.</span></li>
+          <li><b class="m">3</b><span><b>Exportar PDF</b>, para imprimir o enviar.</span></li>
+        </ol>
+        <p>En el reporte financiero, elige las fechas <b>desde</b> y <b>hasta</b>. Debajo de los botones ves el resumen y la lista.</p>
+        <div class="ojo">🔒 Los reportes tienen datos personales y deudas de los propietarios. Compártelos solo con la Directiva y la oficina, nunca en grupos de vecinos.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="parte" id="propietarios">
+    <h2><span class="n">5</span> Propietarios</h2>
+    <div class="paso">
+      <img src="guia-directiva/12-propietarios.jpg" alt="Propietarios">
+      <div>
+        <h3>Buscar un propietario</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Busca</b> por nombre, propiedad, carnet o documento.</span></li>
+          <li><b class="m">2</b><span>Filtra por <b>deuda</b> (con deuda o al día) o por <b>contacto</b> (con teléfono, con correo, localizables).</span></li>
+          <li><b class="m">3</b><span><b>Cuenta</b> abre el estado de cuenta de ese propietario.</span></li>
+        </ol>
+        <p><b>Enlace</b> copia el enlace privado de su estado de cuenta, para mandárselo <b>solo a ese propietario</b>. Toca el 📞 para llamarlo o <b>WhatsApp</b> para escribirle.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/13-estado-cuenta.jpg" alt="Estado de cuenta">
+      <div>
+        <h3>El estado de cuenta</h3>
+        <p>Es lo mismo que ve el propietario en su celular:</p>
+        <ul>
+          <li>El <b>saldo pendiente</b> y el total pagado.</li>
+          <li>El <b>detalle de cuotas</b>, con cuáles están vencidas.</li>
+          <li>Las normas y reglamentos de la asociación.</li>
+        </ul>
+        <div class="tip">Los datos de los propietarios (teléfono, correo, propiedad) los corrige la oficina. Si ves algo mal, avísale.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>👥 Visitantes</h3>
+        <p>En <b>Propietarios y residentes → Visitantes</b> ves los familiares, invitados y proveedores autorizados de cada propietario, con su código y su credencial QR para el portón. Es de consulta: los registra la oficina o la garita.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="parte" id="proveedores">
+    <h2><span class="n">6</span> Proveedores de servicios</h2>
+    <div class="intro" style="margin-top:10px">
+      <p>Los propietarios califican a los <b>proveedores de servicios</b> (plomeros, electricistas, jardineros…) después de cada trabajo. Aquí ves cómo les va, para decidir a quién mantener en el directorio. Si alguien da <b>1 o 2 estrellas</b>, te llega un aviso 🔔.</p>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/14-proveedores.jpg" alt="Monitoreo de proveedores">
+      <div>
+        <h3>El monitoreo</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Requieren atención:</b> proveedores con calificaciones bajas. Salen primero en la lista, con <b>⚠️ Revisar</b>.</span></li>
+          <li><b class="m">2</b><span>Cada proveedor muestra su <b>estado</b> (aprobado, en evaluación o suspendido), sus servicios, su teléfono y su promedio de estrellas.</span></li>
+        </ol>
+        <p>Arriba ves cuántos proveedores hay, cuántas calificaciones y el promedio general.</p>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/14b-proveedor-detalle.jpg" alt="Detalle de un proveedor">
+      <div>
+        <h3>Qué opinan los residentes</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>La nota en <b>puntualidad, calidad, precio y limpieza</b>, y cuántos lo recomiendan.</span></li>
+          <li><b class="m">2</b><span>Cuántas calificaciones de <b>1 o 2 estrellas</b> tiene.</span></li>
+          <li><b class="m">3</b><span><b>Ver comentarios</b>: lo que escribió cada residente y cuándo fue el servicio.</span></li>
+        </ol>
+        <div class="tip">Para aprobar, suspender o quitar un proveedor, acuérdalo en la Directiva y pídeselo a la oficina: ella lo cambia en el directorio.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="parte" id="agenda">
+    <h2><span class="n">7</span> Agenda de actividades</h2>
+    <div class="paso">
+      <img src="guia-directiva/15-agenda.jpg" alt="Agenda de actividades">
+      <div>
+        <h3>La agenda</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>calendario</b> del mes. Los días con puntitos tienen actividades. Usa ‹ y › para cambiar de mes.</span></li>
+          <li><b class="m">2</b><span><b>«＋ Nueva actividad»</b> para programar una misa, asamblea, caminata, reunión…</span></li>
+          <li><b class="m">3</b><span><b>Editar</b> para cambiar o cancelar una actividad.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/16-nueva-actividad.jpg" alt="Nueva actividad">
+      <div>
+        <h3>Programar una actividad</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>El <b>título</b>. Ej.: «Asamblea ordinaria».</span></li>
+          <li><b class="m">2</b><span>El <b>tipo</b>: misa, asamblea, caminata, reunión, social, deportiva, limpieza u otra.</span></li>
+          <li><b class="m">3</b><span>La <b>fecha</b>, y si quieres la hora de inicio y de fin.</span></li>
+          <li><b class="m">4</b><span>Pon el lugar y los detalles, y toca <b>Guardar</b>.</span></li>
+        </ol>
+        <div class="ojo">🔔 Al guardar, <b>se avisa en seguida</b> a todos los residentes y al equipo de seguridad, y reciben recordatorios un día antes y el mismo día. Revisa bien la fecha y la hora antes de guardar.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="parte" id="normas">
+    <h2><span class="n">8</span> Normas, Directiva y elecciones</h2>
+    <div class="paso">
+      <img src="guia-directiva/17-documentos.jpg" alt="Normas y reglamentos">
+      <div>
+        <h3>Normas y reglamentos</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Fundamento estatutario:</b> los artículos de los estatutos en que se basa cada norma.</span></li>
+          <li><b class="m">2</b><span>Filtra por <b>categoría</b>: estatutos, reglamento interno, convivencia, medio ambiente, resoluciones de la Directiva y de las asambleas…</span></li>
+          <li><b class="m">3</b><span>Cada documento, con su fecha. Son los mismos que ven los propietarios en su cuenta.</span></li>
+        </ol>
+        <div class="tip">Para publicar una resolución nueva, envíale el texto aprobado a la oficina: ella la sube y queda visible para todos los propietarios.</div>
+      </div>
+    </div>
+    <div class="paso">
+      <img src="guia-directiva/18-directiva.jpg" alt="Directiva">
+      <div>
+        <h3>La Directiva</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span><b>Directiva actual:</b> cada miembro con su cargo, profesión y período.</span></li>
+          <li><b class="m">2</b><span>Más abajo, la <b>galería de presidentes</b> de la asociación.</span></li>
+        </ol>
+        <p>La oficina mantiene esta página al día.</p>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>🗳️ Elecciones de la Directiva</h3>
+        <p>Las elecciones las organiza la oficina. Como la Directiva es <b>parte interesada</b>, su cuenta <b>no ve</b> el padrón ni los votos: así se protege el voto secreto.</p>
+        <p>Si también eres propietario, <b>votas desde tu cuenta de propietario</b>, como cualquier vecino.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="parte" id="nomina">
+    <h2><span class="n">9</span> Nómina y capacitación</h2>
+    <div class="paso">
+      <img src="guia-directiva/20-nomina.jpg" alt="Nómina">
+      <div>
+        <h3>Nómina (consulta)</h3>
+        <ol class="marcas">
+          <li><b class="m">1</b><span>Elige la <b>periodicidad</b> (mensual, quincenal o semanal), el período y la fecha de pago.</span></li>
+          <li><b class="m">2</b><span>Toca <b>Calcular nómina</b>: ves el salario de cada empleado con sus descuentos de ley (AFP, SFS e ISR) y de préstamos, y el volante de pago.</span></li>
+        </ol>
+        <div class="ojo">🔒 Los salarios son <b>confidenciales</b>. No hagas capturas de pantalla ni compartas estos datos. Calcular no cambia nada: la nómina la paga la oficina.</div>
+      </div>
+    </div>
+    <div class="paso solo-texto">
+      <div>
+        <h3>🎓 Capacitación</h3>
+        <p>En el menú <b>Capacitación</b> tienes los cursos y guías de la plataforma: el de la Directiva, el de los propietarios. Sirven para saber qué hace cada persona en la app.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="reglas">
+    <h2>⭐ Lo más importante</h2>
+    <ul>
+      <li>🔔 <b>Activa las notificaciones</b> para enterarte de las calificaciones bajas y de las actividades.</li>
+      <li>📊 Las finanzas y los reportes son <b>de consulta</b>: los datos los registra la oficina.</li>
+      <li>🔒 Los datos de propietarios, deudas y salarios son <b>confidenciales</b>. Compártelos solo con la Directiva y la oficina.</li>
+      <li>🗓️ Al programar una actividad, <b>se avisa a todos</b>: revisa la fecha y la hora antes de guardar.</li>
+      <li>🔑 <b>Tu contraseña es solo tuya.</b> Si se te olvida, recupérala por Telegram.</li>
+      <li>📞 ¿Dudas o algo que corregir? Escríbele a la oficina.</li>
+    </ul>
+  </div>
+</div></main>
+<footer>Centro de Retiro Lomas Lindas · ASOPROLOLI · Guía de la Directiva · diciembre 2026</footer>
+<script src="/guia-paginas.js"></script>
+</body>
+</html>
