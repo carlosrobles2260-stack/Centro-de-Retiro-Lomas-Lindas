@@ -113,6 +113,7 @@ seed-aviso-basura-detenida-2026-12.js
 seed-aviso-chapeo-lorie-2026-12.js
 seed-balances-2026-12.js
 seed-oficina-balances-2026-12.js
+seed-agenda-chapeos-2026-12.js
 "
 
 for SEED in $SEEDS; do

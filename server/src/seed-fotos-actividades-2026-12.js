@@ -24,7 +24,7 @@ const ACTIVIDADES = [
   },
   {
     carpeta: 'chapeo-rio', fecha: '2026-12-16', tipo: 'otra',
-    titulos: ['Chapeo y limpieza del balneario del río'],
+    titulos: ['Chapeo y limpieza del balneario del río'], // ya en la agenda (seed-agenda-chapeos-2026-12.js)
     descripcion: 'Se hizo el chapeo y la limpieza del balneario del río. La Junta Directiva pide a todos recoger sus '
       + 'residuos (botellas, plásticos, restos de comida y bebidas), ponerlos en fundas y echarlos en los zafacones. '
       + 'Un balneario limpio es responsabilidad de todos. Cuidemos nuestro río.',
