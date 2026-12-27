@@ -44,6 +44,10 @@ const CORRECCIONES = [
   { clave: 'oficina_2026_12_carnet_90_al_dia', hacer: () => alDia('90', '2026-12-31', 'Al día hasta diciembre de 2026, según la oficina (27/12/2026).') },
   // 27-dic-2026, 10:04 a. m.: «10 casa, la que era de Pascual Cordero».
   { clave: 'oficina_2026_12_carnet_10_casa', hacer: () => tipo('10', 'edificado') },
+  // 27-dic-2026: «182 … es solar de Polonia García, está pago hasta diciembre 2026»
+  // (no salía en el Excel de diciembre).
+  { clave: 'oficina_2026_12_carnet_182_solar', hacer: () => tipo('182', 'solar') },
+  { clave: 'oficina_2026_12_carnet_182_al_dia', hacer: () => alDia('182', '2026-12-31', 'Al día hasta diciembre de 2026, según la oficina (27/12/2026).') },
 ];
 
 for (const c of CORRECCIONES) {
