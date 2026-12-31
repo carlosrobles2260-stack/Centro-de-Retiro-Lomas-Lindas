@@ -15,6 +15,7 @@ import { etiquetaCorta } from '../relacionTitular.js';
 import { guardarImagenBase64 } from '../fotos.js';
 
 import { veFinanzas } from '../permisos.js';
+import { revisarEntrada, importarBalance } from '../balanceExcel.js';
 
 // Quien no ve finanzas (p. ej. seguridad) no recibe saldos ni el enlace privado
 // del estado de cuenta del propietario.
@@ -384,6 +385,15 @@ router.post('/:id/acceso', requiereRol('admin', 'administracion'), ah(async (req
 
 // Cuentas con acceso a esta propiedad (propietario e inquilino) y su relación
 // con el titular. Las ve quien administra propietarios.
+// POST /api/propietarios/importar-balance  { fecha, filas: [{ carnet, balance, tipo, ultimo_mes, recibo }], aplicar }
+// Balance de la oficina desde su Excel (la pantalla lo lee en el navegador).
+// Sin «aplicar»: vista previa de lo que cambiaría. Ver balanceExcel.js.
+router.post('/importar-balance', requiereRol('admin', 'administracion'), ah(async (req, res) => {
+  const e = revisarEntrada(req.body);
+  if (e.error) return res.status(400).json({ error: e.error });
+  res.json(await importarBalance({ fecha: e.fecha, filas: e.filas, aplicar: req.body?.aplicar === true, usuario: req.usuario }));
+}));
+
 router.get('/:id/cuentas', requiereRol('admin', 'administracion', 'presidente'), ah(async (req, res) => {
   const cuentas = await db.all(
     `SELECT id, nombre, email, rol, activo, debe_cambiar, relacion_titular, creado_en

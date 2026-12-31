@@ -624,6 +624,20 @@ CREATE TABLE IF NOT EXISTS traspasos_cargo (
   hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
 );
 
+-- Importaciones del balance desde el Excel de la oficina (31-dic-2026).
+-- Ver balanceExcel.js.
+CREATE TABLE IF NOT EXISTS importaciones_balance (
+  id                ${T.id},
+  fecha_balance     TEXT NOT NULL,
+  filas             INTEGER,
+  cambios           INTEGER,
+  tipos             INTEGER,
+  sin_ficha         TEXT,
+  hecho_por         INTEGER,
+  hecho_por_nombre  TEXT,
+  hecho_en          ${T.ts} NOT NULL DEFAULT ${T.ahora}
+);
+
 -- Historial de la marca «Miembro de la Directiva» (15-dic-2026): quién la
 -- puso o la quitó y cuándo. Ver marcaDirectiva.js.
 CREATE TABLE IF NOT EXISTS marcas_directiva (

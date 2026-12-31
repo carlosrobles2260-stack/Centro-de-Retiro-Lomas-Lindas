@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import ElegirArchivo from '../components/ElegirArchivo.jsx';
 import DatosAcceso from '../components/DatosAcceso.jsx';
 import EnvioAccesos from '../components/EnvioAccesos.jsx';
+import ImportarBalance from '../components/ImportarBalance.jsx';
 import Paginacion from '../components/Paginacion.jsx';
 import { api } from '../lib/api.js';
 import { dinero } from '../lib/format.jsx';
@@ -26,6 +27,7 @@ export default function Propietarios() {
   // Enviar el acceso a varios: solo la oficina (la ruta del servidor también lo exige).
   const enviaAccesos = ['admin', 'administracion'].includes(usuario?.rol);
   const [envioVarios, setEnvioVarios] = useState(false);
+  const [importando, setImportando] = useState(false); // «📤 Importar balance» (Excel de la oficina)
   const escribe = puede('propietarios', 'escribir');
   const finanzas = veFinanzas();
   const [filas, setFilas] = useState([]);
@@ -209,6 +211,7 @@ export default function Propietarios() {
           <p className="descripcion">Registro de propietarios, su número de carnet y el solar o edificado asociado con fotos del frente.</p>
         </div>
         <div className="barra-botones">
+          {enviaAccesos && finanzas && <button className="secundario" onClick={() => setImportando(true)} title="Sube el «LISTADO PARA COBRO» de la oficina y pon al día la deuda de cada propietario">📤 Importar balance</button>}
           {enviaAccesos && <button className="secundario" onClick={() => setEnvioVarios(true)}>📨 Enviar accesos a varios</button>}
           {escribe && <button onClick={() => setModal({})}>+ Nuevo propietario</button>}
         </div>
@@ -342,6 +345,7 @@ export default function Propietarios() {
       )}
 
       {envioVarios && <EnvioAccesos onCerrar={() => { setEnvioVarios(false); cargar(); }} />}
+      {importando && <ImportarBalance onCerrar={() => { setImportando(false); cargar(); }} />}
 
       {acceso && (
         <DatosAcceso
