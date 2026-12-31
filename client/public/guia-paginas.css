@@ -1,0 +1,73 @@
+/* Guías con capturas: vista por páginas (una pantalla por paso, sin desplazarse).
+   Solo en pantalla; al imprimir se usa el diseño continuo de cada guía. */
+@media screen {
+  body.paginado { overflow: hidden; }
+  body.paginado > header.top, body.paginado > nav.indice, body.paginado > main, body.paginado > footer { display: none; }
+
+  #paginas { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .pg-slide { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .pg-slide.activa { display: flex; }
+
+  /* Cabecera de la página: sección y avance */
+  .pg-cab { display: flex; align-items: center; gap: 10px; padding: 10px 14px 8px; background: var(--verde); color: #fff; }
+  .pg-cab .pg-n { background: #fff; color: var(--verde); border-radius: 8px; min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; flex-shrink: 0; }
+  .pg-cab .pg-tit { flex: 1; font-weight: 700; font-size: 1rem; line-height: 1.2; }
+  .pg-cab .pg-cont { font-size: .85rem; opacity: .9; white-space: nowrap; }
+  .pg-barra { height: 5px; background: rgba(0,0,0,.08); flex-shrink: 0; }
+  .pg-barra > div { height: 100%; background: var(--oro); transition: width .25s; }
+
+  /* Cuerpo: foto arriba (se ajusta al espacio libre) y explicación abajo */
+  .pg-cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 6px; }
+  .pg-foto { position: relative; flex: 1 1 auto; min-height: 30%; cursor: zoom-in; }
+  .pg-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; box-shadow: none; border-radius: 0; }
+  .pg-foto .pg-lupa { position: absolute; right: 4px; bottom: 4px; background: rgba(255,255,255,.92); border: 1px solid var(--borde); border-radius: 14px; padding: 2px 9px; font-size: .78rem; color: var(--muted); }
+  .pg-texto { flex: 0 1 auto; min-height: 0; overflow: auto; font-size: 16px; line-height: 1.45; }
+  .pg-texto h3 { margin: 0 0 4px; color: var(--verde2); font-size: 1.08rem; }
+  .pg-texto p { margin: 4px 0; }
+  .pg-texto ol.marcas { margin: 4px 0 0; }
+  .pg-texto ol.marcas li { margin: 6px 0; }
+  .pg-texto ol.marcas li b.m { flex-basis: 26px; height: 26px; font-size: .9rem; }
+  .pg-texto .tip, .pg-texto .ojo { margin: 8px 0 0; padding: 8px 12px; font-size: .94rem; }
+  .pg-texto .pg-intro-sec { background: var(--muy-claro); border-radius: 10px; padding: 8px 12px; margin: 0 0 8px; font-size: .94rem; }
+  .pg-texto ul { padding-left: 20px; margin: 6px 0; }
+  .pg-texto li { margin: 5px 0; }
+  .pg-solo .pg-texto { flex: 1; font-size: 17px; }
+
+  /* Portada */
+  .pg-portada .pg-texto { flex: 1; }
+  .pg-portada .pg-logo { display: flex; align-items: center; gap: 14px; margin: 6px 0 12px; }
+  .pg-portada .pg-logo img { width: 58px; height: 58px; border-radius: 14px; background: #fff; padding: 5px; border: 1px solid var(--borde); }
+  .pg-portada .pg-logo h1 { margin: 0; font-size: 1.35rem; color: var(--verde); line-height: 1.2; }
+  .pg-portada .pg-logo p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+  .pg-indice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pg-portada .intro { padding: 10px 14px; margin: 0; font-size: 15px; }
+  .pg-portada .intro p { margin: 4px 0; }
+  .pg-indice button { display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; color: var(--fg); border: 1px solid var(--borde); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 14.5px; line-height: 1.2; font-weight: 600; cursor: pointer; }
+  .pg-indice button .pg-n { background: var(--verde); color: #fff; border-radius: 8px; min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+
+  /* Pie fijo: navegación */
+  .pg-pie { display: flex; align-items: center; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--borde); flex-shrink: 0; }
+  .pg-pie button { flex: 1; font: inherit; font-weight: 700; font-size: 1.02rem; border: none; border-radius: 12px; padding: 13px 10px; cursor: pointer; background: var(--verde); color: #fff; }
+  .pg-pie button.sec { background: #fff; color: var(--verde); border: 1px solid var(--borde); }
+  .pg-pie button.ind { flex: 0 0 auto; padding: 13px 14px; }
+  .pg-pie button:disabled { opacity: .35; cursor: default; }
+
+  /* Foto ampliada */
+  .pg-zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; z-index: 20; cursor: zoom-out; }
+  .pg-zoom.abierta { display: block; }
+  .pg-zoom img { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: contain; }
+  .pg-zoom span { position: absolute; top: 10px; right: 12px; color: #fff; background: rgba(0,0,0,.5); border-radius: 14px; padding: 4px 12px; font-size: .9rem; }
+
+  /* Pantallas anchas (tablet acostada, computadora): foto a la izquierda */
+  @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    .pg-cuerpo { flex-direction: row; gap: 22px; padding: 16px 24px 10px; max-width: 1000px; width: 100%; margin: 0 auto; }
+    .pg-foto { flex: 0 0 42%; min-height: 0; }
+    .pg-texto { flex: 1; font-size: 18px; align-self: center; max-height: 100%; }
+    .pg-pie { padding-left: max(12px, calc(50% - 488px)); padding-right: max(12px, calc(50% - 488px)); }
+  }
+}
+
+/* Al imprimir (o guardar en PDF) se usa solo el diseño continuo de la guía. */
+@media print {
+  #paginas { display: none !important; }
+}
